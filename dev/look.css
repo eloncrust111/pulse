@@ -7,26 +7,68 @@
    ===================================================================== */
 @font-face { font-family: 'Geist'; src: url(fonts/geist.woff2) format('woff2'); font-weight: 100 900; font-display: swap; }
 :root { --ease: cubic-bezier(.22, 1, .36, 1); }
-/* Black with Portland purple: near-black surfaces, purple for the things that matter.
-   Light stays the original purple-and-white, only when picked in Settings. */
-:root:not([data-theme="light"]) {
+/* Theme: one design in two moods. Dark is near-black with Portland purple; light is
+   lavender paper with the same purple. "System" follows the phone. */
+:root[data-theme="dark"] {
   --bg: #0e0d12; --card: #17161d; --lav-3: #211f2a; --lav-2: #2c2938; --line: rgba(237, 234, 246, .08);
-  --text: #efedf5; --muted: #9c98ab; --purple: #1E1656; --purple-2: #5a45d6; --purple-3: #6e58e8; --lav: #a596f8;
-  --p: #8D74FF; --c: #2A9FD6; --f: #F0A33A; --shadow: 0 0 0 1px rgba(237, 234, 246, .08); color-scheme: dark;
+  --text: #efedf5; --muted: #9c98ab; --purple: #1E1656; --purple-2: #5a45d6; --purple-3: #6e58e8; --lav: #a596f8; --accent-ink: #a596f8;
+  --p: #8D74FF; --c: #2A9FD6; --f: #F0A33A; --good: #4cc38a; --mid: #e8b84a; --bad: #e5484d; --warn: #f07a3a;
+  --shadow: 0 0 0 1px rgba(237, 234, 246, .08); --nav-shadow: 0 8px 24px rgba(0, 0, 0, .45); color-scheme: dark;
+  --k-food: #f4a259; --k-water: #5ab4ec; --k-caf: #f2c94c; --k-sleep: #a596f8; --k-meds: #f287b4; --k-train: #ff8a5c;
+  --k-brick: #c6c3d4; --k-hurt: #f07373; --k-gut: #7fd19b; --k-feel: #4fd1c5; --k-journal: #e9b872; --k-todo: #8f7cf7;
+  --k-heart: #7fd19b; --k-game: #ff8a5c; --k-cycle: #f287b4; --k-chart: #8f7cf7; --k-bulb: #f2c94c; --k-flame: #ff8a5c;
+  --k-class: #5ab4ec; --k-film: #4fd1c5; --k-travel: #e9b872; --k-care: #f287b4; --k-other: #a596f8;
+  --k-fruit: #f2775f; --k-veg: #7fd19b; --k-grain: #e9b872; --k-meal: #f4a259; --k-protein: #ff8a5c; --k-dairy: #9ccaf0;
+  --k-drink: #5ab4ec; --k-sweet: #f287b4; --k-nut: #d6a06b; --k-break: #f2c94c; --k-lunch: #7fd19b; --k-dinner: #f4a259; --k-snack: #f287b4;
 }
-:root { --raised: var(--lav-3); --text-2: color-mix(in srgb, var(--text) 74%, var(--bg)); --accent: var(--purple-3); --accent-ink: #a596f8; }
-:root[data-theme="light"] { --accent-ink: var(--purple-3); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme]) {
+  --bg: #0e0d12; --card: #17161d; --lav-3: #211f2a; --lav-2: #2c2938; --line: rgba(237, 234, 246, .08);
+  --text: #efedf5; --muted: #9c98ab; --purple: #1E1656; --purple-2: #5a45d6; --purple-3: #6e58e8; --lav: #a596f8; --accent-ink: #a596f8;
+  --p: #8D74FF; --c: #2A9FD6; --f: #F0A33A; --good: #4cc38a; --mid: #e8b84a; --bad: #e5484d; --warn: #f07a3a;
+  --shadow: 0 0 0 1px rgba(237, 234, 246, .08); --nav-shadow: 0 8px 24px rgba(0, 0, 0, .45); color-scheme: dark;
+  --k-food: #f4a259; --k-water: #5ab4ec; --k-caf: #f2c94c; --k-sleep: #a596f8; --k-meds: #f287b4; --k-train: #ff8a5c;
+  --k-brick: #c6c3d4; --k-hurt: #f07373; --k-gut: #7fd19b; --k-feel: #4fd1c5; --k-journal: #e9b872; --k-todo: #8f7cf7;
+  --k-heart: #7fd19b; --k-game: #ff8a5c; --k-cycle: #f287b4; --k-chart: #8f7cf7; --k-bulb: #f2c94c; --k-flame: #ff8a5c;
+  --k-class: #5ab4ec; --k-film: #4fd1c5; --k-travel: #e9b872; --k-care: #f287b4; --k-other: #a596f8;
+  --k-fruit: #f2775f; --k-veg: #7fd19b; --k-grain: #e9b872; --k-meal: #f4a259; --k-protein: #ff8a5c; --k-dairy: #9ccaf0;
+  --k-drink: #5ab4ec; --k-sweet: #f287b4; --k-nut: #d6a06b; --k-break: #f2c94c; --k-lunch: #7fd19b; --k-dinner: #f4a259; --k-snack: #f287b4;
+} }
+:root[data-theme="light"] {
+  --bg: #f3f1f8; --card: #fcfbfe; --lav-3: #ebe7f5; --lav-2: #ddd7ee; --line: rgba(36, 28, 80, .10);
+  --text: #1c1830; --muted: #5f5a74; --purple: #1E1656; --purple-2: #4a36c0; --purple-3: #5b45d6; --lav: #7464d8; --accent-ink: #5340c9;
+  --p: #6d55e8; --c: #1f82c2; --f: #c9841a; --good: #2f9a5e; --mid: #b8891a; --bad: #d14646; --warn: #c9601d;
+  --shadow: 0 1px 2px rgba(36, 28, 80, .05), 0 0 0 1px rgba(36, 28, 80, .07); --nav-shadow: 0 8px 24px rgba(36, 28, 80, .14); color-scheme: light;
+  --k-food: #c96a14; --k-water: #1f7fbf; --k-caf: #a07800; --k-sleep: #5a47c7; --k-meds: #c2387a; --k-train: #d0531f;
+  --k-brick: #6d6a7e; --k-hurt: #c93c3c; --k-gut: #2f8a52; --k-feel: #0f8a80; --k-journal: #9c6a14; --k-todo: #5a47c7;
+  --k-heart: #2f8a52; --k-game: #d0531f; --k-cycle: #c2387a; --k-chart: #5a47c7; --k-bulb: #a07800; --k-flame: #d0531f;
+  --k-class: #1f7fbf; --k-film: #0f8a80; --k-travel: #9c6a14; --k-care: #c2387a; --k-other: #5a47c7;
+  --k-fruit: #c9472f; --k-veg: #2f8a52; --k-grain: #9c6a14; --k-meal: #c96a14; --k-protein: #d0531f; --k-dairy: #2f74ad;
+  --k-drink: #1f7fbf; --k-sweet: #c2387a; --k-nut: #8a5a22; --k-break: #a07800; --k-lunch: #2f8a52; --k-dinner: #c96a14; --k-snack: #c2387a;
+}
+@media (prefers-color-scheme: light) { :root:not([data-theme]) {
+  --bg: #f3f1f8; --card: #fcfbfe; --lav-3: #ebe7f5; --lav-2: #ddd7ee; --line: rgba(36, 28, 80, .10);
+  --text: #1c1830; --muted: #5f5a74; --purple: #1E1656; --purple-2: #4a36c0; --purple-3: #5b45d6; --lav: #7464d8; --accent-ink: #5340c9;
+  --p: #6d55e8; --c: #1f82c2; --f: #c9841a; --good: #2f9a5e; --mid: #b8891a; --bad: #d14646; --warn: #c9601d;
+  --shadow: 0 1px 2px rgba(36, 28, 80, .05), 0 0 0 1px rgba(36, 28, 80, .07); --nav-shadow: 0 8px 24px rgba(36, 28, 80, .14); color-scheme: light;
+  --k-food: #c96a14; --k-water: #1f7fbf; --k-caf: #a07800; --k-sleep: #5a47c7; --k-meds: #c2387a; --k-train: #d0531f;
+  --k-brick: #6d6a7e; --k-hurt: #c93c3c; --k-gut: #2f8a52; --k-feel: #0f8a80; --k-journal: #9c6a14; --k-todo: #5a47c7;
+  --k-heart: #2f8a52; --k-game: #d0531f; --k-cycle: #c2387a; --k-chart: #5a47c7; --k-bulb: #a07800; --k-flame: #d0531f;
+  --k-class: #1f7fbf; --k-film: #0f8a80; --k-travel: #9c6a14; --k-care: #c2387a; --k-other: #5a47c7;
+  --k-fruit: #c9472f; --k-veg: #2f8a52; --k-grain: #9c6a14; --k-meal: #c96a14; --k-protein: #d0531f; --k-dairy: #2f74ad;
+  --k-drink: #1f7fbf; --k-sweet: #c2387a; --k-nut: #8a5a22; --k-break: #a07800; --k-lunch: #2f8a52; --k-dinner: #c96a14; --k-snack: #c2387a;
+} }
+:root { --raised: var(--lav-3); --text-2: color-mix(in srgb, var(--text) 74%, var(--bg)); --accent: var(--purple-3); }
 .link, .link-btn, .card-head h3 .ic, h4 .ic, .quick button span, .tab-menu .ic, .lm-grid .ic, #nav button.on, .row-plus { color: var(--accent-ink); }
 .ring-fg { stroke: var(--accent-ink); }
 .ring-bg, .mring-bg, .mb-track { stroke: var(--lav-3); }
 /* the top of the app: black, with the purple in the details */
-:root:not([data-theme="light"]) .top { background: var(--bg); color: var(--text); }
-:root:not([data-theme="light"]) .top .dn-btn, :root:not([data-theme="light"]) .top .ask-pill, :root:not([data-theme="light"]) .top .me-btn, :root:not([data-theme="light"]) .top .top-btn { background: var(--lav-3); color: var(--text); box-shadow: 0 0 0 1px var(--line); }
-:root:not([data-theme="light"]) .top .date-sub .ic, :root:not([data-theme="light"]) .top .me-btn svg { color: var(--accent-ink); stroke: var(--accent-ink); }
-:root:not([data-theme="light"]) .today-top { padding-bottom: 8px; }
-:root:not([data-theme="light"]) .card.hero { margin-top: 4px; }
-:root:not([data-theme="light"]) .pill-btn { background: var(--lav-3); color: var(--text); }
-:root:not([data-theme="light"]) .splash { background: var(--bg); }
+.top { background: var(--bg); color: var(--text); }
+.top .dn-btn, .top .ask-pill, .top .me-btn, .top .top-btn { background: var(--lav-3); color: var(--text); box-shadow: 0 0 0 1px var(--line); }
+.top .date-sub .ic, .top .me-btn svg { color: var(--accent-ink); stroke: var(--accent-ink); }
+.today-top { padding-bottom: 8px; }
+.card.hero { margin-top: 4px; }
+.pill-btn { background: var(--lav-3); color: var(--text); }
+.splash { background: var(--bg); }
 body { font-family: 'Geist', -apple-system, system-ui, sans-serif; font-size: 15px; }
 /* one typeface everywhere: inputs, buttons, the story, the win screen */
 button, input, select, textarea, .wrapped, .winscreen, .splash, .toast, #toast { font-family: inherit; }
@@ -127,7 +169,6 @@ h3 { font-size: 16px; }
 
 /* cards: one radius, one padding, line icons in titles */
 .card { border-radius: 16px; padding: 20px; margin: 12px 16px; }
-.card.hero { margin-top: -48px; }
 .card-head { margin-bottom: 12px; }
 .card-head h3, h4.sec, .sec, .fuel-t, .gb-k { display: flex; align-items: center; gap: 8px; }
 .card-head h3 .ic, h4 .ic, .fuel-t .ic, .gb-k .ic { width: 18px; height: 18px; stroke-width: 1.6; flex: none; }
@@ -177,7 +218,7 @@ body.noscroll .mini-top { opacity: 0; }
 
 /* floating pill tab bar */
 #nav { left: 16px; right: 16px; bottom: calc(env(safe-area-inset-bottom) + 12px); margin: 0 auto; max-width: 528px; height: 64px; padding: 0 8px;
-  border: 0; border-radius: 32px; background: color-mix(in srgb, var(--card) 92%, transparent); box-shadow: 0 0 0 1px var(--line), 0 8px 24px rgba(20, 14, 60, .18);
+  border: 0; border-radius: 32px; background: color-mix(in srgb, var(--card) 92%, transparent); box-shadow: 0 0 0 1px var(--line), var(--nav-shadow);
   align-items: center; transition: transform .25s var(--ease); transform-origin: 50% 100%; }
 #nav button { height: 52px; border-radius: 26px; font-weight: 500; font-size: 11px; gap: 2px; -webkit-touch-callout: none; transition: color .15s var(--ease), background-color .15s var(--ease); }
 #nav svg { width: 22px; height: 22px; stroke-width: 1.7; }
@@ -271,16 +312,6 @@ main.enter > *:nth-child(n+6) { animation-delay: 200ms; }
    Color with meaning: each kind of log keeps its own warm color, on its
    icon everywhere, with a soft tinted chip behind it in grids and menus.
    ===================================================================== */
-:root {
-  --k-food: #f4a259; --k-water: #5ab4ec; --k-caf: #f2c94c; --k-sleep: #a596f8; --k-meds: #f287b4; --k-train: #ff8a5c;
-  --k-brick: #c6c3d4; --k-hurt: #f07373; --k-gut: #7fd19b; --k-feel: #4fd1c5; --k-journal: #e9b872; --k-todo: #8f7cf7;
-  --k-heart: #7fd19b; --k-game: #ff8a5c; --k-cycle: #f287b4; --k-chart: #8f7cf7; --k-bulb: #f2c94c; --k-flame: #ff8a5c;
-}
-:root[data-theme="light"] {
-  --k-food: #c96a14; --k-water: #1f7fbf; --k-caf: #a07800; --k-sleep: #5a47c7; --k-meds: #c2387a; --k-train: #d0531f;
-  --k-brick: #6d6a7e; --k-hurt: #c93c3c; --k-gut: #2f8a52; --k-feel: #0f8a80; --k-journal: #9c6a14; --k-todo: #5a47c7;
-  --k-heart: #2f8a52; --k-game: #d0531f; --k-cycle: #c2387a; --k-chart: #5a47c7; --k-bulb: #a07800; --k-flame: #d0531f;
-}
 .ic[data-i="food"], .ic[data-i="protein"] { color: var(--k-food); }
 .ic[data-i="water"] { color: var(--k-water); }
 .ic[data-i="bolt"] { color: var(--k-caf); }
@@ -349,8 +380,6 @@ main.enter > *:nth-child(n+6) { animation-delay: 200ms; }
 /* =====================================================================
    Plan: color per kind of event, a week ring, a little reward
    ===================================================================== */
-:root { --k-class: #5ab4ec; --k-film: #4fd1c5; --k-travel: #e9b872; --k-care: #f287b4; --k-other: #a596f8; }
-:root[data-theme="light"] { --k-class: #1f7fbf; --k-film: #0f8a80; --k-travel: #9c6a14; --k-care: #c2387a; --k-other: #5a47c7; }
 .ev-ic { width: 28px; height: 28px; flex: none; border-radius: 9px; display: grid; place-items: center; align-self: center;
   color: var(--k-other); background: color-mix(in srgb, currentColor 16%, transparent); }
 .ev-ic .ic { width: 16px; height: 16px; stroke-width: 1.8; color: inherit; }
@@ -391,3 +420,93 @@ main.enter > *:nth-child(n+6) { animation-delay: 200ms; }
 .wrapped .wr-blob { display: none; }
 .wrapped .wr-k { text-transform: none; letter-spacing: 0; font-weight: 500; }
 .wrapped .wr-big { font-weight: 600; text-shadow: none; }
+
+/* =====================================================================
+   Food tab: food and meal icons in their own colors (no emoji)
+   ===================================================================== */
+.thumb.fi, .meal-ico.mi { color: var(--k-meal); background: color-mix(in srgb, currentColor 15%, transparent); display: grid; place-items: center; }
+.thumb.fi .ic, .meal-ico.mi .ic { color: inherit; width: 22px; height: 22px; stroke-width: 1.7; }
+.thumb.fi.k-fruit { color: var(--k-fruit); } .thumb.fi.k-veg { color: var(--k-veg); } .thumb.fi.k-grain { color: var(--k-grain); }
+.thumb.fi.k-meal { color: var(--k-meal); } .thumb.fi.k-protein { color: var(--k-protein); } .thumb.fi.k-dairy { color: var(--k-dairy); }
+.thumb.fi.k-drink { color: var(--k-drink); } .thumb.fi.k-sweet { color: var(--k-sweet); } .thumb.fi.k-nut { color: var(--k-nut); }
+.meal-ico.mi { width: 32px; height: 32px; border-radius: 10px; font-size: 0; }
+.meal-ico.mi .ic { width: 18px; height: 18px; }
+.meal-ico.k-break { color: var(--k-break); } .meal-ico.k-lunch { color: var(--k-lunch); } .meal-ico.k-dinner { color: var(--k-dinner); } .meal-ico.k-snack { color: var(--k-snack); }
+
+/* Home grid: more room between each icon and its label */
+.quick { gap: 10px; }
+.quick button { min-height: 92px; padding: 14px 4px 12px; gap: 10px; line-height: 1.15; text-align: center; }
+.quick button span { display: grid; place-items: center; height: auto; }
+.quick button span .ic { width: 22px; height: 22px; padding: 9px; border-radius: 13px; }
+.quick button { white-space: nowrap; }
+
+/* =====================================================================
+   More motion, same style: quick, small, never in the way
+   ===================================================================== */
+/* a box that was just checked pops once (redraws don't replay it) */
+.gr.done .gr-ring { animation: none; }
+.just-on { animation: justOn .45s var(--ease); }
+.gr.just-on .gr-ring { animation: justOn .45s var(--ease); }
+.gr.just-on { animation: none; }
+@keyframes justOn { 0% { transform: scale(1); } 40% { transform: scale(1.14); } 100% { transform: scale(1); } }
+/* pop-ups: their contents settle in after the sheet slides up */
+.sheet.enter .sheet-body > * { animation: enterRise .32s var(--ease) both; }
+.sheet.enter .sheet-body > *:nth-child(2) { animation-delay: 35ms; } .sheet.enter .sheet-body > *:nth-child(3) { animation-delay: 70ms; }
+.sheet.enter .sheet-body > *:nth-child(4) { animation-delay: 105ms; } .sheet.enter .sheet-body > *:nth-child(n+5) { animation-delay: 140ms; }
+/* things you press give a little */
+.row, .entry, .ev, .todo-main, .train, .med, .chip, .ph-chip, .gr, .pday-h, .next-game, .switch-row, .w-btns button, .seg button {
+  transition: transform .12s var(--ease), background-color .15s var(--ease), color .15s var(--ease), border-color .15s var(--ease), opacity .15s var(--ease); }
+.row:active, .entry:active, .ev:active, .todo-main:active, .train:active, .med:active, .chip:active, .gr:active, .pday-h:active, .next-game:active, .w-btns button:active { transform: scale(.98); }
+/* switches slide, ticks fill */
+.switch { transition: background-color .2s var(--ease); }
+.switch i { transition: transform .22s var(--ease); }
+.med-box, .tick, .train .tick { transition: background-color .18s var(--ease), border-color .18s var(--ease); }
+/* the active tab's highlight eases in */
+#nav button.on { animation: tabOn .25s var(--ease); }
+@keyframes tabOn { from { background-color: transparent; } }
+/* toasts rise in */
+#toast { transition: transform .25s var(--ease), opacity .2s var(--ease), visibility .2s; }
+/* rings, bars and the week ring glide when their values change */
+.ring-fg, .mring-fg { transition: stroke-dashoffset .45s var(--ease), stroke .3s var(--ease); }
+.mb-track i, .w-track i { transition: width .45s var(--ease); }
+@media (prefers-reduced-motion: reduce) {
+  .just-on, .gr.just-on .gr-ring, .sheet.enter .sheet-body > *, #nav button.on { animation: none; }
+  .row, .entry, .ev, .todo-main, .train, .med, .chip, .gr, .pday-h, .next-game, .w-btns button { transition: none; }
+}
+
+/* header text follows the theme in both moods */
+.top, .top .datebtn, .top .hello, .top h1 { color: var(--text); }
+.top .date-sub, .top .top-sub, .top .hello { color: var(--text-2); opacity: 1; }
+.top .datebtn:active { background: var(--lav-3); }
+
+/* Readable color on color: text keeps its hue but leans toward the text color,
+   so it stays colorful in dark mode and dark enough on light paper. */
+.mp { color: color-mix(in srgb, var(--p) 78%, var(--text)); }
+.mc { color: color-mix(in srgb, var(--c) 72%, var(--text)); }
+.mf { color: color-mix(in srgb, var(--f) 62%, var(--text)); }
+.badge { color: color-mix(in srgb, var(--warn) 62%, var(--text)); }
+.badge.down { color: color-mix(in srgb, var(--c) 66%, var(--text)); }
+.badge.up { color: color-mix(in srgb, var(--good) 60%, var(--text)); }
+.warnchip { color: color-mix(in srgb, var(--warn) 62%, var(--text)) !important; }
+.safechip { color: color-mix(in srgb, var(--good) 60%, var(--text)) !important; }
+.pday-done { color: color-mix(in srgb, var(--good) 60%, var(--text)); }
+.ph-chip.k-train { color: color-mix(in srgb, var(--k-train) 62%, var(--text)); } .ph-chip.k-game { color: color-mix(in srgb, var(--k-game) 62%, var(--text)); }
+.ph-chip.k-class { color: color-mix(in srgb, var(--k-class) 62%, var(--text)); } .ph-chip.k-film { color: color-mix(in srgb, var(--k-film) 62%, var(--text)); }
+.ph-chip.k-travel { color: color-mix(in srgb, var(--k-travel) 62%, var(--text)); } .ph-chip.k-care { color: color-mix(in srgb, var(--k-care) 62%, var(--text)); }
+.ph-chip.k-other { color: color-mix(in srgb, var(--k-other) 62%, var(--text)); }
+.feel-btn { background: #b4561a; }
+.pday.past { opacity: .75; }
+/* the Food view switcher sits on the page now, not on a purple header */
+.food-seg { background: var(--lav-3); }
+.food-seg button { color: var(--text-2); }
+.food-seg button.on { color: var(--text); background: var(--card); box-shadow: 0 0 0 1px var(--line); }
+.w-btns button { color: color-mix(in srgb, var(--c) 62%, var(--text)); }
+.star { color: color-mix(in srgb, #e8b84a 55%, var(--text)); }
+.gf.gf-yes { color: color-mix(in srgb, var(--good) 58%, var(--text)); }
+.warn-t { color: color-mix(in srgb, var(--warn) 62%, var(--text)); }
+/* checks and dots: dark marks on light colors, so they read in both moods */
+.med-box, .todo-box, .tick { color: var(--bg); }
+.pain { color: #fff; } .pain.p2 { color: #1c1830; }
+.add-btn, .prep-eat, .pill-btn.sm, .talk-btn, .ghost-btn { color: var(--accent-ink); }
+.cal-day.today .cal-n { color: var(--accent-ink); }
+.link.muted, .sheet .link.muted { color: var(--muted); }

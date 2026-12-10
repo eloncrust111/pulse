@@ -171,7 +171,18 @@ const FOOD_EMOJI = [[/shake|smoothie/, '🥤'], [/celsius|energy|red bull|monste
   [/chip|crisp/, '🥨'], [/popcorn/, '🍿'], [/cookie/, '🍪'], [/chocolate|m&m|candy|reese/, '🍫'], [/ice cream|froyo/, '🍦'], [/cake|muffin|brownie/, '🧁'], [/donut|doughnut/, '🍩'], [/peanut butter|almond butter|\bnut|almond|cashew/, '🥜'],
   [/cheese/, '🧀'], [/yogurt|yoghurt/, '🥛'], [/milk/, '🥛'], [/butter/, '🧈'], [/honey/, '🍯'], [/shake|smoothie/, '🥤'], [/protein bar|bar\b/, '🍫'], [/celsius|energy|red bull|monster|soda|coke|sprite/, '🥫'], [/juice/, '🧃'], [/tea\b|matcha/, '🍵'], [/water|gatorade|electrolyte|liquid iv/, '💧']];
 const foodEmoji = (name, fallback) => FOOD_EMOJI.find(([re]) => re.test(String(name || '').toLowerCase()))?.[1] || fallback;
-const thumb = (photo, fallback) => photo ? `<img class="thumb" src="${photo}" alt="">` : `<span class="thumb ph">${fallback}</span>`;
+// Foods without a photo: a colorful line icon for what kind of food it is (the
+// old look keeps the emoji).
+const FOOD_KIND = { fruit: ['food', '🍌🍎🍓🍇🍊🍍🥭🍑🍉🍒🍋'], veg: ['leaf', '🥑🥦🥕🌽🥗🥔🍅🥒🫑🍄🫘'], grain: ['wheat', '🍞🥞🍘🥨🍿'],
+  bowl: ['bowl', '🥣🍚🍜🍝🍲'], meal: ['utensils', '🥪🍔🍕🌮🍣🥡😋'], egg: ['egg', '🥚'], fish: ['fish', '🐟'], meat: ['drumstick', '🍗🥩'],
+  dairy: ['milk', '🧀🥛🧈'], drink: ['cup', '🥤🥫🧃💧🍵'], sweet: ['cookie', '🍪🍫🍦🧁🍩🍯'], nut: ['nut', '🥜'] };
+const KIND_COLOR = { fruit: 'fruit', veg: 'veg', grain: 'grain', bowl: 'grain', meal: 'meal', egg: 'protein', fish: 'protein', meat: 'protein', dairy: 'dairy', drink: 'drink', sweet: 'sweet', nut: 'nut' };
+function foodIcon(emoji) {
+  const k = Object.keys(FOOD_KIND).find(x => FOOD_KIND[x][1].includes(emoji)) || 'meal';
+  return `<span class="thumb ph fi k-${KIND_COLOR[k]}">${icon(FOOD_KIND[k][0])}</span>`;
+}
+const thumb = (photo, fallback) => photo ? `<img class="thumb" src="${photo}" alt="">` : NEWLOOK ? foodIcon(fallback) : `<span class="thumb ph">${fallback}</span>`;
+const MEAL_IC = { breakfast: ['sun', 'break'], lunch: ['bowl', 'lunch'], dinner: ['utensils', 'dinner'], snack: ['food', 'snack'] };
 const IC = {
   camera: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
   barcode: '<path d="M4 5v14M7 5v14M11 5v14M14 5v14M18 5v14M20 5v14"/>',
@@ -192,6 +203,16 @@ const IC = {
   ball: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3v18M5.6 5.6c3.5 3.5 3.5 9.3 0 12.8M18.4 5.6c-3.5 3.5-3.5 9.3 0 12.8"/>',
   chart: '<path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
+  leaf: '<path d="M5 19c0-8 5-14 15-15 0 9-5 15-13 15zM5 19l7-7"/>',
+  bowl: '<path d="M3 11h18a9 9 0 0 1-18 0zM7.5 7.5c0-1 1-1.5 1-2.5M12 7.5c0-1 1-1.5 1-2.5M16.5 7.5c0-1 1-1.5 1-2.5"/>',
+  utensils: '<path d="M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10M17 21V3c-2.2 0-3.5 2.5-3.5 6v4H17"/>',
+  egg: '<path d="M12 3c3.5 0 6.5 5.4 6.5 10a6.5 6.5 0 0 1-13 0C5.5 8.4 8.5 3 12 3z"/>',
+  fish: '<path d="M3 12c3-4.5 7-6 11-6 3 0 5 2 6.5 6-1.5 4-3.5 6-6.5 6-4 0-8-1.5-11-6zM3 12l-1-3M3 12l-1 3M16 10.5h.01"/>',
+  drumstick: '<path d="M15.5 4.5a4.5 4.5 0 0 1 0 9l-2 .2-4.7 4.7a2 2 0 1 1-2.8-2.8l4.7-4.7.2-2a4.5 4.5 0 0 1 4.6-4.4z"/>',
+  milk: '<path d="M8 2h8v3l2 3v13a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V8l2-3zM6 8h12M10 13h4"/>',
+  cup: '<path d="M6 8h12l-1.5 12a1 1 0 0 1-1 1h-7a1 1 0 0 1-1-1zM5 8h14M13 8l2-5"/>',
+  cookie: '<path d="M12 3a9 9 0 1 0 9 9 3 3 0 0 1-3-3 3 3 0 0 1-3-3 3 3 0 0 1-3-3zM9 10h.01M8 15h.01M13 15h.01M15 12h.01"/>',
+  nut: '<path d="M12 3c3 0 5 2.5 5 5 0 1.5-.8 2.5-.8 4s.8 2.5.8 4c0 2.5-2 5-5 5s-5-2.5-5-5c0-1.5.8-2.5.8-4S7 9.5 7 8c0-2.5 2-5 5-5zM9.5 8h5M9.5 16h5"/>',
   brick: '<rect x="3.5" y="3.5" width="17" height="17" rx="5"/><path d="M7.5 10V8.5a1 1 0 0 1 1-1H10M14 7.5h1.5a1 1 0 0 1 1 1V10M16.5 14v1.5a1 1 0 0 1-1 1H14M10 16.5H8.5a1 1 0 0 1-1-1V14"/>',
   flower: '<circle cx="12" cy="12" r="2.5"/><path d="M12 9.5a3 3 0 1 1 3-3M14.5 12a3 3 0 1 1 3 3M12 14.5a3 3 0 1 1-3 3M9.5 12a3 3 0 1 1-3-3"/>',
   bell: '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20a2 2 0 0 0 4 0"/>',
@@ -219,7 +240,7 @@ const EMO_IC = { '💚': 'heart', '🫀': 'heart', '💓': 'heart', '❤️': 'h
   '🔋': 'battery', '💧': 'water', '📊': 'chart', '📅': 'calendar', '🗓️': 'calendar', '⏰': 'clock', '⏱️': 'clock', '💡': 'bulb', '⚠️': 'alert',
   '✅': 'todo', '🔔': 'bell', '🌸': 'flower', '📓': 'journal', '💊': 'meds', '🩹': 'hurt', '🔍': 'search', '🔎': 'search', '🥡': 'box', '⌚': 'watch',
   '🌾': 'wheat', '🛠️': 'tool', '📈': 'chart', '📉': 'chart', '🧭': 'target', '⚙️': 'gear', '🔗': 'calendar', '📸': 'camera', '📷': 'camera',
-  '🧪': 'meds', '😵‍💫': 'feel', '🤢': 'gut', '🍽️': 'food', '🏆': 'trophy' };
+  '🧪': 'meds', '😵‍💫': 'feel', '🤢': 'gut', '🍽️': 'food', '🏆': 'trophy', '🍳': 'sun', '🥗': 'bowl', '🍝': 'utensils', '🍎': 'food', '📷': 'camera', '🥫': 'cup', '▦': 'barcode' };
 const EMO_RE = new RegExp('^(\\s*)(' + Object.keys(EMO_IC).sort((a, b) => b.length - a.length).map(e => e.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')\uFE0F?\\s*');
 const EMO_SKIP = '.thumb, .meal-ico, .wrapped, .winscreen, .splash, .e-name, .row-name, .amt-name, .msg, textarea, input, .journal-txt, .tour, .demo-tag, .look-swap, #toast, .cal-c, .pr-tag, .ob, .welcome';
 function iconize(root) {
@@ -410,7 +431,11 @@ let renderQueued = false;
 function render() {
   renderQueued = false;
   if (!appEl.classList.contains('ready')) return;
+  const key = [ui.tab, ui.date, ui.foodView, ui.planWeek].join('|');
+  const before = NEWLOOK && key === ui.renderKey && !main.classList.contains('enter') && !calmMotion() ? snapValues() : null;
   main.innerHTML = screens[ui.tab]();
+  ui.renderKey = key;
+  if (before) glideFrom(before);
   $$('#nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === ui.tab));
   syncChrome();
   $('#fab').hidden = !(ui.tab === 'today' || (ui.tab === 'food' && (ui.foodView || 'log') === 'log'));
@@ -418,9 +443,26 @@ function render() {
 }
 const queueRender = () => { if (!renderQueued) { renderQueued = true; queueMicrotask(render); } };
 function go(tab) {
-  ui.tab = tab; render(); window.scrollTo(0, 0); syncChrome();
+  rememberScroll();
+  ui.tab = tab;
+  try { sessionStorage.setItem('pulseTab', tab); } catch {}
+  render(); restoreScroll(); syncChrome();
   growIn(main);
 }
+const SCROLL_KEY = 'pulseScroll-' + (DEMO ? DEMO_KEY : NEW ? 'new' : 'me');
+let scrollMem = {};
+try { scrollMem = JSON.parse(localStorage.getItem(SCROLL_KEY) || '{}'); } catch {}
+const scrollKey = () => ui.tab === 'food' ? 'food-' + (ui.foodView || 'log') : ui.tab;
+let scrollSaveT;
+function rememberScroll() {
+  // Not while a pop-up holds the page still (it reads 0 then).
+  if (!appEl.classList.contains('ready') || document.body.classList.contains('noscroll')) return;
+  scrollMem[scrollKey()] = Math.round(scrollY);
+  clearTimeout(scrollSaveT);
+  scrollSaveT = setTimeout(() => { try { localStorage.setItem(SCROLL_KEY, JSON.stringify(scrollMem)); } catch {} }, 250);
+}
+function restoreScroll() { window.scrollTo(0, scrollMem[scrollKey()] || 0); }
+addEventListener('pagehide', () => { rememberScroll(); try { localStorage.setItem(SCROLL_KEY, JSON.stringify(scrollMem)); } catch {} });
 const GROW_MS = 750;
 const calmMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 // Numbers that count up: the big figures, stats and the values next to bars and rings.
@@ -429,9 +471,36 @@ function growIn(root) {
   if (!NEWLOOK || !root) return;
   root.classList.remove('enter'); void root.offsetWidth; root.classList.add('enter');
   clearTimeout(root._growT); root._growT = setTimeout(() => root.classList.remove('enter'), GROW_MS + 400);
-  if (!calmMotion()) root.querySelectorAll(COUNT_SEL).forEach(countUp);
+  if (!calmMotion()) root.querySelectorAll(COUNT_SEL).forEach(el => countUp(el));
 }
-function countUp(el) {
+// When something is logged, the rings, bars and numbers already on screen move
+// from where they were to the new value, and a box that just got checked pops.
+const GLIDE_RING = '.ring-fg, .mring-fg', GLIDE_BAR = '.mb-track i, .w-track i', TOGGLES = '.med-box, .train, .todo, .gr, .switch, .tick, .todo-box';
+const isOn = e => e.classList.contains('on') || e.classList.contains('done') || e.textContent.trim() === '✓';
+function snapValues() {
+  return {
+    rings: [...main.querySelectorAll(GLIDE_RING)].map(e => e.getAttribute('stroke-dashoffset')),
+    bars: [...main.querySelectorAll(GLIDE_BAR)].map(e => e.style.width),
+    nums: [...main.querySelectorAll(COUNT_SEL)].map(e => e.textContent),
+    on: [...main.querySelectorAll(TOGGLES)].map(isOn),
+  };
+}
+function glideFrom(b) {
+  const rings = [...main.querySelectorAll(GLIDE_RING)], bars = [...main.querySelectorAll(GLIDE_BAR)], nums = [...main.querySelectorAll(COUNT_SEL)], tog = [...main.querySelectorAll(TOGGLES)];
+  const moves = [];
+  if (rings.length === b.rings.length) rings.forEach((e, i) => { if (b.rings[i] !== e.getAttribute('stroke-dashoffset')) { e.style.strokeDashoffset = b.rings[i]; moves.push(() => { e.style.strokeDashoffset = ''; }); } });
+  if (bars.length === b.bars.length) bars.forEach((e, i) => { const to = e.style.width; if (b.bars[i] !== to) { e.style.width = b.bars[i]; moves.push(() => { e.style.width = to; }); } });
+  if (moves.length) {
+    main.getBoundingClientRect();
+    // A timer, not animation frames: frames pause in the background, timers still land.
+    setTimeout(() => moves.forEach(f => f()), 20);
+    // Belt and braces: whatever happened, the true values are showing after the glide.
+    setTimeout(() => { rings.forEach(e => { e.style.strokeDashoffset = ''; }); }, 900);
+  }
+  if (nums.length === b.nums.length) nums.forEach((e, i) => { if (b.nums[i] !== e.textContent) countUp(e, b.nums[i], 450); });
+  if (tog.length === b.on.length) tog.forEach((e, i) => { if (!b.on[i] && isOn(e)) { e.classList.add('just-on'); setTimeout(() => e.classList.remove('just-on'), 600); } });
+}
+function countUp(el, fromText = null, ms = GROW_MS) {
   // Count every number in the label, except a goal after a slash and clock times.
   const nodes = [], w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
   for (let n; (n = w.nextNode());) if (/\d/.test(n.nodeValue)) nodes.push(n);
@@ -443,17 +512,21 @@ function countUp(el) {
     return { n, finalText, nums };
   }).filter(p => p.nums.length);
   if (!parts.length) return;
+  // Starting points: the old numbers if we have them (same count), else zero.
+  const fromNums = fromText ? (fromText.match(/\d[\d,]*(?:\.\d+)?/g) || []).map(x => +x.replace(/,/g, '')) : [];
+  const flat = parts.flatMap(p => p.nums);
+  flat.forEach((x, i) => { x.from = fromNums.length >= flat.length ? fromNums[i] : 0; });
   let t0 = 0;
   const frame = now => {
     if (done) return;
     t0 ||= now;
-    const k = Math.min(1, Math.max(0, (now - t0) / GROW_MS)), e = 1 - Math.pow(1 - k, 3);
+    const k = Math.min(1, Math.max(0, (now - t0) / ms)), e = 1 - Math.pow(1 - k, 3);
     for (const p of parts) {
       if (!p.n.isConnected) continue;
       if (k >= 1) { p.n.nodeValue = p.finalText; continue; }
       let out = '', last = 0;
       for (const x of p.nums) {
-        const v = x.v * e, txt = x.dec ? v.toFixed(x.dec) : String(Math.round(v));
+        const v = x.from + (x.v - x.from) * e, txt = x.dec ? v.toFixed(x.dec) : String(Math.round(v));
         out += p.finalText.slice(last, x.at) + (x.comma ? Number(txt).toLocaleString(undefined, { minimumFractionDigits: x.dec, maximumFractionDigits: x.dec }) : txt);
         last = x.at + x.m.length;
       }
@@ -463,7 +536,7 @@ function countUp(el) {
   };
   // Whatever happens to frames (a background tab, a slow phone), the real values land on time.
   let done = false;
-  setTimeout(() => { done = true; parts.forEach(p => { if (p.n.isConnected) p.n.nodeValue = p.finalText; }); }, GROW_MS + 60);
+  setTimeout(() => { done = true; parts.forEach(p => { if (p.n.isConnected) p.n.nodeValue = p.finalText; }); }, ms + 60);
   requestAnimationFrame(frame);
 }
 const TAB_ORDER = ['today', 'food', 'plan', 'body', 'trends'];
@@ -481,7 +554,7 @@ function syncChrome() {
   else if (y > lastY + 6) nav?.classList.add('mini');
   lastY = y;
 }
-addEventListener('scroll', () => { if (!document.body.classList.contains('noscroll')) syncChrome(); }, { passive: true });
+addEventListener('scroll', () => { if (!document.body.classList.contains('noscroll')) { syncChrome(); rememberScroll(); } }, { passive: true });
 
 function header(title, sub = '', extra = '') {
   return `<header class="top"><div class="top-row"><div><h1>${title}</h1>${sub ? `<div class="top-sub">${sub}</div>` : ''}</div><div class="top-r">${extra}${title === 'Settings' ? '' : meBtn()}</div></div></header>`;
@@ -2156,7 +2229,7 @@ function mealCard(m, ents, date) {
   const tot = sumMacros(ents.map(e => e.macros));
   const yest = !ents.length && db.list('entries').some(e => e.date === addDays(date, -1) && e.meal === m.id);
   return `<section class="card meal">
-    <div class="meal-head"><div class="meal-title"><span class="meal-ico">${m.icon}</span>${m.name}</div>${ents.length ? `<div class="meal-cal">${fmt(tot.cal)} cal</div>` : ''}</div>
+    <div class="meal-head"><div class="meal-title"><span class="meal-ico${NEWLOOK ? ` mi k-${MEAL_IC[m.id][1]}` : ''}">${NEWLOOK ? icon(MEAL_IC[m.id][0]) : m.icon}</span>${m.name}</div>${ents.length ? `<div class="meal-cal">${fmt(tot.cal)} cal</div>` : ''}</div>
     ${ents.map(e => `<button class="entry" data-act="editEntry" data-id="${e.id}">
         <div class="e-main"><div class="e-name">${esc(e.name)}</div>
         <div class="e-sub">${e.pcs ? `${fmt(e.pcs)} ${esc(pieceName(e.pcs, e.pcsWord || 'pieces'))} · ` : e.grams ? fmt(e.grams) + ' g · ' : ''}${macroLine(e.macros)}</div></div>
@@ -2661,7 +2734,7 @@ const acts = {
   schedule: () => go('plan'),
   planWeek: d => { ui.planWeek = +d.n ? (ui.planWeek || 0) + +d.n : 0; render(); growIn(main); },
   planDay: d => openDay(d.d),
-  foodView: d => { ui.foodView = d.v; render(); growIn(main); },
+  foodView: d => { rememberScroll(); ui.foodView = d.v; render(); restoreScroll(); growIn(main); },
   cafLog: () => openCaf(),
   qgo: d => quickGo(d.k),
   updateTour: () => showUpdate(true),
@@ -2882,7 +2955,10 @@ function applyTheme() {
   const t = profile()?.theme || 'system';
   if (t === 'system') delete document.documentElement.dataset.theme;
   else document.documentElement.dataset.theme = t;
+  // The phone's status bar matches the page.
+  if (NEWLOOK) document.querySelector('meta[name="theme-color"]')?.setAttribute('content', getComputedStyle(document.body).backgroundColor);
 }
+matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', () => applyTheme());
 
 // ---------- day actions ----------
 function addWater(oz) {
@@ -3769,6 +3845,24 @@ async function restoreBackup(file) {
 }
 
 // ---------- summary image ----------
+// The page's own colors right now, so the saved picture matches the app.
+function imageTheme() {
+  const cs = getComputedStyle(document.documentElement), v = k => cs.getPropertyValue(k).trim();
+  const dark = getComputedStyle(document.body).colorScheme === 'dark' || matchMedia('(prefers-color-scheme: dark)').matches && !document.documentElement.dataset.theme || document.documentElement.dataset.theme === 'dark';
+  return { dark, bg: v('--bg'), card: v('--card'), raised: v('--lav-3'), ink: v('--text'), muted: v('--muted'), line: v('--line'), accent: v('--purple-3'), accentInk: v('--accent-ink') || v('--purple-3'),
+    p: v('--p'), c: v('--c'), f: v('--f'), warn: v('--warn'), good: v('--good'),
+    k: { flame: v('--k-flame'), food: v('--k-food'), calendar: v('--k-todo'), sleep: v('--k-sleep'), bed: v('--k-sleep'), scale: v('--text-2') || v('--muted'), gut: v('--k-gut'), feel: v('--k-feel') } };
+}
+// An icon from the set as plain path strings, for drawing on a canvas.
+function icPaths(name) {
+  const out = [], src = IC[name] || '';
+  src.replace(/<path d="([^"]+)"/g, (m, d) => { out.push(d); return m; });
+  src.replace(/<circle cx="([\d.]+)" cy="([\d.]+)" r="([\d.]+)"/g, (m, x, y, r) => { out.push(`M${+x - +r} ${y}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0`); return m; });
+  src.replace(/<rect x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="([\d.]+)"(?: rx="([\d.]+)")?/g, (m, x, y, w, h, r = 0) => {
+    [x, y, w, h, r] = [x, y, w, h, r].map(Number);
+    out.push(`M${x + r} ${y}h${w - 2 * r}a${r} ${r} 0 0 1 ${r} ${r}v${h - 2 * r}a${r} ${r} 0 0 1 ${-r} ${r}h${-(w - 2 * r)}a${r} ${r} 0 0 1 ${-r} ${-r}v${-(h - 2 * r)}a${r} ${r} 0 0 1 ${r} ${-r}z`); return m; });
+  return out;
+}
 function summaryData(range) {
   const n = range === 'week' ? 7 : 30, today = dateStr(), g = goals();
   const dates = Array.from({ length: n }, (_, i) => addDays(today, i - n + 1));
@@ -3785,10 +3879,11 @@ function summaryData(range) {
   const fmtD = d => parseDate(d).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
   const name = (profile()?.name || '').trim().split(/\s+/)[0];
   return {
-    kicker: profile()?.number ? `Pulse · #${profile().number}` : 'Pulse',
+    kicker: 'Pulse',
     title: name ? `${name}'s ${range === 'week' ? 'week' : 'month'}` : range === 'week' ? 'My week' : 'My month',
     rangeLabel: `${fmtD(dates[0])} – ${fmtD(today)}`,
-    badge: streak() >= 3 ? `🔥 ${streak()}-day logging streak` : '',
+    badge: streak() >= 3 ? `${streak()}-day logging streak` : '',
+    theme: imageTheme(), icons: Object.fromEntries(['flame', 'food', 'calendar', 'sleep', 'scale', 'gut', 'feel', 'bed'].map(k => [k, icPaths(k)])),
     days: dates.map((d, i) => ({ label: n === 7 ? parseDate(d).toLocaleDateString(undefined, { weekday: 'short' }) : `${parseDate(d).getMonth() + 1}/${parseDate(d).getDate()}`, cal: totals[i]?.cal || 0 })),
     n, logged: logged.length, goalCal: g.cal, goalP: g.p,
     onTarget: logged.filter(t => Math.abs(t.cal - g.cal) <= g.cal * 0.1).length,
@@ -4046,7 +4141,10 @@ function startApp({ first = false } = {}) {
   applySchedule();
   applyTheme();
   appEl.classList.add('ready');
+  // A refresh comes back to the same tab and spot.
+  try { const t = sessionStorage.getItem('pulseTab'); if (!first && t && screens[t]) ui.tab = t; } catch {}
   render();
+  if (!first) restoreScroll();
   let quiet = false;
   try { quiet = !!sessionStorage.getItem('pulseQuiet'); sessionStorage.removeItem('pulseQuiet'); } catch {}
   if (!quiet || first) splash(first);
