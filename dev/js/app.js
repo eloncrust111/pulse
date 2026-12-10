@@ -497,20 +497,18 @@ function go(tab) {
   render(); restoreScroll(); syncChrome();
   growIn(main);
 }
-const SCROLL_KEY = 'pulseScroll-' + (DEMO ? DEMO_KEY : NEW ? 'new' : 'me');
-let scrollMem = {};
-try { scrollMem = JSON.parse(localStorage.getItem(SCROLL_KEY) || '{}'); } catch {}
+// Each tab keeps its scroll spot while the app is open. A refresh or a fresh
+// launch starts every tab at the top: the spots live in memory only.
+const scrollMem = {};
+try { localStorage.removeItem('pulseScroll-' + (DEMO ? DEMO_KEY : NEW ? 'new' : 'me')); } catch {}
+try { history.scrollRestoration = 'manual'; } catch {}
 const scrollKey = () => ui.tab === 'food' ? 'food-' + (ui.foodView || 'log') : ui.tab;
-let scrollSaveT;
 function rememberScroll() {
   // Not while a pop-up holds the page still (it reads 0 then).
   if (!appEl.classList.contains('ready') || document.body.classList.contains('noscroll')) return;
   scrollMem[scrollKey()] = Math.round(scrollY);
-  clearTimeout(scrollSaveT);
-  scrollSaveT = setTimeout(() => { try { localStorage.setItem(SCROLL_KEY, JSON.stringify(scrollMem)); } catch {} }, 250);
 }
 function restoreScroll() { window.scrollTo(0, scrollMem[scrollKey()] || 0); }
-addEventListener('pagehide', () => { rememberScroll(); try { localStorage.setItem(SCROLL_KEY, JSON.stringify(scrollMem)); } catch {} });
 const GROW_MS = 750;
 const calmMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 // Numbers that count up: the big figures, stats and the values next to bars and rings.
@@ -4268,10 +4266,10 @@ function startApp({ first = false } = {}) {
   applySchedule();
   applyTheme();
   appEl.classList.add('ready');
-  // A refresh comes back to the same tab and spot.
+  // A refresh comes back to the same tab, scrolled to the top.
   try { const t = sessionStorage.getItem('pulseTab'); if (!first && t && screens[t]) ui.tab = t; } catch {}
   render();
-  if (!first) restoreScroll();
+  window.scrollTo(0, 0);
   let quiet = false;
   try { quiet = !!sessionStorage.getItem('pulseQuiet'); sessionStorage.removeItem('pulseQuiet'); } catch {}
   if (!quiet || first) splash(first);
