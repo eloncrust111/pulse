@@ -539,7 +539,7 @@ function countUp(el, fromText = null, ms = GROW_MS) {
   setTimeout(() => { done = true; parts.forEach(p => { if (p.n.isConnected) p.n.nodeValue = p.finalText; }); }, ms + 60);
   requestAnimationFrame(frame);
 }
-const TAB_ORDER = ['today', 'food', 'plan', 'body', 'trends'];
+const TAB_ORDER = { indexOf: t => navOrder().indexOf(t) };
 const TAB_TITLE = { today: 'Today', food: 'Food', plan: 'Plan', body: 'Body', trends: 'Trends', me: 'Settings' };
 // The big title shrinks into a small top bar, and the tab bar slims down while scrolling down.
 const miniTop = document.createElement('div');
@@ -602,23 +602,21 @@ function screenToday() {
     </div>
     <div class="mbs">${macroBar('Protein', 'p', t.p, g.p)}${tracks('c') ? macroBar('Carbs', 'c', t.c, g.c) : ''}${tracks('f') ? macroBar('Fat', 'f', t.f, g.f) : ''}</div>
   </section>
-  ${goalRings(d, day, t, g)}
-  ${fuelCard(d, day, t, g, ents)}
-  ${winCard(d)}
-  ${gameBanner(d)}
-  ${nextUpCard(d)}
-  ${quickRow(d)}
-  ${weekCard(d)}
+  ${todayOrder().map(k => ({ rings: () => goalRings(d, day, t, g), fuel: () => fuelCard(d, day, t, g, ents), win: () => winCard(d), game: () => gameBanner(d),
+    nextup: () => nextUpCard(d), quick: () => quickRow(d), week: () => weekCard(d) })[k]?.() || '').join('')}
   <div class="spacer"></div>`;
 }
 // Every kind of log, in Today's grid and in the + menu.
 const QUICK = [['food', 'food', 'Food', '🍽️'], ['water', 'water', 'Water', '💧'], ['caf', 'bolt', 'Caffeine', '⚡'], ['sleep', 'sleep', 'Sleep', '😴'],
   ['meds', 'meds', 'Meds', '💊'], ['train', 'train', 'Training', '🏀'], ['brick', 'brick', 'Brick', ''], ['hurt', 'hurt', 'Hurt', '🩹'],
   ['gut', 'gut', 'Stomach', '🤢'], ['feel', 'feel', 'Feeling off', '😵‍💫'], ['journal', 'journal', 'Journal', '📓'], ['todo', 'todo', 'To-do', '✅']];
+const orderOf = (all, order, hidden = []) => [...(order || []).filter(k => all.includes(k)), ...all.filter(k => !(order || []).includes(k))].filter(k => !hidden.includes(k));
+const todayOrder = () => NEWLOOK ? orderOf(TODAY_CARDS.map(c => c[0]), custom().todayOrder, custom().todayHidden) : TODAY_CARDS.map(c => c[0]);
+const quickList = () => NEWLOOK ? orderOf(QUICK.map(q => q[0]), custom().quickOrder, custom().quickHidden).map(k => QUICK.find(q => q[0] === k)) : QUICK;
 function quickRow(d) {
   const q = (k, ico, label, cls = '') => `<button data-act="qgo" data-k="${k}" class="${cls}"><span>${ico}</span>${label}</button>`;
   return `<section class="quick">
-${QUICK.map(([k, ic, label, e]) => q(k, ic === 'brick' ? brickIc() : NEWLOOK ? icon(ic) : e, label)).join('')}
+${quickList().map(([k, ic, label, e]) => q(k, ic === 'brick' ? brickIc() : NEWLOOK ? icon(ic) : e, label)).join('')}
   </section>
 `;
 }
@@ -729,7 +727,7 @@ function evKind(e) {
   if (/treat|rehab|ice|trainer|physio/.test(t)) return ['care', 'hurt'];
   return ['other', 'calendar'];
 }
-const evIc = e => { const [k, ic] = evKind(e); return `<span class="ev-ic k-${k}">${icon(ic)}</span>`; };
+const evIc = e => { const [k, ic] = evKind(e), sw = NEWLOOK && evSwatch(e); return `<span class="ev-ic k-${k}"${sw ? ` style="color:${swCat(sw)}"` : ''}>${icon(ic)}</span>`; };
 // The week at a glance: a ring for to-dos done, plus what's on the schedule.
 function planHero(days) {
   const tds = days.flatMap(d => todosDue(d)), done = tds.filter(x => x.done).length, all = tds.length;
@@ -2692,6 +2690,7 @@ function screenMe() {
     <section class="card">
       <h3>Appearance</h3>
       <div class="seg">${['system', 'light', 'dark'].map(t => `<button class="${(p.theme || 'system') === t ? 'on' : ''}" data-act="theme" data-t="${t}">${t[0].toUpperCase() + t.slice(1)}</button>`).join('')}</div>
+      ${NEWLOOK ? `<button class="btn soft full mt" data-act="customize">Customize colors, layout and more</button>` : ''}
     </section>
 
     <section class="card">
@@ -2736,7 +2735,8 @@ const acts = {
   planDay: d => openDay(d.d),
   foodView: d => { rememberScroll(); ui.foodView = d.v; render(); restoreScroll(); growIn(main); },
   cafLog: () => openCaf(),
-  qgo: d => quickGo(d.k),
+  qgo: d => { if (ui.quickHeld) { ui.quickHeld = false; return; } quickGo(d.k); },
+  customize: () => openCustomize(),
   updateTour: () => showUpdate(true),
   ppHide: d => { try { localStorage.setItem('pulsePPHidden', JSON.stringify([...ppHidden(), d.k])); } catch {} render(); },
   eventEdit: d => openEvent(d.id || null),
@@ -2863,7 +2863,7 @@ main.addEventListener('touchend', e => {
   const dx = e.changedTouches[0].clientX - touch[0], dy = e.changedTouches[0].clientY - touch[1];
   touch = null;
   if (Math.abs(dx) < 70 || Math.abs(dy) > Math.abs(dx) * 0.5) return;
-  const next = TAB_ORDER[TAB_ORDER.indexOf(ui.tab) + (dx < 0 ? 1 : -1)];
+  const next = navOrder()[navOrder().indexOf(ui.tab) + (dx < 0 ? 1 : -1)];
   if (!next) return;
   go(next);
   main.classList.remove('slide-l', 'slide-r'); void main.offsetWidth;
@@ -2951,14 +2951,87 @@ function applyOwner() {
   if (OWNER.glutenFree && !p.glutenFree) patch.glutenFree = true;
   if (Object.keys(patch).length) saveProfile(patch);
 }
+// ---------- customization ----------
+// Curated swatches (hue, saturation). Each one is shaded for light and dark so
+// text and icons stay readable whichever she picks.
+const SW = {
+  purple: ['Portland purple', 250, 75], indigo: ['Indigo', 232, 68], blue: ['Blue', 212, 78], sky: ['Sky', 198, 82],
+  teal: ['Teal', 176, 62], mint: ['Mint', 152, 52], green: ['Green', 135, 48], lime: ['Lime', 84, 55],
+  yellow: ['Yellow', 48, 88], amber: ['Amber', 36, 88], orange: ['Orange', 24, 88], coral: ['Coral', 10, 82],
+  red: ['Red', 356, 70], pink: ['Pink', 330, 72], rose: ['Rose', 345, 60], slate: ['Slate', 230, 14],
+};
+const ACCENTS = ['purple', 'indigo', 'blue', 'teal', 'green', 'pink', 'rose', 'red', 'coral', 'slate'];
+const THEMES = {
+  pulse: ['Pulse', 'purple', 'black', 'lavender'], midnight: ['Midnight', 'indigo', 'navy', 'cool'], ocean: ['Ocean', 'teal', 'charcoal', 'cool'],
+  rose: ['Rose', 'rose', 'plum', 'paper'], forest: ['Forest', 'green', 'charcoal', 'paper'], sunset: ['Sunset', 'coral', 'plum', 'paper'],
+};
+const DARK_TONES = { black: ['True black', '#0e0d12', '#17161d', '#211f2a', '#2c2938'], charcoal: ['Charcoal', '#141416', '#1d1d21', '#27272c', '#323238'],
+  navy: ['Navy', '#0b1020', '#131a2e', '#1c2440', '#26304f'], plum: ['Plum', '#140c1c', '#1e1429', '#2a1d38', '#362648'] };
+const LIGHT_TINTS = { lavender: ['Lavender', '#f3f1f8', '#fcfbfe', '#ebe7f5', '#ddd7ee'], paper: ['Warm paper', '#f6f3ee', '#fdfbf8', '#ede8df', '#e0d9cc'],
+  cool: ['Cool gray', '#f1f3f6', '#fcfdfe', '#e6eaf0', '#d7dde6'] };
+const CATS = [['food', 'Food', '--k-food'], ['water', 'Water', '--k-water'], ['caf', 'Caffeine', '--k-caf'], ['sleep', 'Sleep', '--k-sleep'], ['meds', 'Meds', '--k-meds'],
+  ['train', 'Training', '--k-train'], ['game', 'Games', '--k-game'], ['brick', 'Brick', '--k-brick'], ['hurt', 'Hurt', '--k-hurt'], ['gut', 'Stomach', '--k-gut'],
+  ['feel', 'Feeling off', '--k-feel'], ['journal', 'Journal', '--k-journal'], ['todo', 'To-dos', '--k-todo'], ['heart', 'Recovery', '--k-heart'], ['cycle', 'Cycle', '--k-cycle'],
+  ['protein', 'Protein', '--p'], ['carbs', 'Carbs', '--c'], ['fat', 'Fat', '--f']];
+const EV_KINDS = [['train', 'Practice and lifts'], ['class', 'Class'], ['game', 'Games'], ['film', 'Film'], ['travel', 'Travel'], ['care', 'Treatment'], ['other', 'Other']];
+const CLASS_DEFAULTS = ['blue', 'teal', 'pink', 'amber', 'green', 'coral', 'indigo', 'mint', 'rose', 'sky'];
+const TODAY_CARDS = [['rings', 'Goal rings'], ['fuel', 'Low-fuel note'], ['win', 'Win card'], ['game', 'Next game'], ['nextup', 'Up next'], ['quick', 'Quick log buttons'], ['week', 'Weekly recap']];
+const custom = () => profile()?.custom || {};
+const setCustom = patch => { saveProfile({ custom: { ...custom(), ...patch } }); applyTheme(); };
+const isDark = () => { const t = document.documentElement.dataset.theme; return t ? t === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; };
+const hsl = (h, s2, l) => `hsl(${h} ${s2}% ${l}%)`;
+// A category color for this mode: bright on dark, deeper on light.
+const swCat = (k, dark = isDark()) => { const x = SW[k]; return x ? hsl(x[1], x[2], dark ? 68 : 38) : null; };
+// Accent: a fill that white text reads on, and an "ink" for purple text and rings.
+function lumOf(h, s2, l) { const a = s2 / 100 * Math.min(l / 100, 1 - l / 100), f = n => { const k = (n + h / 30) % 12, c = l / 100 - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)); return c <= .03928 ? c / 12.92 : Math.pow((c + .055) / 1.055, 2.4); }; return .2126 * f(0) + .7152 * f(8) + .0722 * f(4); }
+function accentSet(k, dark) {
+  if (k === 'purple') return dark ? { fill: '#6e58e8', fill2: '#5a45d6', ink: '#a596f8', lav: '#a596f8' } : { fill: '#5b45d6', fill2: '#4a36c0', ink: '#5340c9', lav: '#7464d8' };
+  const [, h, s2] = SW[k];
+  let l = 58; while (l > 20 && 1.05 / (lumOf(h, s2, l) + .05) < 4.6) l -= 2;
+  return { fill: hsl(h, s2, l), fill2: hsl(h, s2, l - 8), ink: hsl(h, s2, dark ? 74 : 38), lav: hsl(h, s2, dark ? 72 : 52) };
+}
+const VARS = ['--purple-3', '--purple-2', '--accent-ink', '--lav', '--bg', '--card', '--lav-3', '--lav-2', '--r-card', '--zoom', ...CATS.map(c => c[2]), ...EV_KINDS.map(([k]) => '--e-' + k)];
+function applyCustom() {
+  const st = document.documentElement.style, c = custom(), dark = isDark();
+  VARS.forEach(v => st.removeProperty(v));
+  if (!NEWLOOK) return;
+  if (c.accent && c.accent !== 'purple' && SW[c.accent]) { const a = accentSet(c.accent, dark); st.setProperty('--purple-3', a.fill); st.setProperty('--purple-2', a.fill2); st.setProperty('--accent-ink', a.ink); st.setProperty('--lav', a.lav); }
+  const tone = dark ? DARK_TONES[c.darkTone] : LIGHT_TINTS[c.lightTint];
+  if (tone) ['--bg', '--card', '--lav-3', '--lav-2'].forEach((v, i) => st.setProperty(v, tone[i + 1]));
+  CATS.forEach(([k, , v]) => { const col = c.cats?.[k] && swCat(c.cats[k], dark); if (col) st.setProperty(v, col); });
+  EV_KINDS.forEach(([k]) => { const col = c.evColors?.[k] && swCat(c.evColors[k], dark); if (col) st.setProperty('--e-' + k, col); });
+  if (c.radius) st.setProperty('--r-card', { sharp: '10px', soft: '16px', round: '22px' }[c.radius] || '16px');
+  if (c.textSize) st.setProperty('--zoom', { s: '.93', m: '1', l: '1.08', xl: '1.16' }[c.textSize] || '1');
+  // Tabs in her order.
+  const nav = $('#nav'), order = navOrder();
+  order.forEach(t => { const b = nav?.querySelector(`[data-tab="${t}"]`); if (b) nav.appendChild(b); });
+}
+const navOrder = () => { const o = custom().tabOrder; return o?.length === 5 ? o : ['today', 'food', 'plan', 'body', 'trends']; };
+// Classes keep one color everywhere: a default picked from the name, changeable.
+const classKey = x => { const m = String(x || '').match(/([A-Za-z]{2,4})\s?(\d{3})/); return m ? `${m[1].toUpperCase()} ${m[2]}` : String(x || '').trim(); };
+function classSwatch(x) {
+  const k = classKey(x);
+  if (!k) return null;
+  if (custom().classColors?.[k]) return custom().classColors[k];
+  let h = 0; for (const ch of k) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  return CLASS_DEFAULTS[h % CLASS_DEFAULTS.length];
+}
+const knownClasses = () => [...new Set([...db.list('todos').map(t => classKey(t.cls)), ...db.list('events').map(e => /\d{3}/.test(classKey(e.title)) ? classKey(e.title) : '')].filter(Boolean))].sort();
+function evSwatch(e) {
+  if (e.color) return e.color;
+  const [k] = evKind(e);
+  if (k === 'class' && /\d{3}/.test(classKey(e.title))) return classSwatch(e.title);
+  return null;
+}
 function applyTheme() {
   const t = profile()?.theme || 'system';
   if (t === 'system') delete document.documentElement.dataset.theme;
   else document.documentElement.dataset.theme = t;
   // The phone's status bar matches the page.
+  applyCustom();
   if (NEWLOOK) document.querySelector('meta[name="theme-color"]')?.setAttribute('content', getComputedStyle(document.body).backgroundColor);
 }
-matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', () => applyTheme());
+matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', () => { applyTheme(); queueRender(); });
 
 // ---------- day actions ----------
 function addWater(oz) {
@@ -4290,7 +4363,8 @@ const todosSoon = () => db.list('todos').filter(t => !t.done && t.due && t.due <
 const evTime = e => e.start ? fmtTime(e.start) + (e.end ? `<small>to ${fmtTime(e.end)}</small>` : '') : 'All day';
 const dueTxt = t => { const d = Math.round((parseDate(t.due) - parseDate(dateStr())) / 864e5); return (d < 0 ? 'Overdue' : d === 0 ? 'Today' : d === 1 ? 'Tomorrow' : parseDate(t.due).toLocaleDateString(undefined, { weekday: 'short' })) + (t.time ? ' ' + fmtTime(t.time) : ''); };
 function todoRow(t) {
-  return `<div class="todo ${t.done ? 'done' : ''}"><button class="todo-box" data-act="todoDone" data-id="${t.id}" aria-label="Done">${t.done ? '✓' : ''}</button>
+  const sw = NEWLOOK && (t.color || (t.cls && classSwatch(t.cls))), col = sw && swCat(sw);
+  return `<div class="todo ${t.done ? 'done' : ''}"${col ? ` style="--tc:${col}"` : ''}><button class="todo-box${col ? ' tinted' : ''}" data-act="todoDone" data-id="${t.id}" aria-label="Done">${t.done ? '✓' : ''}</button>
     <button class="todo-main" data-act="todoEdit" data-id="${t.id}"><b>${esc(t.title)}</b><span class="muted tiny">${[t.cls, t.due ? dueTxt(t) : ''].filter(Boolean).map(esc).join(' · ')}</span></button></div>`;
 }
 function findEvent(id) {
@@ -4308,9 +4382,12 @@ function openEvent(id, date = dateStr()) {
       <div class="grid2"><div class="field"><label>Starts</label><input type="time" id="es" value="${e?.start || ''}"></div>
       <div class="field"><label>Ends</label><input type="time" id="ee" value="${e?.end || ''}"></div></div>
       <div class="field"><label>Where</label><input id="ew" value="${esc(e?.where || '')}" placeholder="optional"></div>
-      <div class="chips">${['Practice', 'Lift', 'Class', 'Film', 'Travel', 'Treatment', 'Meeting'].map(x => `<button class="chip sm" data-x="q" data-t="${x}">${x}</button>`).join('')}</div>`,
+      <div class="chips">${['Practice', 'Lift', 'Class', 'Film', 'Travel', 'Treatment', 'Meeting'].map(x => `<button class="chip sm" data-x="q" data-t="${x}">${x}</button>`).join('')}</div>
+      ${NEWLOOK ? `<div class="field"><label>Color</label>${swatchRow(e?.color || '', true)}</div>` : ''}`,
     footer: `${e ? `<button class="btn ghost danger-t" data-x="del">Delete</button>` : ''}<button class="btn primary grow" data-x="save">Save</button>`,
   });
+  let color = e?.color || '';
+  s.on('click', '[data-sw]', el => { color = el.dataset.sw; s.$$('[data-sw]').forEach(b => b.classList.toggle('on', b === el)); });
   s.on('click', '[data-x="q"]', el => { s.$('#et').value = el.dataset.t; });
   s.on('click', '[data-x="del"]', () => {
     if (linked) db.put('events', { id: uid(), replaces: e.id, deleted: true, date: e.date });
@@ -4320,7 +4397,7 @@ function openEvent(id, date = dateStr()) {
   s.on('click', '[data-x="save"]', () => {
     const title = s.$('#et').value.trim();
     if (!title) return toast('Give it a name');
-    const rec = { id: linked || !e ? uid() : e.id, title, date: s.$('#ed').value || date, start: s.$('#es').value || null, end: s.$('#ee').value || null, where: s.$('#ew').value.trim() };
+    const rec = { id: linked || !e ? uid() : e.id, title, date: s.$('#ed').value || date, start: s.$('#es').value || null, end: s.$('#ee').value || null, where: s.$('#ew').value.trim(), color: color || null };
     if (linked) rec.replaces = e.id;
     db.put('events', rec);
     s.close(); toast('Saved');
@@ -4336,15 +4413,18 @@ function openTodo(id, date) {
       <div class="grid2"><div class="field"><label>Due</label><input type="date" id="tdd" value="${t?.due || date || addDays(dateStr(), 1)}"></div>
       <div class="field"><label>Time</label><input type="time" id="ttm" value="${t?.time || ''}"></div></div>
       <div class="field"><label>Class</label><input id="tc" value="${esc(t?.cls || '')}" placeholder="optional" autocomplete="off"></div>
-      ${classes.length ? `<div class="chips">${classes.map(c => `<button class="chip sm" data-x="c" data-c="${esc(c)}">${esc(c)}</button>`).join('')}</div>` : ''}`,
+      ${classes.length ? `<div class="chips">${classes.map(c => `<button class="chip sm" data-x="c" data-c="${esc(c)}">${esc(c)}</button>`).join('')}</div>` : ''}
+      ${NEWLOOK ? `<div class="field"><label>Color <span class="muted">(Auto uses the class color)</span></label>${swatchRow(t?.color || '', true)}</div>` : ''}`,
     footer: `${t ? `<button class="btn ghost danger-t" data-x="del">Delete</button>` : ''}<button class="btn primary grow" data-x="save">Save</button>`,
   });
+  let color = t?.color || '';
+  s.on('click', '[data-sw]', el => { color = el.dataset.sw; s.$$('[data-sw]').forEach(b => b.classList.toggle('on', b === el)); });
   s.on('click', '[data-x="c"]', el => { s.$('#tc').value = el.dataset.c; });
   s.on('click', '[data-x="del"]', () => { db.remove('todos', t.id); s.close(); toast('Deleted'); });
   s.on('click', '[data-x="save"]', () => {
     const title = s.$('#tt').value.trim();
     if (!title) return toast("Type what's due");
-    db.put('todos', { ...(t || { id: uid(), done: false }), title, due: s.$('#tdd').value || null, time: s.$('#ttm').value || null, cls: s.$('#tc').value.trim() });
+    db.put('todos', { ...(t || { id: uid(), done: false }), title, due: s.$('#tdd').value || null, time: s.$('#ttm').value || null, cls: s.$('#tc').value.trim(), color: color || null });
     s.close(); toast('Saved');
   });
   if (!t) s.$('#tt').focus();
@@ -4657,6 +4737,94 @@ function devShow(k) {
     games: () => openGames(),
   })[k]?.();
 }
+
+// ---------- Customize ----------
+function swatchRow(cur, withAuto = false, list = Object.keys(SW)) {
+  return `<div class="swatches">${withAuto ? `<button class="sw auto ${!cur ? 'on' : ''}" data-sw="" aria-label="Auto">Auto</button>` : ''}${list.map(k => `<button class="sw ${cur === k ? 'on' : ''}" data-sw="${k}" style="--sw:${swCat(k)}" aria-label="${SW[k][0]}"></button>`).join('')}</div>`;
+}
+function openCustomize(start = '') {
+  let open = start;
+  const s = openSheet({ title: 'Customize', full: true, body: '<div id="cz"></div>', footer: `<button class="btn ghost" data-x="reset">Reset to default</button><button class="btn primary grow" data-x="close">Done</button>` });
+  const dot = sw => sw ? `<span class="cz-dot" style="background:${swCat(sw)}"></span>` : `<span class="cz-dot auto"></span>`;
+  const row = (key, label, sw, picker) => `<div class="cz-row"><button class="cz-line" data-x="open" data-k="${key}"><span class="grow">${label}</span>${dot(sw)}<span class="chev">${open === key ? '⌃' : '›'}</span></button>${open === key ? picker : ''}</div>`;
+  const listEditor = (kind, items, order, hidden, fixedLabel) => {
+    const keys = orderOf(items.map(i => i[0]), order), lab = k => items.find(i => i[0] === k)[1];
+    return `<div class="cz-list">${keys.map((k, i) => `<div class="cz-item ${hidden?.includes(k) ? 'off' : ''}"><span class="grow">${lab(k)}</span>
+      <button class="cz-mv" data-x="mv" data-l="${kind}" data-k="${k}" data-d="-1" aria-label="Move up" ${i === 0 ? 'disabled' : ''}>↑</button>
+      <button class="cz-mv" data-x="mv" data-l="${kind}" data-k="${k}" data-d="1" aria-label="Move down" ${i === keys.length - 1 ? 'disabled' : ''}>↓</button>
+      ${fixedLabel ? '' : `<button class="switch ${hidden?.includes(k) ? '' : 'on'}" data-x="hide" data-l="${kind}" data-k="${k}" aria-label="Show"><i></i></button>`}</div>`).join('')}</div>`;
+  };
+  const draw = () => {
+    const c = custom();
+    s.$('#cz').innerHTML = `
+      <h4 class="sec">Themes</h4>
+      <div class="cz-themes">${Object.entries(THEMES).map(([k, [name, acc, dt, lt]]) => {
+        const on = (c.accent || 'purple') === acc && (c.darkTone || 'black') === dt && (c.lightTint || 'lavender') === lt;
+        const tone = isDark() ? DARK_TONES[dt] : LIGHT_TINTS[lt], a = accentSet(acc, isDark());
+        return `<button class="cz-theme ${on ? 'on' : ''}" data-x="theme" data-k="${k}" style="--t-bg:${tone[1]};--t-card:${tone[2]};--t-acc:${a.fill}"><span class="tp"><i></i><i></i><b></b></span><span>${name}</span></button>`;
+      }).join('')}</div>
+      <h4 class="sec">Colors</h4>
+      ${row('accent', 'Accent', c.accent || 'purple', swatchRow(c.accent || 'purple', false, ACCENTS))}
+      <div class="cz-row"><button class="cz-line" data-x="open" data-k="dark"><span class="grow">Dark background</span><span class="muted small">${DARK_TONES[c.darkTone || 'black'][0]}</span></button>
+        ${open === 'dark' ? `<div class="cz-tones">${Object.entries(DARK_TONES).map(([k, t]) => `<button class="cz-tone ${(c.darkTone || 'black') === k ? 'on' : ''}" data-x="tone" data-m="dark" data-k="${k}" style="--t-bg:${t[1]};--t-card:${t[2]}"><span></span>${t[0]}</button>`).join('')}</div>` : ''}</div>
+      <div class="cz-row"><button class="cz-line" data-x="open" data-k="light"><span class="grow">Light background</span><span class="muted small">${LIGHT_TINTS[c.lightTint || 'lavender'][0]}</span></button>
+        ${open === 'light' ? `<div class="cz-tones">${Object.entries(LIGHT_TINTS).map(([k, t]) => `<button class="cz-tone ${(c.lightTint || 'lavender') === k ? 'on' : ''}" data-x="tone" data-m="light" data-k="${k}" style="--t-bg:${t[1]};--t-card:${t[2]}"><span></span>${t[0]}</button>`).join('')}</div>` : ''}</div>
+      <h4 class="sec">Each kind of log</h4>
+      ${CATS.map(([k, label]) => row('cat-' + k, label, c.cats?.[k], swatchRow(c.cats?.[k] || '', true))).join('')}
+      <h4 class="sec">Calendar</h4>
+      ${EV_KINDS.map(([k, label]) => row('ev-' + k, label, c.evColors?.[k], swatchRow(c.evColors?.[k] || '', true))).join('')}
+      ${knownClasses().length ? `<p class="muted tiny">Each class gets its own color. Tap one to change it.</p>${knownClasses().map(k => row('cl-' + k, esc(k), classSwatch(k), swatchRow(c.classColors?.[k] || '', true))).join('')}` : ''}
+      <p class="muted tiny">Single events and to-dos can have their own color too: open one and pick a color.</p>
+      <h4 class="sec">Shape and size</h4>
+      <div class="field"><label>Corners</label><div class="seg">${[['sharp', 'Sharp'], ['soft', 'Soft'], ['round', 'Round']].map(([k, l]) => `<button class="${(c.radius || 'soft') === k ? 'on' : ''}" data-x="radius" data-k="${k}">${l}</button>`).join('')}</div></div>
+      <div class="field"><label>Text size</label><div class="seg">${[['s', 'Small'], ['m', 'Default'], ['l', 'Large'], ['xl', 'Larger']].map(([k, l]) => `<button class="${(c.textSize || 'm') === k ? 'on' : ''}" data-x="size" data-k="${k}">${l}</button>`).join('')}</div></div>
+      <h4 class="sec">Home screen</h4>
+      <p class="muted tiny">Tip: press and hold the quick buttons on Today to edit them there.</p>
+      <div class="cz-row"><button class="cz-line" data-x="open" data-k="quick"><span class="grow">Quick log buttons</span><span class="chev">${open === 'quick' ? '⌃' : '›'}</span></button>${open === 'quick' ? listEditor('quick', QUICK.map(q => [q[0], q[2]]), c.quickOrder, c.quickHidden) : ''}</div>
+      <div class="cz-row"><button class="cz-line" data-x="open" data-k="today"><span class="grow">Cards on Today</span><span class="chev">${open === 'today' ? '⌃' : '›'}</span></button>${open === 'today' ? listEditor('today', TODAY_CARDS, c.todayOrder, c.todayHidden) : ''}</div>
+      <div class="cz-row"><button class="cz-line" data-x="open" data-k="tabs"><span class="grow">Tab order</span><span class="chev">${open === 'tabs' ? '⌃' : '›'}</span></button>${open === 'tabs' ? listEditor('tabs', [['today', 'Today'], ['food', 'Food'], ['plan', 'Plan'], ['body', 'Body'], ['trends', 'Trends']], c.tabOrder, [], true) : ''}</div>`;
+  };
+  const LISTS = { quick: ['quickOrder', 'quickHidden', QUICK.map(q => q[0])], today: ['todayOrder', 'todayHidden', TODAY_CARDS.map(x => x[0])], tabs: ['tabOrder', null, ['today', 'food', 'plan', 'body', 'trends']] };
+  const redraw = () => { draw(); queueRender(); };
+  s.on('click', '[data-x="open"]', el => { open = open === el.dataset.k ? '' : el.dataset.k; draw(); });
+  s.on('click', '[data-x="theme"]', el => { const [, acc, dt, lt] = THEMES[el.dataset.k]; setCustom({ accent: acc, darkTone: dt, lightTint: lt }); buzz(); redraw(); });
+  s.on('click', '[data-x="tone"]', el => { setCustom(el.dataset.m === 'dark' ? { darkTone: el.dataset.k } : { lightTint: el.dataset.k }); redraw(); });
+  s.on('click', '[data-x="radius"]', el => { setCustom({ radius: el.dataset.k }); redraw(); });
+  s.on('click', '[data-x="size"]', el => { setCustom({ textSize: el.dataset.k }); redraw(); });
+  s.on('click', '[data-sw]', el => {
+    const k = el.dataset.sw, c = custom();
+    if (open === 'accent') setCustom({ accent: k || 'purple' });
+    else if (open.startsWith('cat-')) setCustom({ cats: { ...(c.cats || {}), [open.slice(4)]: k || undefined } });
+    else if (open.startsWith('ev-')) setCustom({ evColors: { ...(c.evColors || {}), [open.slice(3)]: k || undefined } });
+    else if (open.startsWith('cl-')) setCustom({ classColors: { ...(c.classColors || {}), [open.slice(3)]: k || undefined } });
+    buzz(); redraw();
+  });
+  s.on('click', '[data-x="mv"]', el => {
+    const [ok, , all] = LISTS[el.dataset.l], cur = orderOf(all, custom()[ok]), i = cur.indexOf(el.dataset.k), j = i + +el.dataset.d;
+    if (j < 0 || j >= cur.length) return;
+    [cur[i], cur[j]] = [cur[j], cur[i]];
+    setCustom({ [ok]: cur }); redraw();
+  });
+  s.on('click', '[data-x="hide"]', el => {
+    const [, hk] = LISTS[el.dataset.l], h = new Set(custom()[hk] || []);
+    h.has(el.dataset.k) ? h.delete(el.dataset.k) : h.add(el.dataset.k);
+    setCustom({ [hk]: [...h] }); redraw();
+  });
+  s.on('click', '[data-x="reset"]', async () => {
+    if (!(await confirmSheet('Reset colors, theme and layout to the original Pulse look?', 'Reset', false))) return;
+    saveProfile({ custom: {} }); applyTheme(); redraw(); toast('Back to the original look');
+  });
+  draw();
+}
+// Press and hold the quick buttons on Today to edit them right there.
+main.addEventListener('pointerdown', e => {
+  const b = NEWLOOK && e.target.closest('.quick button');
+  if (!b) return;
+  const t = setTimeout(() => { ui.quickHeld = true; buzz(); openCustomize('quick'); }, 550);
+  const stop = () => { clearTimeout(t); removeEventListener('pointerup', stop); removeEventListener('pointercancel', stop); removeEventListener('pointermove', move); };
+  const x0 = e.clientX, y0 = e.clientY, move = ev => { if (Math.abs(ev.clientX - x0) + Math.abs(ev.clientY - y0) > 10) stop(); };
+  addEventListener('pointerup', stop); addEventListener('pointercancel', stop); addEventListener('pointermove', move);
+});
 
 // ---------- set-up nudges ----------
 const NUDGES = {
