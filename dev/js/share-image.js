@@ -5,7 +5,7 @@ const C = {
   purple: '#1E1656', purple2: '#2D2080', purple3: '#5340C9', lav: '#EEEBFB',
   p: '#7B5CFF', c: '#2A9FD6', f: '#F0A23A', warn: '#F07A3A', good: '#22B07D',
 };
-const FONT = '-apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif';
+const FONT = 'Geist, -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif';
 const font = (w, s) => `${w} ${s}px ${FONT}`;
 
 function rr(ctx, x, y, w, h, r) {

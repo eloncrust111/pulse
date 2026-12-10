@@ -6,7 +6,6 @@
    Built with unslop by Damir Sokolovsky (@heydamir), CC BY 4.0.
    ===================================================================== */
 @font-face { font-family: 'Geist'; src: url(fonts/geist.woff2) format('woff2'); font-weight: 100 900; font-display: swap; }
-@font-face { font-family: 'Geist Mono'; src: url(fonts/geist-mono.woff2) format('woff2'); font-weight: 100 900; font-display: swap; }
 :root { --ease: cubic-bezier(.22, 1, .36, 1); }
 /* Black with Portland purple: near-black surfaces, purple for the things that matter.
    Light stays the original purple-and-white, only when picked in Settings. */
@@ -29,7 +28,10 @@
 :root:not([data-theme="light"]) .pill-btn { background: var(--lav-3); color: var(--text); }
 :root:not([data-theme="light"]) .splash { background: var(--bg); }
 body { font-family: 'Geist', -apple-system, system-ui, sans-serif; font-size: 15px; }
-.big, .ring-center .big, .sleep-big, .burn-total b, .stat-v, .kv b, .mb-top b, .gr small, .ev-t, .meal-cal, .e-cal, .tx, .num, .big-stats b { font-family: 'Geist Mono', ui-monospace, monospace; font-variant-numeric: tabular-nums; }
+/* one typeface everywhere: inputs, buttons, the story, the win screen */
+button, input, select, textarea, .wrapped, .winscreen, .splash, .toast, #toast { font-family: inherit; }
+.big, .ring-center .big, .sleep-big, .burn-total b, .stat-v, .kv b, .mb-top b, .gr small, .ev-t, .meal-cal, .e-cal, .tx, .num, .big-stats b, .w-btns button, .sleep-times, .wr-big, .rp-n { font-variant-numeric: tabular-nums; }
+.big, .ring-center .big, .sleep-big, .burn-total b, .stat-v, .kv b, .mb-top b, .gr small, .ev-t, .meal-cal, .e-cal, .tx, .num, .big-stats b { font-variant-numeric: tabular-nums; }
 h1, h2, h3, h4, b, strong { font-weight: 500; }
 h3 { font-size: 16px; }
 
@@ -161,7 +163,7 @@ h3 { font-size: 16px; }
 .btn:active { transform: scale(.98); }
 .seg { border-radius: 12px; }
 .seg button { border-radius: 9px; }
-.w-btns button { border-radius: 10px; font-family: 'Geist Mono', ui-monospace, monospace; }
+.w-btns button { border-radius: 10px; }
 .brick-ico .ic { width: 28px; height: 28px; stroke-width: 1.5; }
 .ic text { font-family: 'Geist', system-ui, sans-serif; }
 
@@ -231,7 +233,7 @@ main.slide-r { animation: slideR .3s var(--ease); }
 /* readiness: a status dot is enough, no colored side stripe */
 .readiness.green, .readiness.yellow, .readiness.red { border-left: 0; }
 .ready-facts span { font-weight: 500; border-radius: 8px; padding: 4px 10px; }
-.sleep-times { font-weight: 500; font-family: 'Geist Mono', ui-monospace, monospace; font-variant-numeric: tabular-nums; }
+.sleep-times { font-weight: 500; font-variant-numeric: tabular-nums; }
 
 /* training: a calm toggle, purple only when on */
 .train { border: 1px solid var(--line); border-radius: 14px; transition: background-color .15s var(--ease), border-color .15s var(--ease); }
@@ -326,3 +328,66 @@ main.enter > *:nth-child(n+6) { animation-delay: 200ms; }
 @media (prefers-reduced-motion: reduce) {
   .enter .ring-fg, .enter .mring-fg, .enter .mb-track i, .enter .w-track i, .enter .split, .enter .chart .bar, .enter .chart .line, .enter .chart .dot { animation: none; }
 }
+
+/* =====================================================================
+   No gradient buttons or washes: solid, tinted surfaces instead.
+   ===================================================================== */
+.gut-btn, .paste-bar { background: var(--purple-3); box-shadow: none; font-weight: 500; border-radius: 12px; }
+.feel-btn { background: #d9702c; box-shadow: none; font-weight: 500; border-radius: 12px; }
+.wrapped-btn, .week-card [data-act="wrapped"] { background: var(--purple-3); background-image: none; animation: none; box-shadow: none; }
+.avatar { background: var(--purple-3); }
+.w-track i { background: var(--c); }
+.welcome { background: var(--bg); }
+.splash { background: var(--bg); color: var(--text); }
+.game-banner { background: color-mix(in srgb, var(--k-game) 14%, var(--card)); color: var(--text); box-shadow: 0 0 0 1px color-mix(in srgb, var(--k-game) 30%, transparent); }
+.gb-k, .gb-s { color: var(--text-2); opacity: 1; }
+.gb-tap { background: color-mix(in srgb, var(--k-game) 22%, transparent); color: var(--text); }
+.win-card { background: var(--purple-3); }
+.winscreen { background: #120f24; }
+.hero-check { box-shadow: 0 0 0 3px var(--card); }
+
+/* =====================================================================
+   Plan: color per kind of event, a week ring, a little reward
+   ===================================================================== */
+:root { --k-class: #5ab4ec; --k-film: #4fd1c5; --k-travel: #e9b872; --k-care: #f287b4; --k-other: #a596f8; }
+:root[data-theme="light"] { --k-class: #1f7fbf; --k-film: #0f8a80; --k-travel: #9c6a14; --k-care: #c2387a; --k-other: #5a47c7; }
+.ev-ic { width: 28px; height: 28px; flex: none; border-radius: 9px; display: grid; place-items: center; align-self: center;
+  color: var(--k-other); background: color-mix(in srgb, currentColor 16%, transparent); }
+.ev-ic .ic { width: 16px; height: 16px; stroke-width: 1.8; color: inherit; }
+.ev { align-items: center; gap: 10px; }
+.ev-ic.k-train, .ph-chip.k-train { color: var(--k-train); } .ev-ic.k-game, .ph-chip.k-game { color: var(--k-game); }
+.ev-ic.k-class, .ph-chip.k-class { color: var(--k-class); } .ev-ic.k-film, .ph-chip.k-film { color: var(--k-film); }
+.ev-ic.k-travel, .ph-chip.k-travel { color: var(--k-travel); } .ev-ic.k-care, .ph-chip.k-care { color: var(--k-care); }
+.ev-ic.k-other, .ph-chip.k-other { color: var(--k-other); }
+.ev.game .grow { color: var(--text); }
+.plan-hero { display: flex; align-items: center; gap: 16px; }
+.ph-ring { position: relative; width: 76px; height: 76px; flex: none; }
+.ph-ring svg { width: 100%; height: 100%; }
+.ph-ring .ring-bg { fill: none; stroke: var(--lav-3); stroke-width: 7; }
+.ph-ring .ring-fg { fill: none; stroke: var(--accent-ink); stroke-width: 7; stroke-linecap: round; }
+.ph-ring .ring-fg.done { stroke: var(--good); }
+.ph-n { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.1; }
+.ph-n b { font-size: 22px; font-weight: 600; }
+.ph-n span { font-size: 11px; color: var(--muted); }
+.ph-t { font-size: 17px; font-weight: 500; margin-bottom: 8px; }
+.ph-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.ph-chip { font-size: 12px; font-weight: 500; padding: 4px 10px; border-radius: 999px; background: color-mix(in srgb, currentColor 15%, transparent); }
+.pday { border-left: 0; }
+.pday.today { background: color-mix(in srgb, var(--purple-3) 10%, var(--card)); box-shadow: 0 0 0 1px color-mix(in srgb, var(--purple-3) 55%, transparent); }
+.pday-n { font-weight: 600; }
+.pday.today .pday-n { color: var(--accent-ink); }
+.pday-done { color: var(--good); background: color-mix(in srgb, var(--good) 15%, transparent); padding: 2px 8px; border-radius: 999px; font-size: 12px; }
+.todo-box { transition: background-color .2s var(--ease), border-color .2s var(--ease), transform .2s var(--ease); }
+.wk-vs { margin: 8px 0 0; }
+
+/* =====================================================================
+   Wrapped: one solid color per slide, no blobs
+   ===================================================================== */
+.wrapped.wt-intro { background: #17132e; } .wrapped.wt-sleep { background: #1d1a3f; } .wrapped.wt-protein { background: #3a1f17; }
+.wrapped.wt-water { background: #0f2a40; } .wrapped.wt-food { background: #3b2710; } .wrapped.wt-train { background: #3a1c12; }
+.wrapped.wt-rec { background: #12301e; } .wrapped.wt-plan { background: #251d4a; } .wrapped.wt-brick { background: #25242b; }
+.wrapped.wt-streak { background: #2d1a10; } .wrapped.wt-journal { background: #33250f; } .wrapped.wt-caf { background: #332b0d; }
+.wrapped.wt-final { background: #5a45d6; }
+.wrapped .wr-blob { display: none; }
+.wrapped .wr-k { text-transform: none; letter-spacing: 0; font-weight: 500; }
+.wrapped .wr-big { font-weight: 600; text-shadow: none; }

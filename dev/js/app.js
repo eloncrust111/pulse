@@ -240,6 +240,30 @@ if (NEWLOOK) {
     if (q.size) { const batch = q; q = new Set(); batch.forEach(n => n.isConnected && iconize(n)); }
   }).observe(document.body, { childList: true, subtree: true });
 }
+// Picks a line she hasn't seen lately: remembers the last few per kind of message,
+// so a month of daily use doesn't show the same words over and over.
+// Same idea, but one pick per day, so a card doesn't change every time it redraws.
+function rotateDaily(key, list) {
+  let m = {};
+  try { m = JSON.parse(localStorage.getItem('pulseDaily') || '{}'); } catch {}
+  const t = dateStr();
+  if (m[key]?.d === t && list.includes(m[key].v)) return m[key].v;
+  const v = rotate(key, list);
+  m[key] = { d: t, v };
+  try { localStorage.setItem('pulseDaily', JSON.stringify(m)); } catch {}
+  return v;
+}
+function rotate(key, list) {
+  const items = list.filter(Boolean);
+  if (!items.length) return '';
+  let seen = [];
+  try { seen = JSON.parse(localStorage.getItem('pulseSeen-' + key) || '[]'); } catch {}
+  const keep = Math.min(items.length - 1, 30);
+  const fresh = items.filter(x => !seen.slice(-keep).includes(x));
+  const pick = (fresh.length ? fresh : items)[Math.floor(Math.random() * (fresh.length || items.length))];
+  try { localStorage.setItem('pulseSeen-' + key, JSON.stringify([...seen, pick].slice(-40))); } catch {}
+  return pick;
+}
 // New look: a line icon. Old look (dev compare): the emoji it had before.
 const lab = (emoji, ic) => NEWLOOK ? icon(ic) : emoji + ' ';
 const brickIc = (cls = '') => NEWLOOK ? icon('brick').replace('class="ic"', `class="ic brick-ic ${cls}"`) : BRICK;
@@ -559,7 +583,7 @@ function nextUpCard(d) {
   const now = timeStr(), evs = eventsOn(d).filter(e => !e.game && (!e.start || (e.end || e.start) >= now)).slice(0, 3), soon = todosSoon().slice(0, 3);
   if (!evs.length && !soon.length) return `<button class="card nextup-empty" data-act="tab" data-tab="plan"><span>📅</span><span class="grow">Nothing else on today</span><span class="link">Planner ›</span></button>`;
   return `<section class="card nextup"><div class="card-head"><h3>${lab('📅', 'calendar')}Up next</h3><button class="link" data-act="tab" data-tab="plan">Planner ›</button></div>
-    ${evs.map(e => `<button class="ev" data-act="eventEdit" data-id="${esc(e.id)}"><span class="ev-t">${evTime(e)}</span><span class="grow">${esc(e.title)}${e.where ? `<span class="muted tiny"> · ${esc(e.where)}</span>` : ''}</span></button>`).join('')}
+    ${evs.map(e => `<button class="ev" data-act="eventEdit" data-id="${esc(e.id)}"><span class="ev-t">${evTime(e)}</span>${evIc(e)}<span class="grow">${esc(e.title)}${e.where ? `<span class="muted tiny"> · ${esc(e.where)}</span>` : ''}</span></button>`).join('')}
     ${soon.length ? `<div class="due-head">Due soon</div>${soon.map(todoRow).join('')}` : ''}
   </section>`;
 }
@@ -613,18 +637,45 @@ function screenPlan() {
       <button class="wk-label" data-act="planWeek" data-n="0">${ui.planWeek ? `${shortDate(ws)} – ${shortDate(days[6])}` : 'This week'}</button>
       <button class="icon-btn" data-act="planWeek" data-n="1" aria-label="Next week">›</button></div>
     ${over.length && !ui.planWeek ? `<section class="card overdue"><div class="due-head">Overdue</div>${over.map(todoRow).join('')}</section>` : ''}
+    ${planHero(days)}
     ${days.map(planDay).join('')}
     <div class="btn-row mt"><button class="btn soft grow" data-act="eventEdit">＋ Event</button><button class="btn primary grow" data-act="todoEdit">＋ To-do</button></div>
     <div class="btn-col mt"><button class="btn soft cal-link-btn" data-act="calLinks">🔗 ${calLinks().length ? `Linked calendars (${calLinks().length})` : 'Link Teamworks or school calendar'}</button><button class="btn soft" data-act="games">🏀 Games</button></div>
   </div>
   <div class="spacer"></div>`;
 }
+// What kind of event it is, for its color and icon.
+function evKind(e) {
+  if (e.game) return ['game', 'ball'];
+  const t = (e.title || '').toLowerCase();
+  if (/practice|shoot/.test(t)) return ['train', 'ball'];
+  if (/lift|weights|workout|conditioning/.test(t)) return ['train', 'train'];
+  if (/film/.test(t)) return ['film', 'chart'];
+  if (/class|lecture|lab|exam|quiz|study|[a-z]{2,4} ?\d{3}/.test(t)) return ['class', 'journal'];
+  if (/travel|flight|bus|depart/.test(t)) return ['travel', 'steps'];
+  if (/treat|rehab|ice|trainer|physio/.test(t)) return ['care', 'hurt'];
+  return ['other', 'calendar'];
+}
+const evIc = e => { const [k, ic] = evKind(e); return `<span class="ev-ic k-${k}">${icon(ic)}</span>`; };
+// The week at a glance: a ring for to-dos done, plus what's on the schedule.
+function planHero(days) {
+  const tds = days.flatMap(d => todosDue(d)), done = tds.filter(x => x.done).length, all = tds.length;
+  const kinds = {}; days.forEach(d => eventsOn(d).forEach(e => { const k = evKind(e)[0]; kinds[k] = (kinds[k] || 0) + 1; }));
+  const C = 2 * Math.PI * 30, pct = all ? done / all : 0;
+  const label = { train: ['Training', 'Training'], class: ['Class', 'Classes'], game: ['Game', 'Games'], film: ['Film', 'Film'], travel: ['Travel', 'Travel'], care: ['Treatment', 'Treatments'], other: ['Event', 'Events'] };
+  const head = !all ? 'Nothing due this week' : done === all ? rotateDaily('plan-clear', ['Week cleared ✓', 'All caught up ✓', 'Everything checked off', 'Nothing left this week']) : `${all - done} to go this week`;
+  return `<section class="card plan-hero">
+    <div class="ph-ring"><svg viewBox="0 0 72 72" aria-hidden="true"><circle cx="36" cy="36" r="30" class="ring-bg"/><circle cx="36" cy="36" r="30" class="ring-fg ${all && done === all ? 'done' : ''}" style="--c:${C}" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - pct)}" transform="rotate(-90 36 36)"/></svg>
+      <div class="ph-n"><b class="rp-n">${done}</b><span>of ${all}</span></div></div>
+    <div class="grow"><div class="ph-t">${head}</div><div class="ph-chips">${Object.entries(kinds).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([k, v]) => `<span class="ph-chip k-${k}">${v} ${label[k][v === 1 ? 0 : 1]}</span>`).join('')}</div></div>
+  </section>`;
+}
 function planDay(d) {
   const t = dateStr(), evs = eventsOn(d), tds = todosDue(d), x = parseDate(d), allDone = tds.length && tds.every(z => z.done);
   return `<section class="card pday ${d === t ? 'today' : ''} ${d < t ? 'past' : ''}">
     <button class="pday-h" data-act="planDay" data-d="${d}"><span class="pday-dow">${x.toLocaleDateString(undefined, { weekday: 'short' })}</span><span class="pday-n">${x.getDate()}</span>
       ${d === t ? '<span class="pday-tag">Today</span>' : ''}${allDone ? '<span class="pday-done">✓ All done</span>' : ''}<span class="grow"></span><span class="chev">›</span></button>
-    ${evs.map(e => `<button class="ev ${e.game ? 'game' : ''}" data-act="${e.game ? 'games' : 'eventEdit'}" data-id="${esc(e.id)}"><span class="ev-t">${e.start ? fmtTime(e.start) : 'All day'}</span><span class="grow">${esc(e.title)}${e.where ? `<span class="muted tiny"> · ${esc(e.where)}</span>` : ''}</span></button>`).join('')}
+    ${evs.map(e => `<button class="ev ${e.game ? 'game' : ''}" data-act="${e.game ? 'games' : 'eventEdit'}" data-id="${esc(e.id)}"><span class="ev-t">${e.start ? fmtTime(e.start) : 'All day'}</span>${evIc(e)}<span class="grow">${esc(e.title)}${e.where ? `<span class="muted tiny"> · ${esc(e.where)}</span>` : ''}</span></button>`).join('')}
     ${tds.map(todoRow).join('')}
     ${!evs.length && !tds.length ? '<p class="muted small pday-free">Free</p>' : ''}
   </section>`;
@@ -636,7 +687,7 @@ function openDay(d) {
   const draw = () => {
     const evs = eventsOn(d), tds = todosDue(d), ents = dayEntries(d), tot = sumMacros(ents.map(e => e.macros)), day = db.get('days', d) || {};
     const logged = [ents.length ? `${fmt(tot.cal)} cal · ${fmt(tot.p)}g protein` : '', day.water ? `${fmt(day.water)} oz water` : '', day.sleepMin != null ? `slept ${fmtSleep(day.sleepMin)}` : '', actsOf(day).length ? actsOf(day).join(', ') : ''].filter(Boolean);
-    s.$('#dy').innerHTML = `<div class="due-head">Schedule</div>${evs.length ? evs.map(e => `<button class="ev ${e.game ? 'game' : ''}" data-act="${e.game ? 'games' : 'eventEdit'}" data-id="${esc(e.id)}"><span class="ev-t">${evTime(e)}</span><span class="grow">${esc(e.title)}${e.where ? `<span class="muted tiny"> · ${esc(e.where)}</span>` : ''}</span></button>`).join('') : '<p class="muted small">Nothing scheduled.</p>'}
+    s.$('#dy').innerHTML = `<div class="due-head">Schedule</div>${evs.length ? evs.map(e => `<button class="ev ${e.game ? 'game' : ''}" data-act="${e.game ? 'games' : 'eventEdit'}" data-id="${esc(e.id)}"><span class="ev-t">${evTime(e)}</span>${evIc(e)}<span class="grow">${esc(e.title)}${e.where ? `<span class="muted tiny"> · ${esc(e.where)}</span>` : ''}</span></button>`).join('') : '<p class="muted small">Nothing scheduled.</p>'}
       <div class="due-head">Due</div>${tds.length ? tds.map(todoRow).join('') : '<p class="muted small">Nothing due.</p>'}
       ${logged.length ? `<div class="due-head">Logged</div><p class="small">${logged.map(esc).join(' · ')}</p>` : ''}`;
   };
@@ -697,11 +748,11 @@ function openCaf(date = ui.date) {
 function ringsFor(d, day = db.get('days', d) || {}, t = sumMacros(dayEntries(d).map(e => e.macros)), g = goals()) {
   const need = sleepNeed(addDays(d, -1)).min, acts = actsOf(day), meds = medList();
   return [
-    { k: 'protein', e: '🥩', l: 'Protein', v: t.p / (g.p || 1), s: `${fmt(t.p)}/${fmt(g.p)}g`, go: 'meal', win: 'Protein goal hit 💪' },
-    { k: 'water', e: '💧', l: 'Water', v: (day.water || 0) / (g.water || 1), s: `${fmt(day.water || 0)}/${fmt(g.water)}oz`, go: 'water', win: 'Water goal hit 💧' },
-    { k: 'sleep', e: '😴', l: 'Sleep', v: day.sleepMin != null ? day.sleepMin / need : 0, s: day.sleepMin != null ? fmtSleep(day.sleepMin) : '–', go: 'sleep-card', win: 'Sleep goal hit 😴' },
-    meds.length ? { k: 'meds', e: '💊', l: 'Meds', v: meds.filter(m => day.meds?.[m.id]).length / meds.length, s: `${meds.filter(m => day.meds?.[m.id]).length}/${meds.length}`, go: 'meds', win: 'Meds all done ✅' }
-      : { k: 'train', e: '🏀', l: 'Training', v: acts.length ? 1 : 0, s: acts.length ? '✓' : '–', go: 'train-card', win: 'Training logged 🏀' },
+    { k: 'protein', e: '🥩', l: 'Protein', v: t.p / (g.p || 1), s: `${fmt(t.p)}/${fmt(g.p)}g`, go: 'meal', win: () => rotate('win-p', ['Protein goal hit 💪', 'Protein done for today', 'That\'s your protein ✓', 'Protein goal, check', 'Hit your protein 💪', 'Protein: done']) },
+    { k: 'water', e: '💧', l: 'Water', v: (day.water || 0) / (g.water || 1), s: `${fmt(day.water || 0)}/${fmt(g.water)}oz`, go: 'water', win: () => rotate('win-w', ['Water goal hit 💧', 'Fully hydrated today', 'That\'s your water ✓', 'Water goal, check', 'Hydration done 💧']) },
+    { k: 'sleep', e: '😴', l: 'Sleep', v: day.sleepMin != null ? day.sleepMin / need : 0, s: day.sleepMin != null ? fmtSleep(day.sleepMin) : '–', go: 'sleep-card', win: () => rotate('win-s', ['Sleep goal hit 😴', 'Full night of sleep ✓', 'You got your sleep in', 'Rested up 😴', 'Sleep goal, check']) },
+    meds.length ? { k: 'meds', e: '💊', l: 'Meds', v: meds.filter(m => day.meds?.[m.id]).length / meds.length, s: `${meds.filter(m => day.meds?.[m.id]).length}/${meds.length}`, go: 'meds', win: () => rotate('win-m', ['Meds all done ✅', 'Meds checked off', 'All meds taken ✓', 'Meds: done for today']) }
+      : { k: 'train', e: '🏀', l: 'Training', v: acts.length ? 1 : 0, s: acts.length ? '✓' : '–', go: 'train-card', win: () => rotate('win-t', ['Training logged 🏀', 'Work put in today 🏀', 'Training: done', 'Logged the work ✓']) },
   ];
 }
 function miniRing(pct, cls) {
@@ -724,7 +775,7 @@ function checkRings() {
   ui.ringSeen ||= {};
   // Reaching the calorie goal gets its own moment, once a day.
   const fed = sumMacros(dayEntries(d).map(e => e.macros)).cal >= goals().cal * 0.9;
-  if (fed && ui.fedSeen === false) setTimeout(() => celebrate('Calorie goal hit ✓ Fueled'), 50);
+  if (fed && ui.fedSeen === false) setTimeout(() => celebrate(rotate('win-cal', ['Calorie goal hit ✓ Fueled', 'Fueled for today ✓', 'Calories: done', 'That\'s a fueled day', 'Goal reached. Well fueled'])), 50);
   ui.fedSeen = ui.fedDay === d ? (ui.fedSeen || fed) : fed;
   ui.fedDay = d;
   const before = ui.ringSeen[d];
@@ -733,7 +784,8 @@ function checkRings() {
   const fresh = rs.filter(r => r.v >= 1 && !before.includes(r.k));
   if (!fresh.length) return;
   const all = now.length === rs.length;
-  celebrate(all ? '🔥 All rings closed today!' : fresh[0].win, all);
+  const msg = all ? rotate('win-all', ['🔥 All rings closed today', 'Every ring closed 🔥', 'Clean sweep today', 'All four rings, done', 'Full day. Every ring closed']) : fresh[0].win;
+  celebrate(typeof msg === 'function' ? msg() : msg, all);
 }
 function celebrate(msg, big = false) {
   if (msg) toast(msg);
@@ -1481,9 +1533,9 @@ function readiness(date) {
   const prev = db.get('days', addDays(date, -1)) || {}, game = gameOn(date);
   const facts = [rec != null && `💚 ${rec}% recovery`, day.sleepMin != null && `😴 ${fmtSleep(day.sleepMin)} of ${fmtSleep(need)} needed`, prev.strain != null && `⚡ ${prev.strain} strain yesterday`].filter(Boolean);
   const L = [
-    { cls: 'red', t: 'Take it easier', d: 'Skip the extras. Fuel, fluids, early bed.' },
-    { cls: 'yellow', t: 'Steady', d: 'Normal day. No need for extra.' },
-    { cls: 'green', t: 'Ready to go', d: 'Good day to push it.' }][level];
+    { cls: 'red', t: 'Take it easier', d: rotateDaily('rd-r', ['Skip the extras. Fuel, fluids, early bed.', 'Your body is asking for an easy one. Eat well and get to bed early.', 'Recovery day energy. Extra water and a real dinner help most.', 'Go easy where you can today, and keep the fuel coming.']) },
+    { cls: 'yellow', t: 'Steady', d: rotateDaily('rd-y', ['Normal day. No need for extra.', 'A regular day. Keep doing your thing.', 'Middle of the road today. Fuel and sleep keep it there.', 'Solid enough. Nothing extra needed.']) },
+    { cls: 'green', t: 'Ready to go', d: rotateDaily('rd-g', ['Good day to push it.', 'You\'re recovered. Make it count.', 'Body\'s ready. Good day for a hard session.', 'Green light today.', 'Fully charged. Go get it.']) }][level];
   return { ...L, facts, game: game && !game.result ? `🏀 Carbs every meal + a GF snack 2–3 hrs before tip.` : '' };
 }
 function readinessCard(date) {
@@ -1514,13 +1566,30 @@ function weekStats([from, to]) {
     water: days.filter(d => d.water >= g.water).length, stomach: db.list('stomach').filter(e => e.date >= from && e.date <= to).length,
     train: days.reduce((a, d) => a + actsOf(d).filter(x => x !== 'rest').length, 0),
     games: GAMES.filter(x => x.date >= from && x.date <= to && x.result?.startsWith('W')).map(x => `W ${vsAt(x)} ${x.opp}`),
+    waterOz: days.reduce((a, d) => a + (d.water || 0), 0), logged: tots.length,
+    todos: db.list('todos').filter(x => x.done && x.due >= from && x.due <= to).length,
+    brick: dates.reduce((a, d) => a + brickOn(d), 0),
+    caf: dates.reduce((a, d) => a + dayEntries(d).reduce((x, e) => x + cafOf(e), 0), 0),
+    journal: days.filter(d => d.notes || d.photos?.length).length,
+    pain: avg(db.list('injuries').filter(x => x.date >= from && x.date <= to).map(x => x.pain)),
+    newFoods: db.list('foods').filter(f => { const first = db.list('entries').filter(e => e.refId === f.id).map(e => e.date).sort()[0]; return first && first >= from && first <= to; }).map(f => f.name),
+    bestCal: tots.length ? Math.max(...tots.map(x => x.cal)) : null,
   };
+}
+const lastWeek = ([from, to]) => weekStats([addDays(from, -7), addDays(to, -7)]);
+// "+40m vs last week", "2 more than last week" and so on.
+function vsLast(now, before, fmtV = v => fmt(v), unit = '') {
+  if (now == null || before == null) return '';
+  const d = now - before;
+  if (Math.abs(d) < 0.5) return 'same as last week';
+  return `${d > 0 ? '+' : '−'}${fmtV(Math.abs(d))}${unit} vs last week`;
 }
 function weekCard(date) {
   const range = date === dateStr() && weekRange(date);
   if (!range || profile()?.['weekSeen-' + range[1]]) return '';
   const w = weekStats(range), g = goals();
   if (!w.foodDays && !w.sleepN) return '';
+  const lw = lastWeek(range);
   const good = [], tryNext = [];
   if (w.bedN && w.nearBed >= w.bedN - 1) good.push(`On your bedtime plan ${w.nearBed} of ${w.bedN} nights`); else if (w.bedN) tryNext.push(`Bed on plan ${w.nearBed} of ${w.bedN} nights. Wind down at the 30-min reminder.`);
   if (w.foodDays && w.protein >= w.foodDays - 1) good.push(`Hit protein ${w.protein} of ${w.foodDays} days`); else if (w.foodDays) tryNext.push(`Protein hit ${w.protein} of ${w.foodDays} days. Add a shake after practice.`);
@@ -1528,6 +1597,14 @@ function weekCard(date) {
   if (!w.stomach && w.foodDays >= 4) good.push('No stomach trouble all week');
   if (w.sleep != null && w.sleep >= sleepGoal() - 10) good.push(`Averaged ${fmtSleep(w.sleep)} of sleep`); else if (w.sleep != null) tryNext.push(`Sleep averaged ${fmtSleep(w.sleep)}, goal is ${fmtSleep(sleepGoal())}.`);
   if (w.water < 4 && w.foodDays >= 4) tryNext.push(`Hit your water goal ${w.water} of 7 days.`);
+  if (w.sleep != null && lw.sleep != null && w.sleep - lw.sleep >= 15) good.push(`Slept ${fmtSleep(w.sleep - lw.sleep)} more a night than last week`);
+  if (w.protein > lw.protein && lw.foodDays) good.push(`${w.protein - lw.protein} more protein day${w.protein - lw.protein === 1 ? '' : 's'} than last week`);
+  if (w.todos >= 3) good.push(`Checked off ${w.todos} to-dos`);
+  if (w.water >= 5) good.push(`Water goal ${w.water} of 7 days`);
+  if (w.logged === 7) good.push('Logged every single day');
+  if (w.journal >= 3) good.push(`Journaled ${w.journal} days`);
+  if (w.brick >= 120) good.push(`${dur(w.brick)} with your phone bricked`);
+  if (w.pain != null && lw.pain != null && lw.pain - w.pain >= 1) good.push(`Pain down from ${fmt(lw.pain)} to ${fmt(w.pain)} on average`);
   const short = d => parseDate(d).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
   return `<section class="card week-card"><button class="pr-x" data-act="weekDone" data-d="${range[1]}" aria-label="Close">✕</button>
     <div class="card-head"><h3>${lab('📊', 'chart')}Your week</h3><span class="muted small">${short(range[0])} – ${short(range[1])}</span></div>
@@ -1535,8 +1612,10 @@ function weekCard(date) {
     <div class="facts">
       ${w.games.length ? `<div class="fact"><span>🏀</span><div>${w.games.map(esc).join(' · ')}</div></div>` : ''}
       <div class="fact"><span>💪</span><div>${w.train} training session${w.train === 1 ? '' : 's'} logged${w.stomach ? ` · ${w.stomach} stomach log${w.stomach === 1 ? '' : 's'}` : ''}</div></div>
-      ${good[0] ? `<div class="fact"><span>✅</span><div><b>Went well:</b> ${good[0]}</div></div>` : ''}
-      ${tryNext[0] ? `<div class="fact"><span>🎯</span><div><b>Try this week:</b> ${tryNext[0]}</div></div>` : ''}
+      ${good.length ? `<div class="fact"><span>✅</span><div><b>${rotateDaily('wk-good', ['Went well:', 'Nice work:', 'Best part:', 'Proud of this:'])}</b> ${rotateDaily('wk-good1-' + range[1], good)}</div></div>` : ''}
+      ${good.length > 1 ? `<div class="fact"><span>💜</span><div>${rotateDaily('wk-good2-' + range[1], good.filter(x => x !== rotateDaily('wk-good1-' + range[1], good)))}</div></div>` : ''}
+      ${tryNext[0] ? `<div class="fact"><span>🎯</span><div><b>${rotateDaily('wk-try', ['Try this week:', 'Next week:', 'One thing to try:', 'Focus for next week:'])}</b> ${tryNext[0]}</div></div>` : ''}
+      ${w.sleep != null && lw.sleep != null ? `<p class="muted small wk-vs">Sleep ${vsLast(w.sleep, lw.sleep, v => fmtSleep(Math.round(v)))} · Protein days ${vsLast(w.protein, lw.protein)}</p>` : ''}
     </div>
     ${DEMO || parseDate(date).getDay() === 0 ? `<button class="btn primary full" data-act="wrapped" data-from="${range[0]}" data-to="${range[1]}">▶ Watch your week</button>` : ''}
     <button class="btn soft full mt" data-act="ask" data-q="How did my week go? What should I focus on this week?">✨ Ask Pulse about my week</button>
@@ -1557,32 +1636,48 @@ function openWrapped(from, to) {
   const fav = [...counts.entries()].sort((a, b) => b[1] - a[1])[0];
   const short = d => parseDate(d).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
   const sleepStr = v => fmtSleep(Math.round(v));
-  const slides = [];
-  slides.push({ c: 'w1', fx: ['💜', '✨', '🏀'], k: 'Your week in review', big: esc(firstName()), sub: `${short(from)} – ${short(to)}`, foot: 'Tap to go through it', art: '<div class="wr-orb">🏀</div>' });
+  const lw = lastWeek([from, to]), slides = [], wk = from.replace(/-/g, '');
+  const say = (k, list) => rotate('wr-' + k, list);
+  slides.push({ c: 'w1 wt-intro', fx: ['💜', '✨', '🏀'], k: say('intro', ['Your week in review', 'Here\'s your week', 'Week recap', 'How the week went', 'Your last 7 days']), big: esc(firstName()), sub: `${short(from)} – ${short(to)}`, foot: say('intro-f', ['Tap to go through it', 'Tap through', 'Tap the right side to go on']), art: '<div class="wr-orb">🏀</div>' });
+  const pool = [];
   if (w.sleepN) {
-    // Bars start at 5h so the differences between nights actually show.
     const b = best('sleepMin'), goal = sleepGoal(), max = Math.max(goal, ...days.map(d => d.sleepMin || 0)) + 15, lo = 300;
     const hgt = m => Math.max(0, Math.min(1, (m - lo) / (max - lo)));
     const bars = days.map((d, i) => `<div class="wr-bar ${d.sleepMin >= goal - 10 ? 'hit' : ''}"><i style="--h:${d.sleepMin ? Math.max(0.04, hgt(d.sleepMin)) : 0};--d:${0.3 + i * 0.08}s"></i><span>${parseDate(addDays(d.date, -1)).toLocaleDateString(undefined, { weekday: 'narrow' })}</span></div>`).join('');
     const good = w.sleep >= goal - 10;
-    slides.push({ c: 'w2', fx: ['💤', '🌙', '⭐'], k: '😴 Sleep', count: [w.sleep, sleepStr], sub: 'average a night', stamp: good ? 'Sleep goal ✓' : '',
+    pool.push({ score: 9, c: 'w2 wt-sleep', fx: ['💤', '🌙', '⭐'], k: say('sleep', ['😴 Sleep', '😴 How you slept', '🌙 Your nights', '😴 Rest']), count: [w.sleep, sleepStr], sub: 'average a night', stamp: good ? 'Sleep goal ✓' : '',
       art: `<div class="wr-bars7" style="--goal:${hgt(goal)}">${bars}<div class="wr-goal"></div></div>`,
-      foot: `Best night: <b>${fmtSleep(b.sleepMin)}</b>, ${wd(addDays(b.date, -1))} night${w.bedN ? `<br>On your bedtime plan <b>${w.nearBed} of ${w.bedN}</b> nights` : ''}`, party: good });
+      foot: `Best night: <b>${fmtSleep(b.sleepMin)}</b>, ${wd(addDays(b.date, -1))} night${lw.sleep != null ? `<br>${vsLast(w.sleep, lw.sleep, v => fmtSleep(Math.round(v)))}` : ''}`, party: good });
   }
   if (w.foodDays) {
     const pct = w.protein / w.foodDays, C = 2 * Math.PI * 54;
-    slides.push({ c: 'w3', fx: ['🥩', '💪', '🍗'], k: '🥩 Protein', count: [w.protein, x => `${Math.round(x)}/${w.foodDays}`], sub: 'days you hit your protein goal', stamp: pct >= 0.8 ? 'Protein goal ✓' : '',
+    pool.push({ score: 8, c: 'w3 wt-protein', fx: ['🥩', '💪', '🍗'], k: say('protein', ['🥩 Protein', '💪 Protein days', '🥩 Protein check']), count: [w.protein, x => `${Math.round(x)}/${w.foodDays}`], sub: 'days you hit your protein goal', stamp: pct >= 0.8 ? 'Protein goal ✓' : '',
       art: `<svg class="wr-ring" viewBox="0 0 120 120"><circle cx="60" cy="60" r="54"/><circle class="fill" cx="60" cy="60" r="54" style="--c:${C};--o:${C * (1 - pct)}"/></svg>`,
-      foot: `${fmt(w.cal)} cal a day on average${w.water ? `<br>💧 Water goal hit <b>${w.water}</b> ${w.water === 1 ? 'day' : 'days'}` : ''}`, party: pct >= 0.8 });
+      foot: `${fmt(w.cal)} cal a day on average${lw.foodDays ? `<br>${w.protein - lw.protein > 0 ? `${w.protein - lw.protein} more than last week` : w.protein === lw.protein ? 'Same as last week' : `${lw.protein - w.protein} fewer than last week`}` : ''}`, party: pct >= 0.8 });
   }
-  if (fav && fav[1] >= 2) slides.push({ c: 'w4', fx: ['🍽️', '😋', '🔥'], k: '🍽️ Your go-to', big: esc(fav[0]), sub: `you had it <b>${fav[1]}×</b> this week`, foot: '', art: '<div class="wr-orb spin">😋</div>' });
-  if (w.train || w.games.length) slides.push({ c: 'w5', fx: ['🏀', '💪', '⚡'], k: '💪 The grind', count: [w.train, x => String(Math.round(x))], sub: `training session${w.train === 1 ? '' : 's'}`,
-    stamp: w.games.some(x => x.startsWith('W')) ? 'Pilots W 🏆' : '',
-    foot: w.games.length ? w.games.map(x => `🏀 ${esc(x)}`).join('<br>') : '', party: w.games.some(x => x.startsWith('W')) });
+  if (w.waterOz >= 100) pool.push({ score: 5, c: 'w2 wt-water', fx: ['💧', '🥤', '💦'], k: say('water', ['💧 Water', '💧 Hydration', '💧 Sip count']), count: [w.waterOz, x => fmt(x)], sub: 'ounces this week',
+    foot: `Goal hit <b>${w.water}</b> of 7 days${w.waterOz >= 128 ? `<br>That's about ${fmt(w.waterOz / 128)} gallons` : ''}`, art: '<div class="wr-orb">💧</div>', party: w.water >= 5 });
+  if (fav && fav[1] >= 2) pool.push({ score: 6, c: 'w4 wt-food', fx: ['🍽️', '😋', '🔥'], k: say('fav', ['🍽️ Your go-to', '😋 On repeat', '🍽️ Most logged', '😋 Can\'t stop, won\'t stop']), big: esc(fav[0]), sub: `you had it <b>${fav[1]}×</b> this week`, foot: '', art: `<div class="wr-orb spin">${foodEmoji(fav[0], '😋')}</div>` });
+  if (w.newFoods.length) pool.push({ score: 4, c: 'w4 wt-food', fx: ['🆕', '🍽️', '✨'], k: say('new', ['🆕 Something new', '🆕 New on your plate', '🆕 You tried']), big: esc(w.newFoods[0]), sub: w.newFoods.length > 1 ? `plus ${w.newFoods.length - 1} other new food${w.newFoods.length === 2 ? '' : 's'}` : 'first time logging it', foot: '' });
+  if (w.train || w.games.length) pool.push({ score: 7, c: 'w5 wt-train', fx: ['🏀', '💪', '⚡'], k: say('grind', ['💪 The grind', '🏀 Work put in', '💪 Sessions', '🏀 On the court']), count: [w.train, x => String(Math.round(x))], sub: `training session${w.train === 1 ? '' : 's'}`,
+    stamp: w.games.some(x => x.startsWith('W')) ? 'Pilots W 🏆' : '', foot: w.games.length ? w.games.map(x => `🏀 ${esc(x)}`).join('<br>') : (lw.train != null ? vsLast(w.train, lw.train) : ''), party: w.games.some(x => x.startsWith('W')) });
   const br = best('recovery');
-  if (br) slides.push({ c: 'w6', fx: ['💚', '🔋', '✨'], k: '💚 Recovery', count: [br.recovery, x => `${Math.round(x)}%`], sub: `your best, on ${wd(br.date)}`, foot: w.rec != null ? `${Math.round(w.rec)}% average` : '', art: '<div class="wr-orb beat">💚</div>', stamp: br.recovery >= 90 ? '90%+ day' : '' });
-  const wins = [w.bedN && w.nearBed >= w.bedN - 1 && `On your bedtime ${w.nearBed} of ${w.bedN} nights`, w.foodDays && w.protein >= w.foodDays - 1 && `Protein goal ${w.protein} of ${w.foodDays} days`, !w.stomach && w.foodDays >= 4 && 'No stomach issues', w.water >= 5 && `Water goal ${w.water} days`].filter(Boolean);
-  slides.push({ c: 'w7', fx: ['🏆', '🎉', '💜', '✨'], k: wins.length ? '🏆 Best of the week' : '🎯 Next week', big: wins.length ? wins[0] : 'New week', sub: wins.length ? wins.slice(1).join(' · ') : '', foot: `#${esc(profile()?.number || '11')} · Pulse`, party: true });
+  if (br) pool.push({ score: 5, c: 'w6 wt-rec', fx: ['💚', '🔋', '✨'], k: say('rec', ['💚 Recovery', '🔋 Your best day', '💚 Peak recovery']), count: [br.recovery, x => `${Math.round(x)}%`], sub: `your best, on ${wd(br.date)}`, foot: w.rec != null ? `${Math.round(w.rec)}% average${lw.rec != null ? ` · ${vsLast(w.rec, lw.rec, v => Math.round(v), '%')}` : ''}` : '', art: '<div class="wr-orb beat">💚</div>', stamp: br.recovery >= 90 ? '90%+ day' : '' });
+  if (w.todos) pool.push({ score: 6, c: 'w7 wt-plan', fx: ['✅', '📚', '✨'], k: say('todos', ['✅ Checked off', '📚 Got it done', '✅ Off the list']), count: [w.todos, x => String(Math.round(x))], sub: `to-do${w.todos === 1 ? '' : 's'} done`, foot: lw.todos != null ? vsLast(w.todos, lw.todos) : '', party: w.todos >= 5 });
+  if (w.brick >= 60) pool.push({ score: 5, c: 'wt-brick', fx: ['📵', '🧘', '✨'], k: say('brick', ['📵 Phone bricked', '📵 Offline time', '🧘 Time away']), count: [w.brick / 60, x => `${(Math.round(x * 10) / 10).toFixed(1)}h`], sub: 'with your phone bricked', foot: lw.brick ? vsLast(w.brick / 60, lw.brick / 60, v => (Math.round(v * 10) / 10).toFixed(1), 'h') : '' });
+  if (w.logged >= 5) pool.push({ score: 4, c: 'w1 wt-streak', fx: ['🔥', '📅', '💜'], k: say('logged', ['🔥 Showed up', '📅 Consistency', '🔥 Logged']), count: [w.logged, x => `${Math.round(x)}/7`], sub: 'days logged', foot: streak() >= 7 ? `${streak()} days in a row and counting` : '', party: w.logged === 7 });
+  if (w.bedN >= 4) pool.push({ score: 4, c: 'w2 wt-sleep', fx: ['🌙', '⏰', '⭐'], k: say('bed', ['⏰ Bedtime', '🌙 On schedule', '⏰ Lights out']), count: [w.nearBed, x => `${Math.round(x)}/${w.bedN}`], sub: 'nights near your planned bedtime', foot: '' });
+  if (w.journal >= 2) pool.push({ score: 3, c: 'w4 wt-journal', fx: ['📓', '✍️', '💭'], k: say('journal', ['📓 Journal', '✍️ You wrote', '📓 Thoughts']), count: [w.journal, x => String(Math.round(x))], sub: `day${w.journal === 1 ? '' : 's'} you journaled`, foot: '' });
+  if (w.caf > 0) pool.push({ score: 2, c: 'w4 wt-caf', fx: ['⚡', '🥤', '✨'], k: say('caf', ['⚡ Caffeine', '⚡ Energy drinks and co.']), count: [w.caf, x => fmt(x)], sub: 'mg of caffeine this week', foot: lw.caf != null ? vsLast(w.caf, lw.caf, v => fmt(v), ' mg') : '' });
+  if (w.pain != null && lw.pain != null && lw.pain - w.pain >= 1) pool.push({ score: 6, c: 'w6 wt-rec', fx: ['🩹', '💚', '✨'], k: say('pain', ['🩹 Feeling better', '💚 On the mend']), count: [w.pain, x => (Math.round(x * 10) / 10).toFixed(1)], sub: `average pain, down from ${fmt(lw.pain)}`, foot: '', party: true });
+  // The strongest few, in a mixed order, so no two weeks look the same.
+  const picked = pool.sort((a2, b2) => b2.score - a2.score).slice(0, 7);
+  for (let i2 = picked.length - 1; i2 > 0; i2--) { const j = Math.floor(Math.random() * (i2 + 1)); [picked[i2], picked[j]] = [picked[j], picked[i2]]; }
+  slides.push(...picked);
+  const wins = [w.bedN && w.nearBed >= w.bedN - 1 && `On your bedtime ${w.nearBed} of ${w.bedN} nights`, w.foodDays && w.protein >= w.foodDays - 1 && `Protein goal ${w.protein} of ${w.foodDays} days`, !w.stomach && w.foodDays >= 4 && 'No stomach issues', w.water >= 5 && `Water goal ${w.water} days`,
+    w.logged === 7 && 'Logged all 7 days', w.todos >= 5 && `${w.todos} to-dos done`, w.games.length && w.games[0]].filter(Boolean);
+  const winsMixed = wins.sort(() => Math.random() - 0.5);
+  slides.push({ c: 'w7 wt-final', fx: ['🏆', '🎉', '💜', '✨'], k: wins.length ? say('final', ['🏆 Best of the week', '🏆 Highlights', '🎉 Week wins', '🏆 What you nailed']) : say('final0', ['🎯 Next week', '🎯 Fresh start', '🎯 New week ahead']), big: wins.length ? winsMixed[0] : 'New week', sub: wins.length ? winsMixed.slice(1, 3).join(' · ') : '', foot: `#${esc(profile()?.number || '11')} · Pulse`, party: true });
 
   const el = document.createElement('div');
   el.className = 'wrapped';
@@ -1599,7 +1694,7 @@ function openWrapped(from, to) {
     const x = slides[i], last = i === slides.length - 1;
     el.className = `wrapped ${x.c}`;
     const floaters = Array.from({ length: 14 }, (_, j) => `<span class="wr-fl" style="left:${Math.random() * 100}%;font-size:${16 + Math.random() * 22}px;animation-duration:${5 + Math.random() * 5}s;animation-delay:${-Math.random() * 8}s">${x.fx[j % x.fx.length]}</span>`).join('');
-    el.innerHTML = `<div class="wr-blob a"></div><div class="wr-blob b"></div>${floaters}
+    el.innerHTML = `${NEWLOOK ? '' : '<div class="wr-blob a"></div><div class="wr-blob b"></div>'}${floaters}
       <div class="wr-bars">${slides.map((_, j) => `<i class="${j < i ? 'done' : j === i ? 'on' : ''}"></i>`).join('')}</div>
       <button class="wr-x" aria-label="Close">✕</button>
       <div class="wr-body">
@@ -2080,7 +2175,7 @@ function fuelCard(d, day, t, g, ents) {
   const low = hard ? h >= 17 && t.cal < g.cal * 0.6 : h >= 20 && t.cal < g.cal * 0.5;
   if (!low) return '';
   return `<section class="card fuel-card"><div class="fuel-t">${lab('⚡', 'bolt')}Low on fuel today</div>
-    <p class="small">${fmt(t.cal)} of ${fmt(g.cal)} cal${hard ? ` on a ${gameOn(d) ? 'game' : 'training'} day` : ''}. A real meal or snack tonight helps you recover and sleep.</p>
+    <p class="small">${fmt(t.cal)} of ${fmt(g.cal)} cal${hard ? ` on a ${gameOn(d) ? 'game' : 'training'} day` : ''}. ${rotateDaily('fuel', ['A real meal or snack tonight helps you recover and sleep.', 'Something with carbs and protein tonight will help tomorrow feel better.', 'Your legs will thank you for a solid dinner tonight.', 'Still time to catch up. A good meal tonight helps recovery.', 'A snack before bed counts too.'])}</p>
     <button class="btn soft full" data-act="add">＋ Log food</button></section>`;
 }
 
@@ -2114,7 +2209,7 @@ function openWater() {
     d.water = Math.max(0, mode === 'set' ? v : (d.water || 0) + (mode === 'sub' ? -v : v));
     db.put('days', d);
     s.close();
-    toast(`💧 ${fmt(d.water)} oz today`);
+    toast(rotate('water-t', [`💧 ${fmt(d.water)} oz today`, `💧 Up to ${fmt(d.water)} oz`, `💧 ${fmt(d.water)} oz so far`, `💧 Logged. ${fmt(d.water)} oz today`]));
   };
   s.on('click', '[data-x="add"]', () => go('add'));
   s.on('click', '[data-x="sub"]', () => go('sub'));
@@ -4161,7 +4256,15 @@ function toggleTodo(id, el) {
   if (!t) return;
   if (!t.done && el) { sparkle(el); el.classList.add('pop'); }
   // A beat for the check to land before the list redraws.
-  setTimeout(() => db.put('todos', { ...t, done: !t.done, doneAt: t.done ? null : Date.now() }), t.done ? 0 : 260);
+  setTimeout(() => {
+    db.put('todos', { ...t, done: !t.done, doneAt: t.done ? null : Date.now() });
+    if (t.done || !t.due) return;
+    const left = todosDue(t.due).filter(x => !x.done).length;
+    const ws = weekStartOf(t.due), wkLeft = Array.from({ length: 7 }, (_, i) => addDays(ws, i)).flatMap(d => todosDue(d)).filter(x => !x.done).length;
+    if (!wkLeft) celebrate(rotate('wk-clear', ['Whole week cleared 🎉', 'Nothing left this week 🎉', 'Week done. Every to-do ✓', 'That\'s the whole list 🎉']), true);
+    else if (!left) celebrate(rotate('day-clear', ['Day cleared ✓', 'All done for that day', 'Nothing left that day ✓', 'Checked off the whole day']));
+    else toast(rotate('todo-t', ['Done ✓', 'Checked off', 'One less thing', 'Nice, done', 'Off the list']));
+  }, t.done ? 0 : 260);
   if (!t.done) buzz();
 }
 // A small burst from a button: the quick "done" feeling, without full confetti.
@@ -4504,26 +4607,54 @@ function showNudge(k) {
 // A different welcome-back line each launch: usually something real from her logs,
 // sometimes a plain line for the time of day. Never the same one twice in a row.
 function welcomeLine({ n, preps, todayCal }) {
-  const t = dateStr(), y = addDays(t, -1), day = db.get('days', t) || {}, g = goals(), h = new Date().getHours();
-  const yEat = sumMacros(dayEntries(y).map(e => e.macros)), ng = nextGame(addDays(t, 1));
+  const t = dateStr(), y = addDays(t, -1), day = db.get('days', t) || {}, yd = db.get('days', y) || {}, g = goals(), h = new Date().getHours(), dow = parseDate(t).getDay();
+  const yEnts = dayEntries(y), yEat = sumMacros(yEnts.map(e => e.macros)), ng = nextGame(addDays(t, 1));
   const ngDays = ng ? Math.round((parseDate(ng.date) - parseDate(t)) / 864e5) : 99;
+  const wk = Array.from({ length: 7 }, (_, i) => addDays(t, -i - 1));
+  const wkTot = wk.map(d => { const e = dayEntries(d); return e.length ? sumMacros(e.map(x => x.macros)) : null; }).filter(Boolean);
+  const pDays = wkTot.filter(x => x.p >= g.p * 0.95).length;
+  const sleeps = wk.map(d => db.get('days', d)?.sleepMin).filter(x => x != null);
+  const evs = eventsOn(t).filter(e => !e.game && e.start && e.start >= timeStr());
+  const due = todosDue(t).filter(x => !x.done).length, rec = GAMES.filter(x => x.result);
+  const wins = rec.filter(x => x.result.startsWith('W')).length;
+  const cnt = new Map(); wk.forEach(d => dayEntries(d).forEach(e => { if (e.kind !== 'quick') cnt.set(e.name, (cnt.get(e.name) || 0) + 1); }));
+  const fav = [...cnt.entries()].sort((a2, b2) => b2[1] - a2[1])[0];
+  const bm = brickOn(y), journ = wk.filter(d => db.get('days', d)?.notes).length, train = wk.reduce((x, d) => x + actsOf(db.get('days', d)).filter(a2 => a2 !== 'rest').length, 0);
+  const tonight = h >= 12 ? bedPlan(t) : null;
   const real = [
     n >= 2 && `🔥 ${n} days logged in a row`,
+    n >= 7 && n % 7 === 0 && `🔥 ${n / 7} straight weeks of logging`,
     preps >= 1 && `🥡 ${fmt(preps)} meal-prep container${preps === 1 ? '' : 's'} ready`,
     todayCal && `${fmt(todayCal)} cal logged so far today`,
     day.sleepMin && `😴 Last night: ${fmtSleep(day.sleepMin)}`,
+    day.sleepMin && sleeps.length >= 3 && day.sleepMin > Math.max(...sleeps) && '😴 Best sleep in a week last night',
     day.recovery != null && `💚 ${fmt(day.recovery)}% recovery today`,
+    day.recovery >= 80 && '💚 Recovery is in the green today',
     ngDays <= 6 && `🏀 Next game: ${ngDays === 1 ? 'tomorrow' : parseDate(ng.date).toLocaleDateString(undefined, { weekday: 'long' })} ${vsAt(ng)} ${esc(ng.opp)}`,
-    dayEntries(y).length && yEat.p >= g.p && '✓ Hit your protein goal yesterday',
-    (db.get('days', y)?.water || 0) >= g.water && '💧 Hit your water goal yesterday',
-  ].filter(Boolean);
-  const plain = h < 5 ? ['Late one. Sleep soon', 'Up late?'] : h < 12 ? ['Have a good day', 'Water first', 'Morning'] : h < 17 ? ['Hope the day is going well', "Don't skip lunch", 'Afternoon check-in'] : ['Hope today went well', 'Wind down when you can', 'Evening check-in'];
-  let last = '';
-  try { last = localStorage.getItem('pulseLastHello') || ''; } catch {}
-  const pool = (real.length && Math.random() < 0.75 ? real : plain).filter(x => x !== last);
-  const pick = pool[Math.floor(Math.random() * pool.length)] || plain[0];
-  try { localStorage.setItem('pulseLastHello', pick); } catch {}
-  return pick;
+    ngDays >= 2 && ngDays <= 6 && `🏀 ${ngDays} days until ${esc(ng.opp)}`,
+    yEnts.length && yEat.p >= g.p && '✓ Hit your protein goal yesterday',
+    yEnts.length && yEat.cal >= g.cal * 0.9 && '✓ Fueled well yesterday',
+    (yd.water || 0) >= g.water && '💧 Hit your water goal yesterday',
+    pDays >= 4 && `Protein goal ${pDays} of the last 7 days`,
+    sleeps.length >= 4 && `😴 ${fmtSleep(sleeps.reduce((x, v) => x + v, 0) / sleeps.length)} a night this past week`,
+    evs[0] && `First up: ${esc(evs[0].title)} at ${fmtTime(evs[0].start)}`,
+    due && `${due} thing${due === 1 ? '' : 's'} due today`,
+    rec.length >= 2 && wins && `🏀 Pilots are ${wins}-${rec.length - wins} so far`,
+    fav && fav[1] >= 3 && `Most logged this week: ${esc(fav[0])}`,
+    bm >= 60 && `Phone bricked ${dur(bm)} yesterday`,
+    journ >= 3 && `📓 Journaled ${journ} days this week`,
+    train >= 4 && `💪 ${train} sessions in the last 7 days`,
+    tonight && `🌙 Bed by ${fmtTime(tonight.bed)} tonight`,
+    (day.water || 0) > 0 && `💧 ${fmt(day.water)} oz so far today`,
+  ];
+  const plain = h < 5 ? ['Late one. Sleep soon', 'Up late?', 'Get some rest soon', 'Night owl mode', 'Bed is calling']
+    : h < 12 ? ['Have a good day', 'Water first', 'Morning', 'Good morning', 'Breakfast counts', 'New day', 'Hope you slept well', 'Start with something good', 'Let\'s have a day', 'Rise and fuel']
+    : h < 17 ? ['Hope the day is going well', "Don't skip lunch", 'Afternoon check-in', 'Halfway through the day', 'Snack break?', 'Refill that water', 'Keep it going', 'Good to see you']
+    : ['Hope today went well', 'Wind down when you can', 'Evening check-in', 'Almost done for today', 'Dinner counts', 'Proud of today?', 'Easy night ahead', 'Rest up'];
+  const special = [dow === 1 && 'New week', dow === 5 && 'Made it to Friday', dow === 0 && 'Meal prep day?', dow === 6 && 'Weekend', dow === 0 && 'Sunday reset'];
+  const facts = real.filter(Boolean), extra = special.filter(Boolean);
+  // Mostly something real from her logs, sometimes a plain line, never one she just saw.
+  return facts.length && Math.random() < 0.7 ? rotate('hello-real', facts) : rotate('hello-plain', [...plain, ...extra]);
 }
 function splash(first) {
   const name = (profile()?.name || '').trim().split(/\s+/)[0];
