@@ -677,7 +677,13 @@ button.link { background: none; border: 0; -webkit-appearance: none; appearance:
 }
 
 /* round 8: bug hunt 1 */
-.pain-range { accent-color: var(--accent-ink); }
+/* The general input box style strips a slider's track, so the pain slider draws its own. */
+.pain-range { -webkit-appearance: none; appearance: none; height: 32px; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none !important; }
+.pain-range::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: linear-gradient(to right, var(--accent-ink) var(--p, 44%), var(--lav-2) var(--p, 44%)); }
+.pain-range::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 24px; height: 24px; margin-top: -9px; border-radius: 50%; background: var(--accent-ink); border: 3px solid var(--card); box-shadow: 0 1px 4px rgba(0, 0, 0, .3); }
+.pain-range::-moz-range-track { height: 6px; border-radius: 3px; background: var(--lav-2); }
+.pain-range::-moz-range-progress { height: 6px; border-radius: 3px; background: var(--accent-ink); }
+.pain-range::-moz-range-thumb { width: 18px; height: 18px; border-radius: 50%; background: var(--accent-ink); border: 3px solid var(--card); }
 @media (max-height: 760px) {
   .sheet[data-pg="layout"] .cz-top { position: static; }
 }

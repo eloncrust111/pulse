@@ -4715,7 +4715,9 @@ function openInjury(id) {
   s.on('input', '#so', el => { spot = el.value.trim(); pick('spot', ''); });
   s.on('click', '[data-x="side"]', el => { side = el.dataset.v; pick('side', side); });
   s.on('click', '[data-x="kind"]', el => { kind = el.dataset.v; pick('kind', kind); });
-  s.on('input', '#pr', el => { pain = +el.value; s.$('#pv').textContent = pain; });
+  const painFill = el => el.style.setProperty('--p', ((el.value - 1) / 9 * 100) + '%');
+  painFill(s.$('#pr'));
+  s.on('input', '#pr', el => { pain = +el.value; s.$('#pv').textContent = pain; painFill(el); });
   s.on('click', '[data-x="del"]', () => { db.remove('injuries', x.id); s.close(); });
   s.on('click', '[data-x="save"]', () => {
     if (!spot) return toast('Pick where');
