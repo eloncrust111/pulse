@@ -649,3 +649,29 @@ main.enter > *:nth-child(n+6) { animation-delay: 200ms; }
 /* while a tile is lifted the others hold still and the lifted one floats */
 .lifting > [data-q]:not(.dragging) { transition: transform .18s var(--ease); }
 .cz-q.dragging, .cz-card.dragging, .cz-tabsbar button.dragging { opacity: .96; }
+
+/* round 7: fixes from the phone testers */
+.e-name { display: flex; align-items: center; min-width: 0; }
+.e-name > span:first-child { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.e-name .gf, .amt-name .gf { flex: none; font-weight: 600; vertical-align: 3px; }
+button.link { background: none; border: 0; -webkit-appearance: none; appearance: none; font-family: inherit; }
+.nudge-btns .link { padding: 10px 16px; font-size: 14px; }
+.link-btn { padding: 12px 0; margin-top: 0; }
+#toast { top: auto; bottom: calc(110px + env(safe-area-inset-bottom)); transform: translate(-50%, 8px); }
+#toast.show { transform: translate(-50%, 0); }
+.cz-top { position: sticky; top: -4px; z-index: 3; background: var(--bg); margin: -4px -16px 0; padding: 4px 16px 2px; }
+.cz-top .cz-tabs { margin-bottom: 6px; }
+.cz-grid > .cz-picker { grid-column: 1 / -1; margin: 0; }
+@media (max-height: 760px) {
+  /* Shorter phones: a smaller preview with Dark and Light beside it, so the controls get the room. */
+  .cz-top { display: grid; grid-template-columns: auto 1fr; column-gap: 14px; align-items: center; }
+  .cz-top .cz-tabs { grid-column: 1 / -1; }
+  .cz-preview { padding: 0 0 8px; }
+  .cz-preview .pv-screen { zoom: .74; }
+  .cz-preview .pv-evs { display: none; }
+  .cz-modes { flex-direction: column; align-items: stretch; margin: 0 0 8px; }
+  .cz-modes button { justify-content: center; padding: 9px 12px; }
+}
+@media (max-height: 600px) {
+  .cz-preview .pv-screen { zoom: .62; }
+}

@@ -97,6 +97,13 @@ function toast(msg) {
   const t = $('#toast');
   t.textContent = msg;
   glyphize(t);
+  if (NEWLOOK) {
+    const vis = el => el && el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden';
+    const sheets = [...document.querySelectorAll('.sheet-wrap.open > .sheet')].filter(vis), sh = sheets[sheets.length - 1];
+    const below = sh ? (sh.querySelector('.sheet-foot') || sh) : [$('#nav'), $('#fab')].filter(el => vis(el) && !el.hidden).sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top)[0];
+    const top = below ? below.getBoundingClientRect().top : innerHeight;
+    t.style.bottom = Math.max(12, innerHeight - (sh && !sh.querySelector('.sheet-foot') ? innerHeight : top) + 10) + 'px';
+  }
   t.classList.add('show');
   clearTimeout(toast._t);
   toast._t = setTimeout(() => t.classList.remove('show'), 2200);
@@ -1643,7 +1650,7 @@ function readiness(date) {
   let level = rec != null ? (rec >= 67 ? 2 : rec >= 34 ? 1 : 0) : pct >= 0.95 ? 2 : pct >= 0.8 ? 1 : 0;
   if (pct != null && pct < 0.8) level = Math.min(level, 1);
   const prev = db.get('days', addDays(date, -1)) || {}, game = gameOn(date);
-  const facts = [rec != null && `💚 ${rec}% recovery`, day.sleepMin != null && `😴 ${fmtSleep(day.sleepMin)} of ${fmtSleep(need)} needed`, prev.strain != null && `⚡ ${prev.strain} strain yesterday`].filter(Boolean);
+  const facts = [rec != null && `💚 ${rec}% recovery`, day.sleepMin != null && `😴 ${fmtSleep(day.sleepMin)} of ${fmtSleep(need)} last night`, prev.strain != null && `⚡ ${prev.strain} strain yesterday`].filter(Boolean);
   const L = [
     { cls: 'red', t: 'Take it easier', d: rotateDaily('rd-r', ['Skip the extras. Fuel, fluids, early bed.', 'Your body is asking for an easy one. Eat well and get to bed early.', 'Recovery day energy. Extra water and a real dinner help most.', 'Go easy where you can today, and keep the fuel coming.']) },
     { cls: 'yellow', t: 'Steady', d: rotateDaily('rd-y', ['Normal day. No need for extra.', 'A regular day. Keep doing your thing.', 'Middle of the road today. Fuel and sleep keep it there.', 'Solid enough. Nothing extra needed.']) },
@@ -2040,10 +2047,10 @@ const TOUR = [
   ['.nextup, .nextup-empty', 'Up next', "What's left on today's schedule and what's due soon."],
   ['.quick', 'Quick log', 'Water, caffeine, Brick and anything that hurts, in one tap.'],
   ['.ask-pill', 'Ask Pulse', 'Ask about your sleep, food, stomach or games. Answers come from what you log. Tap the mic to talk.'],
-  ['[data-tab="food"]', 'Food', 'Meals, water and caffeine for the day, plus your saved foods and recipes.'],
-  ['[data-tab="plan"]', 'Plan', 'Your week like a planner: practices, class, games and everything due.'],
-  ['[data-tab="body"]', 'Body', 'Sleep, recovery, training, meds, anything that hurts, and your journal.'],
-  ['[data-tab="trends"]', 'Trends', 'Your week and month, what helps you recover, and what might bother your stomach.'],
+  ['#nav [data-tab="food"]', 'Food', 'Meals, water and caffeine for the day, plus your saved foods and recipes. Foods show GF, May contain or Gluten, so you can check before you eat.'],
+  ['#nav [data-tab="plan"]', 'Plan', 'Your week like a planner: practices, class, games and everything due.'],
+  ['#nav [data-tab="body"]', 'Body', 'Sleep, recovery, training, meds, anything that hurts, and your journal.'],
+  ['#nav [data-tab="trends"]', 'Trends', 'Your week and month, what helps you recover, and what might bother your stomach.'],
   ['.me-btn', 'Settings', 'Goals, meds, wake-up times, reminders and linked calendars. You can replay this tour here too.'],
 ];
 // A step is [selector, title, text] or [selector, title, text, tab] to show it on another tab.
@@ -2102,12 +2109,12 @@ const UPDATES = {
       ['.quick', 'Log anything', 'Every kind of log is one tap here. Each button takes you to the right tab.'],
       ['.nextup, .nextup-empty', 'Up next', "What's left on today's schedule and what's due soon."],
       ['.me-btn', 'Settings', 'Your goals, meds, reminders and linked calendars are behind this gear now.'],
-      ['[data-tab="food"]', 'Food tab', 'Meals, water, caffeine and meal prep for the day. My foods and Recipes are at the top.', 'food'],
+      ['#nav [data-tab="food"]', 'Food tab', 'Meals, water, caffeine and meal prep for the day. My foods and Recipes are at the top.', 'food'],
       ['.caf-card', 'Caffeine', 'Log drinks with their mg. Caffeine close to bedtime shows on your sleep card.', 'food'],
-      ['[data-tab="plan"]', 'Plan tab', 'Your whole week like a planner: class, practice, games and everything due.', 'plan'],
+      ['#nav [data-tab="plan"]', 'Plan tab', 'Your whole week like a planner: class, practice, games and everything due.', 'plan'],
       ['.pday.today', 'Tap a day', "See everything on it and what's due. Go to day takes you there.", 'plan'],
       ['.cal-link-btn', 'Link your calendars', 'Paste your Teamworks, Google, iPhone or Canvas calendar link once and everything shows up here. Step-by-step help for each one is inside.', 'plan'],
-      ['[data-tab="body"]', 'Body tab', 'Sleep, training, recovery, meds, anything that hurts, Brick and your journal.', 'body'],
+      ['#nav [data-tab="body"]', 'Body tab', 'Sleep, training, recovery, meds, anything that hurts, Brick and your journal.', 'body'],
       ['.brick-card', 'Brick time', 'Add how long your phone was bricked, all at once at night or a bit at a time. Trends shows your totals.', 'body'],
       ['.inj-card', 'Injuries', 'Log where it hurts and how bad. Trends shows what seems to flare it up.', 'body'],
       ['.journal-card', 'Journal photos', 'Add photos to your journal. Ask Pulse can see what is in them.', 'body'],
@@ -2270,7 +2277,7 @@ function mealCard(m, ents, date) {
   return `<section class="card meal">
     <div class="meal-head"><div class="meal-title"><span class="meal-ico${NEWLOOK ? ` mi k-${MEAL_IC[m.id][1]}` : ''}">${NEWLOOK ? icon(MEAL_IC[m.id][0]) : m.icon}</span>${m.name}</div>${ents.length ? `<div class="meal-cal">${fmt(tot.cal)} cal</div>` : ''}</div>
     ${ents.map(e => `<button class="entry" data-act="editEntry" data-id="${e.id}">
-        <div class="e-main"><div class="e-name">${esc(e.name)}</div>
+        <div class="e-main"><div class="e-name"><span>${esc(e.name)}</span>${e.kind === 'food' || e.kind === 'recipe' ? gfBadge(e.kind, db.get(e.kind === 'food' ? 'foods' : 'recipes', e.refId)) : ''}</div>
         <div class="e-sub">${e.pcs ? `${fmt(e.pcs)} ${esc(pieceName(e.pcs, e.pcsWord || 'pieces'))} · ` : e.grams ? fmt(e.grams) + ' g · ' : ''}${macroLine(e.macros)}</div></div>
         <div class="e-cal">${fmt(e.macros.cal)}</div></button>`).join('')}
     <div class="meal-actions">
@@ -2963,7 +2970,7 @@ function openLogMenu() {
   const el = document.createElement('div');
   el.className = 'log-menu';
   el.innerHTML = `<div class="lm-back"></div><div class="lm-panel" role="menu">
-    <div class="lm-grid">${QUICK.map(([k, ic, label, e]) => `<button data-k="${k}" role="menuitem">${ic === 'brick' ? brickIc() : NEWLOOK ? icon(ic) : `<span class="lm-e">${e}</span>`}<span>${label}</span></button>`).join('')}</div></div>`;
+    <div class="lm-grid">${quickList().map(([k, ic, label, e]) => `<button data-k="${k}" role="menuitem">${ic === 'brick' ? brickIc() : NEWLOOK ? icon(ic) : `<span class="lm-e">${e}</span>`}<span>${label}</span></button>`).join('')}</div></div>`;
   document.body.appendChild(el);
   $('#fab').classList.add('open');
   requestAnimationFrame(() => el.classList.add('on'));
@@ -3152,10 +3159,12 @@ function openPicker({ meal, date, mode = 'log', onPick }) {
       : `<div class="empty small"><p>${q ? `Nothing saved called “${esc(q)}”.` : tab === 'recipes' ? 'No recipes yet.' : 'No saved foods yet.'}</p>
          <button class="btn primary" data-x="new">📷 Add it from the label</button>${q ? `<button class="btn soft" data-x="online">🔎 Search online for “${esc(q)}”</button>` : ''}</div>`);
   }
+  // The amount sheet can switch meals: the title and the next food follow it.
+  const setMeal = m => { if (!m || m === meal) return; meal = m; s.$('.sheet-head h2').textContent = `Add to ${mealById(meal).name}`; };
   const picked = (kind, obj) => {
     if (mode === 'ingredient') { onPick(obj); s.close(); return; }
     openAmount({ item: itemFor(kind, obj), meal, date, onAdded: e => {
-      added++; addedCal += e.macros.cal;
+      added++; addedCal += e.macros.cal; setMeal(e.meal);
       s.$('#addedTxt').innerHTML = `<b>✓ ${added} added</b> · ${fmt(addedCal)} cal`;
       s.$('#pq').value = ''; q = ''; draw();
     } });
@@ -3165,7 +3174,7 @@ function openPicker({ meal, date, mode = 'log', onPick }) {
   s.on('click', '[data-x="prep"]', el => {
     const p = db.get('preps', el.dataset.id);
     openAmount({ item: prepItem(p), prep: p, meal, date, onAdded: e => {
-      added++; addedCal += e.macros.cal;
+      added++; addedCal += e.macros.cal; setMeal(e.meal);
       s.$('#addedTxt').innerHTML = `<b>✓ ${added} added</b> · ${fmt(addedCal)} cal`;
       draw();
     } });
@@ -3203,10 +3212,10 @@ function openAmount({ item, entry = null, prep = null, meal, date, onAdded }) {
   const sus = entry ? null : gutSuspects().get(item.kind + ':' + item.id);
   const s = openSheet({
     title: entry ? 'Edit entry' : prep ? 'How much?' : 'How many grams?',
-    body: `<div class="amt-food">${thumb(item.photo, foodEmoji(item.name, item.kind === 'recipe' ? '🍲' : '🥣'))}<div><div class="amt-name">${esc(item.name)}</div><div class="muted small">${esc(item.brand || '')}</div></div></div>
+    body: `<div class="amt-food">${thumb(item.photo, foodEmoji(item.name, item.kind === 'recipe' ? '🍲' : '🥣'))}<div><div class="amt-name">${esc(item.name)}${prep ? '' : gfBadge(item.kind, item.kind === 'food' ? getFood(item.id) : db.get('recipes', item.id))}</div><div class="muted small">${esc(item.brand || '')}</div></div></div>
       ${gfWarning(item.kind, item.kind === 'food' ? getFood(item.id) : db.get('recipes', item.id))}
       ${sus ? `<p class="tip">⚠️ Heads up: stomach trouble followed this ${sus.hit} of the ${sus.eaten} times you had it.</p>` : ''}
-      <div class="amt-input"><input id="amt" type="text" inputmode="decimal" value="${startG === '' ? '' : fmtIn(unit === 'pc' ? entry.pcs : startG)}" placeholder="0" autocomplete="off" aria-label="Amount">
+      <div class="amt-input"><input id="amt" type="text" inputmode="decimal" value="${startG === '' ? '' : fmtIn(unit === 'pc' ? entry.pcs : startG)}" placeholder="${unit === 'pc' ? 'How many' : 'Grams'}" autocomplete="off" aria-label="Amount">
         <div class="seg unit"><button data-x="unit" data-u="g" class="${unit === 'g' ? 'on' : ''}">grams</button>${food && item.servingG ? `<button data-x="unit" data-u="pc" class="${unit === 'pc' ? 'on' : ''}">${pi ? esc(pi.word) : 'pieces'}</button>` : ''}${item.servingG ? `<button data-x="unit" data-u="s">${prep ? 'containers' : 'servings'}</button>` : ''}</div></div>
       <div class="pc-ask" id="pcAsk" hidden><label for="pcN">How many pieces in one serving (${fmt(item.servingG)} g)? It's on the label.</label>
         <div class="pc-row"><input id="pcN" inputmode="decimal" placeholder="e.g. 13"><button class="btn primary" data-x="pcSave">OK</button></div></div>
@@ -3229,6 +3238,7 @@ function openAmount({ item, entry = null, prep = null, meal, date, onAdded }) {
   const setUnit = u => {
     const g = grams();
     unit = u;
+    inp.placeholder = u === 'pc' ? 'How many' : 'Grams';
     s.$$('[data-x="unit"]').forEach(b => b.classList.toggle('on', b.dataset.u === u));
     if (g) inp.value = fmtIn(g / per(unit));
     update(); inp.focus();
@@ -4405,7 +4415,7 @@ function eventsOn(date) {
 const todosDue = date => db.list('todos').filter(t => t.due === date).sort((a, b) => (a.done - b.done) || (a.time || '99').localeCompare(b.time || '99'));
 const todosSoon = () => db.list('todos').filter(t => !t.done && t.due && t.due <= addDays(dateStr(), 3)).sort((a, b) => a.due.localeCompare(b.due) || (a.time || '99').localeCompare(b.time || '99'));
 const evTime = e => e.start ? fmtTime(e.start) + (e.end ? `<small>to ${fmtTime(e.end)}</small>` : '') : 'All day';
-const dueTxt = t => { const d = Math.round((parseDate(t.due) - parseDate(dateStr())) / 864e5); return (d < 0 ? 'Overdue' : d === 0 ? 'Today' : d === 1 ? 'Tomorrow' : parseDate(t.due).toLocaleDateString(undefined, { weekday: 'short' })) + (t.time ? ' ' + fmtTime(t.time) : ''); };
+const dueTxt = t => { const d = Math.round((parseDate(t.due) - parseDate(dateStr())) / 864e5); return (d < 0 && !t.done ? 'Overdue' : d === 0 ? 'Today' : d === 1 ? 'Tomorrow' : parseDate(t.due).toLocaleDateString(undefined, { weekday: 'short' })) + (t.time ? ' ' + fmtTime(t.time) : ''); };
 function todoRow(t) {
   const sw = NEWLOOK && (t.color || (t.cls && classSwatch(t.cls))), col = sw && swCat(sw);
   return `<div class="todo ${t.done ? 'done' : ''}"${col ? ` style="--tc:${col}"` : ''}><button class="todo-box${col ? ' tinted' : ''}" data-act="todoDone" data-id="${t.id}" aria-label="Done">${t.done ? '✓' : ''}</button>
@@ -4425,6 +4435,7 @@ function openEvent(id, date = dateStr()) {
       <div class="field"><label>Date</label><input type="date" id="ed" value="${e?.date || date}"></div>
       <div class="grid2"><div class="field"><label>Starts</label><input type="time" id="es" value="${e?.start || ''}"></div>
       <div class="field"><label>Ends</label><input type="time" id="ee" value="${e?.end || ''}"></div></div>
+      <p class="tip" id="esHint" hidden>No start time, so this shows as all day. Add a time, or tap Save again to keep it all day.</p>
       <div class="field"><label>Where</label><input id="ew" value="${esc(e?.where || '')}" placeholder="optional"></div>
       <div class="chips">${['Practice', 'Lift', 'Class', 'Film', 'Travel', 'Treatment', 'Meeting'].map(x => `<button class="chip sm" data-x="q" data-t="${x}">${x}</button>`).join('')}</div>
       ${NEWLOOK ? `<div class="field"><label>Color</label>${swatchRow(e?.color || '', true)}</div>` : ''}`,
@@ -4438,9 +4449,12 @@ function openEvent(id, date = dateStr()) {
     else db.remove('events', e.id);
     s.close(); toast('Deleted');
   });
+  let askedTime = !!(e && !e.start);
+  s.on('input', '#es', () => { s.$('#esHint').hidden = true; });
   s.on('click', '[data-x="save"]', () => {
     const title = s.$('#et').value.trim();
     if (!title) return toast('Give it a name');
+    if (!s.$('#es').value && !askedTime) { askedTime = true; s.$('#esHint').hidden = false; return s.$('#es').focus(); }
     const rec = { id: linked || !e ? uid() : e.id, title, date: s.$('#ed').value || date, start: s.$('#es').value || null, end: s.$('#ee').value || null, where: s.$('#ew').value.trim(), color: color || null };
     if (linked) rec.replaces = e.id;
     db.put('events', rec);
@@ -4811,8 +4825,8 @@ function czPreview() {
 function openCustomize(start = '') {
   let page = start === 'quick' || start === 'layout' ? 'layout' : start === 'colors' ? 'colors' : 'theme', pick = '', mode = '';
   const s = openSheet({ title: 'Customize', full: true,
-    body: `<div id="czv"></div><div class="cz-modes"><button data-x="mode" data-m="dark">${icon('sleep')} Dark</button><button data-x="mode" data-m="light">${icon('sun')} Light</button></div>
-      <div class="seg cz-tabs">${[['theme', 'Theme'], ['colors', 'Colors'], ['layout', 'Layout']].map(([k, l]) => `<button data-x="page" data-k="${k}">${l}</button>`).join('')}</div><div id="cz"></div>`,
+    body: `<div class="cz-top"><div id="czv"></div><div class="cz-modes"><button data-x="mode" data-m="dark">${icon('sleep')} Dark</button><button data-x="mode" data-m="light">${icon('sun')} Light</button></div>
+      <div class="seg cz-tabs">${[['theme', 'Theme'], ['colors', 'Colors'], ['layout', 'Layout']].map(([k, l]) => `<button data-x="page" data-k="${k}">${l}</button>`).join('')}</div></div><div id="cz"></div>`,
     footer: `<button class="btn ghost" data-x="reset">${icon('refresh')} Reset to default</button><button class="btn primary grow" data-x="close">Done</button>` });
   // Preview the other mode while she's in here; her real setting comes back on close.
   const showMode = m => { mode = m; if (m) document.documentElement.dataset.theme = m; applyCustom(); };
@@ -4842,12 +4856,17 @@ function openCustomize(start = '') {
     if (page === 'colors') {
       const curOf = key => key.startsWith('ev-') ? c.evColors?.[key.slice(3)] : key.startsWith('cl-') ? c.classColors?.[key.slice(3)] : c.cats?.[key];
       const picker = pick ? `<div class="cz-picker"><b>${pick.startsWith('cl-') ? esc(pick.slice(3)) : pick.startsWith('ev-') ? EV_KINDS.find(e => e[0] === pick.slice(3))[1] : LAB[pick]}</b>${swatchRow(curOf(pick) || '', !pick.startsWith('cl-'))}</div>` : '';
-      const inGrid = keys => keys.includes(pick) ? picker : '';
+      // The picker goes in the grid right after the row of the tapped tile (4 per row).
+      const gridOf = (keys, tiles) => {
+        const i = keys.indexOf(pick), out = [...tiles];
+        if (i >= 0) out.splice(Math.min(keys.length, Math.ceil((i + 1) / 4) * 4), 0, picker);
+        return `<div class="cz-grid">${out.join('')}</div>`;
+      };
       html = `<p class="muted tiny">Tap one, then pick its color.</p>
-        <div class="cz-grid">${LOGS.map(k => tile(k, CAT_IC[k] === 'brick' ? brickIc() : icon(CAT_IC[k]), LAB[k])).join('')}</div>${inGrid(LOGS)}
+        ${gridOf(LOGS, LOGS.map(k => tile(k, CAT_IC[k] === 'brick' ? brickIc() : icon(CAT_IC[k]), LAB[k])))}
         <h4 class="sec">Calendar</h4>
-        <div class="cz-grid">${EV_KINDS.map(([k, l]) => tile('ev-' + k, evIc(EV_SAMPLE[k]), l.replace(' and lifts', ''))).join('')}</div>${inGrid(EV_KINDS.map(e => 'ev-' + e[0]))}
-        ${knownClasses().length ? `<h4 class="sec">Classes</h4><div class="cz-grid">${knownClasses().map(k => tile('cl-' + k, `<span class="ev-ic" style="color:${swCat(classSwatch(k))}">${icon('journal')}</span>`, esc(k))).join('')}</div>${inGrid(knownClasses().map(k => 'cl-' + k))}` : ''}
+        ${gridOf(EV_KINDS.map(e => 'ev-' + e[0]), EV_KINDS.map(([k, l]) => tile('ev-' + k, evIc(EV_SAMPLE[k]), l.replace(' and lifts', ''))))}
+        ${knownClasses().length ? `<h4 class="sec">Classes</h4>${gridOf(knownClasses().map(k => 'cl-' + k), knownClasses().map(k => tile('cl-' + k, `<span class="ev-ic" style="color:${swCat(classSwatch(k))}">${icon('journal')}</span>`, esc(k))))}` : ''}
         <p class="muted tiny">Any single event or to-do can have its own color too: open it and pick one.</p>`;
     }
     if (page === 'layout') {
@@ -4872,7 +4891,11 @@ function openCustomize(start = '') {
   ui.czRedraw = redraw;
   s.on('click', '[data-x="page"]', el => { page = el.dataset.k; pick = ''; draw(); });
   s.on('click', '[data-x="mode"]', el => { showMode(el.dataset.m); draw(); });
-  s.on('click', '[data-x="pick"]', el => { pick = pick === el.dataset.k ? '' : el.dataset.k; draw(); });
+  s.on('click', '[data-x="pick"]', el => {
+    pick = pick === el.dataset.k ? '' : el.dataset.k; draw();
+    const p = pick && s.$('.cz-picker');
+    if (p) { p.style.scrollMarginTop = (s.$('.cz-top').offsetHeight + 8) + 'px'; p.style.scrollMarginBottom = '12px'; p.scrollIntoView({ block: 'nearest' }); }
+  });
   s.on('click', '[data-x="theme"]', el => { const [, acc, dt, lt] = THEMES[el.dataset.k]; setCustom({ accent: acc, darkTone: dt, lightTint: lt, cats: {}, evColors: {} }); buzz(); redraw(); });
   s.on('click', '[data-x="tone"]', el => { setCustom(isDark() ? { darkTone: el.dataset.k } : { lightTint: el.dataset.k }); redraw(); });
   s.on('click', '[data-x="radius"]', el => { setCustom({ radius: el.dataset.k }); redraw(); });
