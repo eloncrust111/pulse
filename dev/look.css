@@ -264,3 +264,65 @@ main.enter > *:nth-child(n+6) { animation-delay: 200ms; }
 .switch { background: var(--lav-2); }
 .switch.on { background: var(--purple-3); }
 .tick.on { background: var(--purple-3); border-color: var(--purple-3); }
+
+/* =====================================================================
+   Color with meaning: each kind of log keeps its own warm color, on its
+   icon everywhere, with a soft tinted chip behind it in grids and menus.
+   ===================================================================== */
+:root {
+  --k-food: #f4a259; --k-water: #5ab4ec; --k-caf: #f2c94c; --k-sleep: #a596f8; --k-meds: #f287b4; --k-train: #ff8a5c;
+  --k-brick: #c6c3d4; --k-hurt: #f07373; --k-gut: #7fd19b; --k-feel: #4fd1c5; --k-journal: #e9b872; --k-todo: #8f7cf7;
+  --k-heart: #7fd19b; --k-game: #ff8a5c; --k-cycle: #f287b4; --k-chart: #8f7cf7; --k-bulb: #f2c94c; --k-flame: #ff8a5c;
+}
+:root[data-theme="light"] {
+  --k-food: #c96a14; --k-water: #1f7fbf; --k-caf: #a07800; --k-sleep: #5a47c7; --k-meds: #c2387a; --k-train: #d0531f;
+  --k-brick: #6d6a7e; --k-hurt: #c93c3c; --k-gut: #2f8a52; --k-feel: #0f8a80; --k-journal: #9c6a14; --k-todo: #5a47c7;
+  --k-heart: #2f8a52; --k-game: #d0531f; --k-cycle: #c2387a; --k-chart: #5a47c7; --k-bulb: #a07800; --k-flame: #d0531f;
+}
+.ic[data-i="food"], .ic[data-i="protein"] { color: var(--k-food); }
+.ic[data-i="water"] { color: var(--k-water); }
+.ic[data-i="bolt"] { color: var(--k-caf); }
+.ic[data-i="sleep"], .ic[data-i="bed"], .ic[data-i="sun"] { color: var(--k-sleep); }
+.ic[data-i="meds"] { color: var(--k-meds); }
+.ic[data-i="train"], .ic[data-i="ball"], .ic[data-i="trophy"], .ic[data-i="target"] { color: var(--k-train); }
+.ic[data-i="brick"] { color: var(--k-brick); }
+.ic[data-i="hurt"] { color: var(--k-hurt); }
+.ic[data-i="gut"] { color: var(--k-gut); }
+.ic[data-i="feel"] { color: var(--k-feel); }
+.ic[data-i="journal"], .ic[data-i="box"], .ic[data-i="bulb"] { color: var(--k-journal); }
+.ic[data-i="todo"], .ic[data-i="calendar"], .ic[data-i="chart"], .ic[data-i="bell"], .ic[data-i="spark"] { color: var(--k-todo); }
+.ic[data-i="heart"], .ic[data-i="watch"], .ic[data-i="steps"], .ic[data-i="battery"] { color: var(--k-heart); }
+.ic[data-i="flower"] { color: var(--k-cycle); }
+.ic[data-i="flame"] { color: var(--k-flame); }
+.ic[data-i="scale"], .ic[data-i="search"], .ic[data-i="clock"], .ic[data-i="wheat"], .ic[data-i="tool"], .ic[data-i="rest"] { color: var(--text-2); }
+.ic[data-i="alert"] { color: var(--warn); }
+/* soft chips behind the icons in titles, grids and menus */
+.card-head h3 .ic, .fuel-t .ic, .quick button span .ic, .lm-grid .ic, .tab-menu .ic {
+  box-sizing: content-box; padding: 6px; border-radius: 10px; background: color-mix(in srgb, currentColor 15%, transparent); }
+.card-head h3 .ic, .fuel-t .ic { width: 16px; height: 16px; padding: 5px; border-radius: 9px; }
+.quick button span .ic, .lm-grid .ic, .tab-menu .ic { width: 20px; height: 20px; padding: 8px; border-radius: 12px; }
+.quick button { gap: 6px; }
+.gr-ring span .ic[data-i] { color: var(--text-2); }
+.gr:nth-child(1) .gr-ring span .ic { color: var(--p); } .gr:nth-child(2) .gr-ring span .ic { color: var(--c); }
+.gr:nth-child(3) .gr-ring span .ic { color: var(--lav); } .gr:nth-child(4) .gr-ring span .ic { color: var(--f); }
+
+/* =====================================================================
+   Grow from zero: rings sweep, bars fill, charts rise, numbers count
+   (in app.js). Runs once when a tab or pop-up opens.
+   ===================================================================== */
+.enter .ring-fg, .enter .mring-fg { animation: ringIn .75s var(--ease) both; }
+@keyframes ringIn { from { stroke-dashoffset: var(--c); } }
+.enter .mb-track i, .enter .w-track i, .enter .split { transform-origin: left center; animation: barIn .75s var(--ease) both; }
+@keyframes barIn { from { transform: scaleX(0); } }
+.enter .chart .bar { transform-box: fill-box; transform-origin: 50% 100%; animation: riseIn .7s var(--ease) both; }
+.enter .chart .bar.mid { transform-origin: 50% 50%; }
+@keyframes riseIn { from { transform: scaleY(0); } }
+.enter .chart .bar:nth-of-type(4n+2) { animation-delay: 20ms; } .enter .chart .bar:nth-of-type(4n+3) { animation-delay: 40ms; } .enter .chart .bar:nth-of-type(4n) { animation-delay: 60ms; }
+.enter .chart .line { stroke-dasharray: 1; animation: drawIn .8s var(--ease) both; }
+@keyframes drawIn { from { stroke-dashoffset: 1; } }
+.enter .chart .dot { animation: fadeIn .4s .45s var(--ease) both; }
+@keyframes fadeIn { from { opacity: 0; } }
+.mb-track i, .w-track i { transition: width .5s var(--ease); }
+@media (prefers-reduced-motion: reduce) {
+  .enter .ring-fg, .enter .mring-fg, .enter .mb-track i, .enter .w-track i, .enter .split, .enter .chart .bar, .enter .chart .line, .enter .chart .dot { animation: none; }
+}

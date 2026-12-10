@@ -27,7 +27,7 @@ export function barChart({ values, labels, dates, goal = null, color = 'var(--pu
     const x = L + i * bw;
     if (v) {
       const w = Math.max(bw - gap, 1.2);
-      s += `<rect x="${x + gap / 2}" y="${y(v)}" width="${w}" height="${Math.max(ih * v / max, 1)}" rx="${Math.min(4, w / 2)}" style="fill:${colorFn ? colorFn(v, i) : color}"/>`;
+      s += `<rect class="bar" x="${x + gap / 2}" y="${y(v)}" width="${w}" height="${Math.max(ih * v / max, 1)}" rx="${Math.min(4, w / 2)}" style="fill:${colorFn ? colorFn(v, i) : color}"/>`;
     }
     if (dates) s += `<rect x="${x}" y="${T}" width="${bw}" height="${ih}" style="fill:transparent" data-act="gotoDay" data-d="${dates[i]}"/>`;
   });
@@ -52,8 +52,8 @@ export function lineChart({ series, labels, height = 150, fmtY = v => Math.round
   });
   for (const se of series) {
     const pts = se.values.map((v, i) => v == null ? null : [x(i), y(v)]).filter(Boolean);
-    if (pts.length > 1) s += `<polyline points="${pts.map(p => p.join(',')).join(' ')}" style="fill:none;stroke:${se.color};stroke-width:2.2;stroke-linejoin:round;stroke-linecap:round"/>`;
-    if (pts.length <= 31) pts.forEach(p => { s += `<circle cx="${p[0]}" cy="${p[1]}" r="2.8" style="fill:${se.color}"/>`; });
+    if (pts.length > 1) s += `<polyline class="line" pathLength="1" points="${pts.map(p => p.join(',')).join(' ')}" style="fill:none;stroke:${se.color};stroke-width:2.2;stroke-linejoin:round;stroke-linecap:round"/>`;
+    if (pts.length <= 31) pts.forEach(p => { s += `<circle class="dot" cx="${p[0]}" cy="${p[1]}" r="2.8" style="fill:${se.color}"/>`; });
   }
   s += xLabels(labels, n, L, bw, H) + '</svg>';
   return s;
@@ -74,7 +74,7 @@ export function sleepChart({ nights, labels, goal, fmtT, height = 170 }) {
   nights.forEach((x, i) => {
     if (!x) return;
     const near = Math.abs(x.bed - (x.goal ?? goal)) <= 30;
-    s += `<rect x="${L + i * bw + gap / 2}" y="${y(x.bed)}" width="${Math.max(bw - gap, 1.5)}" height="${Math.max(y(x.wake) - y(x.bed), 2)}" rx="${Math.min(4, (bw - gap) / 2)}" style="fill:${near ? 'var(--purple-3)' : 'var(--lav-2)'}"/>`;
+    s += `<rect class="bar mid" x="${L + i * bw + gap / 2}" y="${y(x.bed)}" width="${Math.max(bw - gap, 1.5)}" height="${Math.max(y(x.wake) - y(x.bed), 2)}" rx="${Math.min(4, (bw - gap) / 2)}" style="fill:${near ? 'var(--purple-3)' : 'var(--lav-2)'}"/>`;
   });
   s += `<line x1="${L}" x2="${W - R}" y1="${y(goal)}" y2="${y(goal)}" class="goal"/>`;
   s += xLabels(labels, n, L, bw, H) + '</svg>';

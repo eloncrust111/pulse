@@ -124,6 +124,7 @@ function openSheet({ title = '', body = '', footer = '', full = false, lock = fa
   if (!lock) wrap.querySelector('.sheet-backdrop').onclick = () => api.close();
   api.on('click', '[data-x="close"]', () => api.close());
   if (!sheets.length) lockScroll(true);
+  requestAnimationFrame(() => growIn(wrap.querySelector('.sheet')));
   sheets.push(api);
   requestAnimationFrame(() => wrap.classList.add('open'));
   onMount?.(api);
@@ -242,13 +243,13 @@ if (NEWLOOK) {
 // New look: a line icon. Old look (dev compare): the emoji it had before.
 const lab = (emoji, ic) => NEWLOOK ? icon(ic) : emoji + ' ';
 const brickIc = (cls = '') => NEWLOOK ? icon('brick').replace('class="ic"', `class="ic brick-ic ${cls}"`) : BRICK;
-const icon = n => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${IC[n]}</svg>`;
+const icon = n => `<svg class="ic" data-i="${n}" viewBox="0 0 24 24" aria-hidden="true">${IC[n]}</svg>`;
 const macroLine = m => `<span class="mp">${fmt(m.p)}P</span> <span class="mc">${fmt(m.c)}C</span> <span class="mf">${fmt(m.f)}F</span>`;
 
 function ring(val, goal) {
   const r = 54, c = 2 * Math.PI * r, pct = Math.min(val / (goal || 1), 1);
   return `<svg viewBox="0 0 128 128" class="ring"><circle cx="64" cy="64" r="${r}" class="ring-bg"/>
-    <circle cx="64" cy="64" r="${r}" class="ring-fg ${val > goal * 1.05 ? 'over' : ''}" stroke-dasharray="${c}" stroke-dashoffset="${c * (1 - pct)}" transform="rotate(-90 64 64)"/></svg>`;
+    <circle cx="64" cy="64" r="${r}" class="ring-fg ${val > goal * 1.05 ? 'over' : ''}" style="--c:${c}" stroke-dasharray="${c}" stroke-dashoffset="${c * (1 - pct)}" transform="rotate(-90 64 64)"/></svg>`;
 }
 
 function macroBar(label, k, v, goal) {
@@ -394,7 +395,52 @@ function render() {
 const queueRender = () => { if (!renderQueued) { renderQueued = true; queueMicrotask(render); } };
 function go(tab) {
   ui.tab = tab; render(); window.scrollTo(0, 0); syncChrome();
-  if (NEWLOOK) { main.classList.remove('enter'); void main.offsetWidth; main.classList.add('enter'); clearTimeout(go.t); go.t = setTimeout(() => main.classList.remove('enter'), 700); }
+  growIn(main);
+}
+const GROW_MS = 750;
+const calmMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+// Numbers that count up: the big figures, stats and the values next to bars and rings.
+const COUNT_SEL = '.ring-center .big, .kv b, .mb-top b, .gr small, .big-stats b, .stat-v, .sleep-big, .burn-total b, .tx, .meal-cal, .w-head b, .card-head .muted b, .rp-n';
+function growIn(root) {
+  if (!NEWLOOK || !root) return;
+  root.classList.remove('enter'); void root.offsetWidth; root.classList.add('enter');
+  clearTimeout(root._growT); root._growT = setTimeout(() => root.classList.remove('enter'), GROW_MS + 400);
+  if (!calmMotion()) root.querySelectorAll(COUNT_SEL).forEach(countUp);
+}
+function countUp(el) {
+  // Count every number in the label, except a goal after a slash and clock times.
+  const nodes = [], w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+  for (let n; (n = w.nextNode());) if (/\d/.test(n.nodeValue)) nodes.push(n);
+  if (!nodes.length || /\d:\d/.test(el.textContent)) return;
+  const parts = nodes.map(n => {
+    const finalText = n.nodeValue, slash = finalText.indexOf('/');
+    const nums = [];
+    finalText.replace(/\d[\d,]*(?:\.\d+)?/g, (m, at) => { if (slash < 0 || at < slash) nums.push({ m, at, v: +m.replace(/,/g, ''), dec: (m.split('.')[1] || '').length, comma: m.includes(',') }); return m; });
+    return { n, finalText, nums };
+  }).filter(p => p.nums.length);
+  if (!parts.length) return;
+  let t0 = 0;
+  const frame = now => {
+    if (done) return;
+    t0 ||= now;
+    const k = Math.min(1, Math.max(0, (now - t0) / GROW_MS)), e = 1 - Math.pow(1 - k, 3);
+    for (const p of parts) {
+      if (!p.n.isConnected) continue;
+      if (k >= 1) { p.n.nodeValue = p.finalText; continue; }
+      let out = '', last = 0;
+      for (const x of p.nums) {
+        const v = x.v * e, txt = x.dec ? v.toFixed(x.dec) : String(Math.round(v));
+        out += p.finalText.slice(last, x.at) + (x.comma ? Number(txt).toLocaleString(undefined, { minimumFractionDigits: x.dec, maximumFractionDigits: x.dec }) : txt);
+        last = x.at + x.m.length;
+      }
+      p.n.nodeValue = out + p.finalText.slice(last);
+    }
+    if (k < 1 && !done) requestAnimationFrame(frame);
+  };
+  // Whatever happens to frames (a background tab, a slow phone), the real values land on time.
+  let done = false;
+  setTimeout(() => { done = true; parts.forEach(p => { if (p.n.isConnected) p.n.nodeValue = p.finalText; }); }, GROW_MS + 60);
+  requestAnimationFrame(frame);
 }
 const TAB_ORDER = ['today', 'food', 'plan', 'body', 'trends'];
 const TAB_TITLE = { today: 'Today', food: 'Food', plan: 'Plan', body: 'Body', trends: 'Trends', me: 'Settings' };
@@ -661,7 +707,7 @@ function ringsFor(d, day = db.get('days', d) || {}, t = sumMacros(dayEntries(d).
 function miniRing(pct, cls) {
   const r = 22, c = 2 * Math.PI * r;
   return `<svg viewBox="0 0 52 52" class="mring"><circle cx="26" cy="26" r="${r}" class="mring-bg"/>
-    <circle cx="26" cy="26" r="${r}" class="mring-fg ${cls}" stroke-dasharray="${c}" stroke-dashoffset="${c * (1 - Math.min(pct, 1))}" transform="rotate(-90 26 26)"/></svg>`;
+    <circle cx="26" cy="26" r="${r}" class="mring-fg ${cls}" style="--c:${c}" stroke-dasharray="${c}" stroke-dashoffset="${c * (1 - Math.min(pct, 1))}" transform="rotate(-90 26 26)"/></svg>`;
 }
 const RING_IC = { protein: 'protein', water: 'water', sleep: 'sleep', meds: 'meds', train: 'train' };
 function goalRings(d, day, t, g) {
@@ -2510,7 +2556,7 @@ const acts = {
     go(d.tab);
   },
   fabMenu: () => openLogMenu(),
-  day: d => { ui.date = addDays(ui.date, +d.n); render(); },
+  day: d => { ui.date = addDays(ui.date, +d.n); render(); growIn(main); },
   today: () => { ui.date = dateStr(); render(); },
   add: d => openPicker({ meal: d.meal || defaultMeal(), date: ui.date }),
   editEntry: d => editEntry(d.id),
@@ -2518,9 +2564,9 @@ const acts = {
   water: d => addWater(+d.oz),
   waterAmt: () => openWater(),
   schedule: () => go('plan'),
-  planWeek: d => { ui.planWeek = +d.n ? (ui.planWeek || 0) + +d.n : 0; render(); },
+  planWeek: d => { ui.planWeek = +d.n ? (ui.planWeek || 0) + +d.n : 0; render(); growIn(main); },
   planDay: d => openDay(d.d),
-  foodView: d => { ui.foodView = d.v; render(); },
+  foodView: d => { ui.foodView = d.v; render(); growIn(main); },
   cafLog: () => openCaf(),
   qgo: d => quickGo(d.k),
   updateTour: () => showUpdate(true),
@@ -4496,7 +4542,7 @@ function splash(first) {
     <p>${greeting()} · ${parseDate(t).toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}</p>
     <div class="splash-note">${note}</div></div>`;
   document.body.appendChild(el);
-  const done = () => { el.classList.add('out'); setTimeout(() => el.remove(), 450); };
+  const done = () => { if (el.classList.contains('out')) return; el.classList.add('out'); setTimeout(() => el.remove(), 450); setTimeout(() => growIn(main), 120); };
   el.addEventListener('click', done);
   setTimeout(done, first ? 2400 : 1700);
   let due = false;
