@@ -43,11 +43,16 @@ export function lineChart({ series, labels, height = 150, fmtY = v => Math.round
   let lo = Math.min(...all), hi = Math.max(...all);
   if (minZero) lo = 0;
   if (hi === lo) { hi += 1; lo -= 1; }
-  const pad = (hi - lo) * 0.15; hi += pad; if (!minZero) lo -= pad;
+  // Round steps (1, 2, 2.5 or 5 × 10ⁿ, whole numbers only) so the labels are evenly spaced numbers.
+  const nice = r => { const p = 10 ** Math.floor(Math.log10(r)), f = r / p; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 && p >= 10 ? 2.5 : f <= 5 ? 5 : 10) * p; };
+  const step = Math.max(1, nice((hi - lo) / 3));
+  lo = minZero ? 0 : Math.floor(lo / step) * step; hi = Math.ceil(hi / step) * step;
+  if (hi - lo < step * 2) hi = lo + step * 2;
+  const ticks = []; for (let v = lo; v <= hi + step / 1000; v += step) ticks.push(v);
   const iw = W - L - R, ih = H - T - B, bw = iw / n;
   const x = i => L + i * bw + bw / 2, y = v => T + ih - ((v - lo) / (hi - lo)) * ih;
   let s = `<svg class="chart" viewBox="0 0 ${W} ${H}">`;
-  [lo, (lo + hi) / 2, hi].forEach(v => {
+  ticks.forEach(v => {
     s += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" class="grid"/><text x="${L - 6}" y="${y(v) + 3.5}" class="ylab" text-anchor="end">${fmtY(v)}</text>`;
   });
   for (const se of series) {

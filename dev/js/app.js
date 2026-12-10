@@ -110,6 +110,13 @@ function toast(msg) {
 }
 
 const sheets = [];
+function labelFields(root) {
+  root.querySelectorAll('.field').forEach(f => {
+    const l = f.querySelector(':scope > label'), c = f.querySelector('input:not([type="hidden"]), select, textarea');
+    if (!l || !c || c.hasAttribute('aria-label') || l.htmlFor || l.contains(c)) return;
+    if (c.id) l.htmlFor = c.id; else c.setAttribute('aria-label', l.textContent.trim());
+  });
+}
 function openSheet({ title = '', body = '', footer = '', full = false, lock = false, onMount }) {
   const wrap = document.createElement('div');
   wrap.className = 'sheet-wrap';
@@ -121,6 +128,7 @@ function openSheet({ title = '', body = '', footer = '', full = false, lock = fa
       ${footer ? `<div class="sheet-foot">${footer}</div>` : ''}
     </div>`;
   document.body.appendChild(wrap);
+  labelFields(wrap);
   const api = {
     el: wrap,
     $: s => wrap.querySelector(s),
@@ -482,6 +490,7 @@ function render() {
   const key = [ui.tab, ui.date, ui.foodView, ui.planWeek].join('|');
   const before = NEWLOOK && key === ui.renderKey && !main.classList.contains('enter') && !calmMotion() ? snapValues() : null;
   main.innerHTML = screens[ui.tab]();
+  labelFields(main);
   ui.renderKey = key;
   if (before) glideFrom(before);
   $$('#nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === ui.tab));
@@ -508,9 +517,14 @@ function rememberScroll() {
   if (!appEl.classList.contains('ready') || document.body.classList.contains('noscroll')) return;
   scrollMem[scrollKey()] = Math.round(scrollY);
 }
-function restoreScroll() { window.scrollTo(0, scrollMem[scrollKey()] || 0); }
+function restoreScroll() {
+  const k = scrollKey(), y = scrollMem[k] || 0;
+  window.scrollTo(0, y);
+  if (y) requestAnimationFrame(() => { if (scrollKey() === k && Math.abs(scrollY - y) > 1) window.scrollTo(0, y); });
+}
 const GROW_MS = 750;
 const calmMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const smoothScroll = () => calmMotion() ? 'auto' : 'smooth';
 // Numbers that count up: the big figures, stats and the values next to bars and rings.
 const COUNT_SEL = '.ring-center .big, .kv b, .mb-top b, .gr small, .big-stats b, .stat-v, .sleep-big, .burn-total b, .tx, .meal-cal, .w-head b, .card-head .muted b, .rp-n';
 function growIn(root) {
@@ -668,14 +682,14 @@ ${quickList().map(([k, ic, label, e]) => q(k, ic === 'brick' ? brickIc() : NEWLO
 }
 // Each quick button goes to the tab where that log lives, shows the spot, then opens it.
 function quickGo(k) {
-  const t = dateStr();
+  const t = ui.date || dateStr();
   const to = (tab, sel, then) => {
     if (tab === 'food') ui.foodView = 'log';
     if (tab === 'plan') ui.planWeek = 0;
     ui.date = t; go(tab);
     setTimeout(() => {
       const el = document.querySelector(sel);
-      if (el) { window.scrollTo({ top: el.getBoundingClientRect().top + scrollY - 90, behavior: 'smooth' }); el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); }
+      if (el) { window.scrollTo({ top: el.getBoundingClientRect().top + scrollY - 90, behavior: smoothScroll() }); el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); }
       if (then) setTimeout(then, 450);
     }, 30);
   };
@@ -691,7 +705,7 @@ function quickGo(k) {
     gut: () => to('body', '.card.gut', () => openGut({ date: t })),
     feel: () => to('body', '.card.feel', () => openFeel({ date: t })),
     journal: () => to('body', '.journal-card', () => openJournal(t)),
-    todo: () => to('plan', '.pday.today', () => openTodo(null, t)),
+    todo: () => to('plan', '.pday.today', () => openTodo(null, dateStr())),
   })[k]?.();
 }
 // Today's short look at what's next; the full week lives in Plan.
@@ -2768,7 +2782,7 @@ const acts = {
   tab: (d, el) => {
     if (ui.navHeld) { ui.navHeld = false; return; }
     if (el?.closest('#nav')) { const ic = el.querySelector('svg'); ic?.classList.remove('tap'); void ic?.getBoundingClientRect(); ic?.classList.add('tap'); buzz(); }
-    if (d.tab === ui.tab) return window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (d.tab === ui.tab) return window.scrollTo({ top: 0, behavior: smoothScroll() });
     go(d.tab);
   },
   fabMenu: () => openLogMenu(),
@@ -2870,7 +2884,7 @@ const acts = {
   wrapped: d => openWrapped(d.from || addDays(dateStr(), -7), d.to || addDays(dateStr(), -1)),
   jump: d => {
     go(['meal', 'water'].includes(d.to) ? 'food' : 'body');
-    requestAnimationFrame(() => { const el = $('.card.' + d.to); if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); } });
+    requestAnimationFrame(() => { const el = $('.card.' + d.to); if (el) { el.scrollIntoView({ behavior: smoothScroll(), block: 'center' }); el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); } });
   },
 };
 const inputs = {
@@ -3049,12 +3063,17 @@ function applyCustom() {
   if (tone) ['--bg', '--card', '--lav-3', '--lav-2'].forEach((v, i) => st.setProperty(v, tone[i + 1]));
   CATS.forEach(([k, , v]) => { const col = c.cats?.[k] && swCat(c.cats[k], dark); if (col) st.setProperty(v, col); });
   EV_KINDS.forEach(([k]) => { const col = c.evColors?.[k] && swCat(c.evColors[k], dark); if (col) st.setProperty('--e-' + k, col); });
-  if (c.radius) st.setProperty('--r-card', { sharp: '10px', soft: '16px', round: '22px' }[c.radius] || '16px');
-  if (c.textSize) st.setProperty('--zoom', { s: '.93', m: '1', l: '1.08', xl: '1.16' }[c.textSize] || '1');
+  if (c.radius) st.setProperty('--r-card', { sharp: '6px', soft: '16px', round: '22px' }[c.radius] || '16px');
+  const z = Math.min(+({ s: .93, m: 1, l: 1.08, xl: 1.16 }[c.textSize] || 1), Math.max(1, innerWidth / 320));
+  if (c.textSize) st.setProperty('--zoom', String(z));
+  document.documentElement.classList.toggle('narrow', innerWidth / z < 360);
   // Tabs in her order.
   const nav = $('#nav'), order = navOrder();
   order.forEach(t => { const b = nav?.querySelector(`[data-tab="${t}"]`); if (b) nav.appendChild(b); });
 }
+// A rotated or resized phone gets the text size it has room for.
+let zoomW = innerWidth;
+addEventListener('resize', () => { if (innerWidth !== zoomW) { zoomW = innerWidth; applyCustom(); } });
 const navOrder = () => { const o = custom().tabOrder; return o?.length === 5 ? o : ['today', 'food', 'plan', 'body', 'trends']; };
 // Classes keep one color everywhere: a default picked from the name, changeable.
 const classKey = x => { const m = String(x || '').match(/([A-Za-z]{2,4})\s?(\d{3})/); return m ? `${m[1].toUpperCase()} ${m[2]}` : String(x || '').trim(); };
@@ -3128,7 +3147,7 @@ function openPicker({ meal, date, mode = 'log', onPick }) {
         <button class="tool" data-x="new"><span>📷</span>New food</button>
         <button class="tool" data-x="scan"><span>▦</span>Scan</button>
         <button class="tool" data-x="online"><span>🔎</span>Online</button>
-        ${mode === 'log' ? `<label class="tool"><span>🍽️</span>Snap meal<input type="file" accept="image/*" capture="environment" hidden data-x="snapIn"></label><button class="tool" data-x="quick"><span>⚡</span>Quick add</button>` : ''}
+        ${mode === 'log' ? `<label class="tool" role="button"><span>🍽️</span>Snap meal<input type="file" accept="image/*" capture="environment" hidden data-x="snapIn"></label><button class="tool" data-x="quick"><span>⚡</span>Quick add</button>` : ''}
       </div>
       <div class="seg" id="ptabs"></div>
       <div class="list" id="plist"></div>`,
@@ -3701,6 +3720,17 @@ function openBody(date) {
     footer: `<button class="btn ghost" data-x="close">Cancel</button><button class="btn primary grow" data-x="save">Save</button>`,
   });
   s.on('click', '[data-x="en"]', el => { const v = +el.dataset.v; energy = energy === v ? 0 : v; s.$$('[data-x="en"]').forEach(b => b.classList.toggle('on', +b.dataset.v === energy)); });
+  // Hours that came from bed and wake time follow them when either changes.
+  // Hours she typed herself (a Whoop number) stay as typed.
+  const span = (b, w) => b && w ? (toMin(w) - toMin(b) + 1440) % 1440 : null;
+  let hoursFromTimes = d.sleepMin == null || d.sleepMin === span(d.bed, d.wake);
+  s.on('input', '#sh, #sm', () => { hoursFromTimes = !s.$('#sh').value.trim() && !s.$('#sm').value.trim(); });
+  s.on('input', '#sb, #sw', () => {
+    if (!hoursFromTimes) return;
+    const v = span(s.$('#sb').value, s.$('#sw').value);
+    s.$('#sh').value = v == null ? '' : Math.floor(v / 60);
+    s.$('#sm').value = v == null ? '' : v % 60;
+  });
   // Active + resting = total: whichever two she types, the third fills itself.
   const cal = k => s.$(`[data-k="${k}"]`), CAL = ['active', 'resting', 'burned'];
   CAL.forEach(k => { if (d[k] != null) cal(k).dataset.typed = '1'; });
@@ -4773,7 +4803,7 @@ const WHATS_NEW = [
   ['games', 'Games: postponed & editable', 'Updates from the Pilots feed; tap to edit'],
 ];
 function devShow(k) {
-  const scrollTo2 = (tab, sel) => { go(tab); setTimeout(() => { const el = document.querySelector(sel); if (el) { window.scrollTo({ top: el.getBoundingClientRect().top + scrollY - 90, behavior: 'smooth' }); el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 1600); } }, 250); };
+  const scrollTo2 = (tab, sel) => { go(tab); setTimeout(() => { const el = document.querySelector(sel); if (el) { window.scrollTo({ top: el.getBoundingClientRect().top + scrollY - 90, behavior: smoothScroll() }); el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 1600); } }, 250); };
   ({
     nNotify: () => showNudge('notify'), nHealth: () => showNudge('health'), nCal: () => showNudge('cal'),
     allOn: () => scrollTo2('me', '.all-row'),
@@ -4835,6 +4865,7 @@ function openCustomize(start = '') {
   const LOGS = Object.keys(CAT_IC), LAB = Object.fromEntries(CATS.map(([k, l]) => [k, l]));
   const draw = () => {
     const c = custom(), dark = isDark(), now = themeNow();
+    s.$('.sheet').dataset.pg = page;
     s.$('#czv').innerHTML = czPreview();
     s.$$('[data-x="mode"]').forEach(b => b.classList.toggle('on', b.dataset.m === (dark ? 'dark' : 'light')));
     s.$$('[data-x="page"]').forEach(b => b.classList.toggle('on', b.dataset.k === page));

@@ -675,3 +675,13 @@ button.link { background: none; border: 0; -webkit-appearance: none; appearance:
 @media (max-height: 600px) {
   .cz-preview .pv-screen { zoom: .62; }
 }
+
+/* round 8: bug hunt 1 */
+.pain-range { accent-color: var(--accent-ink); }
+@media (max-height: 760px) {
+  .sheet[data-pg="layout"] .cz-top { position: static; }
+}
+/* Narrow layouts (a 320 px phone, or Larger text on a small one): the date row clears the gear and Ask buttons. */
+html.narrow .top .datenav { gap: 4px; margin-top: 18px; }
+html.narrow .top .dn-btn { width: 36px; height: 36px; font-size: 22px; }
+html.narrow .top .datebtn { min-width: 0; font-size: 22px; padding: 4px; }
