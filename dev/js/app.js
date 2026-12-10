@@ -174,6 +174,20 @@ const IC = {
   search: '<circle cx="11" cy="11" r="6"/><path d="m20 20-4.5-4.5"/>',
   bolt: '<path d="M13 3 5 14h6l-1 7 8-11h-6z"/>',
   calendar: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>',
+  food: '<path d="M12 6.5c-1.5-2-5-2.2-6.6-.3-2.2 2.6-1 8.2 1.7 11.3 1.3 1.5 2.9 2.2 4.9 1.2 2 1 3.6.3 4.9-1.2 2.7-3.1 3.9-8.7 1.7-11.3C17 4.3 13.5 4.5 12 6.5zM12 6.5c0-1.8.9-3.2 2.6-3.7"/>',
+  water: '<path d="M12 2.7s6 6.1 6 11.3a6 6 0 0 1-12 0C6 8.8 12 2.7 12 2.7z"/>',
+  sleep: '<path d="M20 14.5A8 8 0 1 1 9.5 4 6.5 6.5 0 0 0 20 14.5z"/>',
+  meds: '<path d="M10.5 20.5 3.5 13.5a5 5 0 0 1 7-7l7 7a5 5 0 0 1-7 7zM8.5 8.5l7 7"/>',
+  train: '<path d="M6 7v10M18 7v10M3 10v4M21 10v4M6 12h12"/>',
+  hurt: '<path d="M18.5 5.5a3.5 3.5 0 0 0-5 0l-8 8a3.5 3.5 0 0 0 5 5l8-8a3.5 3.5 0 0 0 0-5zM10 10h.01M14 14h.01M12 12h.01"/>',
+  gut: '<path d="M4 11h16a8 8 0 0 1-16 0zM9 7c0-1 1-1 1-2.5M14 7c0-1 1-1 1-2.5"/>',
+  feel: '<path d="M3 12h4l2-5 4 10 2-5h6"/>',
+  journal: '<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h11"/>',
+  todo: '<circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.5 2.5 4.5-5"/>',
+  protein: '<path d="M12 3c3.5 0 6.5 5.4 6.5 10a6.5 6.5 0 0 1-13 0C5.5 8.4 8.5 3 12 3z"/>',
+  ball: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3v18M5.6 5.6c3.5 3.5 3.5 9.3 0 12.8M18.4 5.6c-3.5 3.5-3.5 9.3 0 12.8"/>',
+  chart: '<path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
 };
 const icon = n => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${IC[n]}</svg>`;
 const macroLine = m => `<span class="mp">${fmt(m.p)}P</span> <span class="mc">${fmt(m.c)}C</span> <span class="mf">${fmt(m.f)}F</span>`;
@@ -320,11 +334,28 @@ function render() {
   if (!appEl.classList.contains('ready')) return;
   main.innerHTML = screens[ui.tab]();
   $$('#nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === ui.tab));
+  syncChrome();
   $('#fab').hidden = !(ui.tab === 'today' || (ui.tab === 'food' && (ui.foodView || 'log') === 'log'));
   checkRings();
 }
 const queueRender = () => { if (!renderQueued) { renderQueued = true; queueMicrotask(render); } };
-function go(tab) { ui.tab = tab; render(); window.scrollTo(0, 0); }
+function go(tab) { ui.tab = tab; render(); window.scrollTo(0, 0); syncChrome(); }
+const TAB_ORDER = ['today', 'food', 'plan', 'body', 'trends'];
+const TAB_TITLE = { today: 'Today', food: 'Food', plan: 'Plan', body: 'Body', trends: 'Trends', me: 'Settings' };
+// The big title shrinks into a small top bar, and the tab bar slims down while scrolling down.
+const miniTop = document.createElement('div');
+miniTop.className = 'mini-top';
+document.body.appendChild(miniTop);
+let lastY = 0;
+function syncChrome() {
+  const y = scrollY, nav = $('#nav');
+  miniTop.textContent = ui.tab === 'today' || ui.tab === 'food' || ui.tab === 'body' ? (ui.tab === 'today' ? fmtDay(ui.date) : `${TAB_TITLE[ui.tab]} · ${fmtDay(ui.date)}`) : TAB_TITLE[ui.tab];
+  document.body.classList.toggle('scrolled', y > 72);
+  if (y < 40 || y < lastY - 6) nav?.classList.remove('mini');
+  else if (y > lastY + 6) nav?.classList.add('mini');
+  lastY = y;
+}
+addEventListener('scroll', () => { if (!document.body.classList.contains('noscroll')) syncChrome(); }, { passive: true });
 
 function header(title, sub = '', extra = '') {
   return `<header class="top"><div class="top-row"><div><h1>${title}</h1>${sub ? `<div class="top-sub">${sub}</div>` : ''}</div><div class="top-r">${extra}${title === 'Settings' ? '' : meBtn()}</div></div></header>`;
@@ -340,7 +371,7 @@ function dateNav(d) {
     ${d !== dateStr() ? `<button class="pill-btn" data-act="today">Back to today</button>` : ''}`;
 }
 // Food and Body follow the same day as Today, with the same day switcher.
-const dayTop = (title, d, extra = '') => `<header class="top today-top day-top">${meBtn()}<button class="ask-pill" data-act="ask" aria-label="Ask Pulse">✨ Ask</button>
+const dayTop = (title, d, extra = '') => `<header class="top today-top day-top">${meBtn()}<button class="ask-pill" data-act="ask" aria-label="Ask Pulse">Ask</button>
     <div class="hello">${title}</div>${dateNav(d)}${extra}</header>`;
 
 // ===== TODAY =====
@@ -356,7 +387,7 @@ function screenToday() {
   return `
   <header class="top today-top">
     ${meBtn()}
-    <button class="ask-pill" data-act="ask" aria-label="Ask Pulse">✨ Ask</button>
+    <button class="ask-pill" data-act="ask" aria-label="Ask Pulse">Ask</button>
     <div class="hello">${greeting()}, ${esc(firstName())}</div>
     ${dateNav(d)}
   </header>
@@ -381,12 +412,14 @@ function screenToday() {
   ${weekCard(d)}
   <div class="spacer"></div>`;
 }
+// Every kind of log, in Today's grid and in the + menu.
+const QUICK = [['food', 'food', 'Food'], ['water', 'water', 'Water'], ['caf', 'bolt', 'Caffeine'], ['sleep', 'sleep', 'Sleep'],
+  ['meds', 'meds', 'Meds'], ['train', 'train', 'Training'], ['brick', 'brick', 'Brick'], ['hurt', 'hurt', 'Hurt'],
+  ['gut', 'gut', 'Stomach'], ['feel', 'feel', 'Feeling off'], ['journal', 'journal', 'Journal'], ['todo', 'todo', 'To-do']];
 function quickRow(d) {
   const q = (k, ico, label, cls = '') => `<button data-act="qgo" data-k="${k}" class="${cls}"><span>${ico}</span>${label}</button>`;
   return `<section class="quick">
-    ${q('food', '🍽️', 'Food')}${q('water', '💧', 'Water')}${q('caf', '⚡', 'Caffeine')}${q('sleep', '😴', 'Sleep')}
-    ${q('meds', '💊', 'Meds')}${q('train', '🏀', 'Training')}${q('brick', BRICK, 'Brick')}${q('hurt', '🩹', 'Hurt')}
-    ${q('gut', '🤢', 'Stomach')}${q('feel', '😵‍💫', 'Feeling off')}${q('journal', '📓', 'Journal')}${q('todo', '✅', 'To-do')}
+${QUICK.map(([k, ic, label]) => q(k, ic === 'brick' ? BRICK : icon(ic), label)).join('')}
   </section>
 `;
 }
@@ -423,7 +456,7 @@ function nextUpCard(d) {
   if (d !== dateStr()) return '';
   const now = timeStr(), evs = eventsOn(d).filter(e => !e.game && (!e.start || (e.end || e.start) >= now)).slice(0, 3), soon = todosSoon().slice(0, 3);
   if (!evs.length && !soon.length) return `<button class="card nextup-empty" data-act="tab" data-tab="plan"><span>📅</span><span class="grow">Nothing else on today</span><span class="link">Planner ›</span></button>`;
-  return `<section class="card nextup"><div class="card-head"><h3>📅 Up next</h3><button class="link" data-act="tab" data-tab="plan">Planner ›</button></div>
+  return `<section class="card nextup"><div class="card-head"><h3>${icon('calendar')}Up next</h3><button class="link" data-act="tab" data-tab="plan">Planner ›</button></div>
     ${evs.map(e => `<button class="ev" data-act="eventEdit" data-id="${esc(e.id)}"><span class="ev-t">${evTime(e)}</span><span class="grow">${esc(e.title)}${e.where ? `<span class="muted tiny"> · ${esc(e.where)}</span>` : ''}</span></button>`).join('')}
     ${soon.length ? `<div class="due-head">Due soon</div>${soon.map(todoRow).join('')}` : ''}
   </section>`;
@@ -574,10 +607,11 @@ function miniRing(pct, cls) {
   return `<svg viewBox="0 0 52 52" class="mring"><circle cx="26" cy="26" r="${r}" class="mring-bg"/>
     <circle cx="26" cy="26" r="${r}" class="mring-fg ${cls}" stroke-dasharray="${c}" stroke-dashoffset="${c * (1 - Math.min(pct, 1))}" transform="rotate(-90 26 26)"/></svg>`;
 }
+const RING_IC = { protein: 'protein', water: 'water', sleep: 'sleep', meds: 'meds', train: 'train' };
 function goalRings(d, day, t, g) {
   const rs = ringsFor(d, day, t, g), closed = rs.filter(r => r.v >= 1).length;
   return `<section class="card rings">
-    ${rs.map(r => `<button class="gr ${r.v >= 1 ? 'done' : ''}" data-act="jump" data-to="${r.go}"><div class="gr-ring">${miniRing(r.v, r.k)}<span>${r.v >= 1 ? '✓' : r.e}</span></div><b>${r.l}</b><small>${r.s}</small></button>`).join('')}
+    ${rs.map(r => `<button class="gr ${r.v >= 1 ? 'done' : ''}" data-act="jump" data-to="${r.go}"><div class="gr-ring">${miniRing(r.v, r.k)}<span>${r.v >= 1 ? '✓' : icon(RING_IC[r.k] || 'todo')}</span></div><b>${r.l}</b><small>${r.s}</small></button>`).join('')}
     ${closed === rs.length ? `<div class="rings-all">🔥 All rings closed</div>` : ''}
   </section>`;
 }
@@ -609,7 +643,7 @@ function celebrate(msg, big = false) {
   cv.width = W * k; cv.height = H * k;
   const x = cv.getContext('2d');
   document.body.appendChild(cv);
-  const cols = ['#7b5cd6', '#b9a4f5', '#ffd166', '#06d6a0', '#ef476f', '#ffffff'];
+  const cols = ['#b3a6f5', '#d49a7a', '#7fb0d6', '#8fbf9a', '#e3c27a', '#efe9de'];
   const ps = Array.from({ length: big ? 110 : 55 }, () => ({ x: W / 2 + (Math.random() - 0.5) * W * 0.3, y: H * 0.35, vx: (Math.random() - 0.5) * 14, vy: -Math.random() * 17 - 5,
     s: 5 + Math.random() * 5, r: Math.random() * 6, vr: (Math.random() - 0.5) * 0.4, c: cols[Math.random() * cols.length | 0] }));
   let t0 = 0, last = 0;
@@ -817,7 +851,7 @@ function gameBanner(date) {
     if (plan && date === dateStr() && !ui.gameSeen) { ui.gameSeen = true; setTimeout(() => celebrate(`Game day 🏀 ${vsAt(g)} ${g.opp}`), 600); }
     return `<section class="game-banner ${plan ? 'gd' : ''}" ${plan ? 'data-act="gameTip" role="button"' : ''}><div class="gb-head">
     <img class="team-logo" src="${teamLogo(g)}" alt="">
-    <div class="grow"><div class="gb-k">🏀 Game day${plan && date === dateStr() && tipIn(g) ? ` · ${tipIn(g)}` : ''}</div><div class="gb-t">${vsAt(g)} ${esc(g.opp)}</div>
+    <div class="grow"><div class="gb-k">${icon('ball')}Game day${plan && date === dateStr() && tipIn(g) ? ` · ${tipIn(g)}` : ''}</div><div class="gb-t">${vsAt(g)} ${esc(g.opp)}</div>
     <div class="gb-s">${g.result ? esc(g.result) : gameTime(g)} · ${esc(g.venue || g.where)}</div></div>
     ${plan ? `<span class="gb-tap">${ui.gameTip ? '✕' : "🍽️ What's next"}</span>` : ''}</div>
     ${plan && ui.gameTip ? gameNudge(date, g) : ''}</section>`;
@@ -1394,7 +1428,7 @@ function weekCard(date) {
   if (w.water < 4 && w.foodDays >= 4) tryNext.push(`Hit your water goal ${w.water} of 7 days.`);
   const short = d => parseDate(d).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
   return `<section class="card week-card"><button class="pr-x" data-act="weekDone" data-d="${range[1]}" aria-label="Close">✕</button>
-    <div class="card-head"><h3>📊 Your week</h3><span class="muted small">${short(range[0])} – ${short(range[1])}</span></div>
+    <div class="card-head"><h3>${icon('chart')}Your week</h3><span class="muted small">${short(range[0])} – ${short(range[1])}</span></div>
     <div class="big-stats"><div><b>${w.sleep != null ? fmtSleep(w.sleep) : '–'}</b><span>avg sleep</span></div><div><b>${w.rec != null ? Math.round(w.rec) + '%' : '–'}</b><span>avg recovery</span></div><div><b>${w.cal != null ? fmt(w.cal) : '–'}</b><span>avg cal</span></div></div>
     <div class="facts">
       ${w.games.length ? `<div class="fact"><span>🏀</span><div>${w.games.map(esc).join(' · ')}</div></div>` : ''}
@@ -1943,7 +1977,7 @@ function fuelCard(d, day, t, g, ents) {
   const h = +timeStr().slice(0, 2), hard = actsOf(day).some(a => a !== 'rest') || gameOn(d);
   const low = hard ? h >= 17 && t.cal < g.cal * 0.6 : h >= 20 && t.cal < g.cal * 0.5;
   if (!low) return '';
-  return `<section class="card fuel-card"><div class="fuel-t">⚡ Low on fuel today</div>
+  return `<section class="card fuel-card"><div class="fuel-t">${icon('bolt')}Low on fuel today</div>
     <p class="small">${fmt(t.cal)} of ${fmt(g.cal)} cal${hard ? ` on a ${gameOn(d) ? 'game' : 'training'} day` : ''}. A real meal or snack tonight helps you recover and sleep.</p>
     <button class="btn soft full" data-act="add">＋ Log food</button></section>`;
 }
@@ -2413,7 +2447,13 @@ function screenMe() {
 
 // ---------- global events ----------
 const acts = {
-  tab: d => go(d.tab),
+  tab: (d, el) => {
+    if (ui.navHeld) { ui.navHeld = false; return; }
+    if (el?.closest('#nav')) { const ic = el.querySelector('svg'); ic?.classList.remove('tap'); void ic?.getBoundingClientRect(); ic?.classList.add('tap'); buzz(); }
+    if (d.tab === ui.tab) return window.scrollTo({ top: 0, behavior: 'smooth' });
+    go(d.tab);
+  },
+  fabMenu: () => openLogMenu(),
   day: d => { ui.date = addDays(ui.date, +d.n); render(); },
   today: () => { ui.date = dateStr(); render(); },
   add: d => openPicker({ meal: d.meal || defaultMeal(), date: ui.date }),
@@ -2540,15 +2580,91 @@ document.addEventListener('change', e => {
   if (el && outsideSheet(el)) changes[el.dataset.change]?.(el, e);
 });
 
-// Swipe left/right on Today to change days.
+// Swipe left/right to move between tabs. Days change with the date arrows.
 let touch = null;
-main.addEventListener('touchstart', e => { if ((ui.tab === 'today' || ui.tab === 'body' || (ui.tab === 'food' && (ui.foodView || 'log') === 'log')) && e.touches.length === 1) touch = [e.touches[0].clientX, e.touches[0].clientY]; }, { passive: true });
+main.addEventListener('touchstart', e => {
+  const i = TAB_ORDER.indexOf(ui.tab);
+  // Not from rows that scroll sideways, inputs or charts.
+  touch = i >= 0 && e.touches.length === 1 && !e.target.closest('.wk, .chips, input, textarea, select, .chart, svg.chart, .seg') ? [e.touches[0].clientX, e.touches[0].clientY] : null;
+}, { passive: true });
 main.addEventListener('touchend', e => {
   if (!touch) return;
   const dx = e.changedTouches[0].clientX - touch[0], dy = e.changedTouches[0].clientY - touch[1];
   touch = null;
-  if (Math.abs(dx) > 70 && Math.abs(dy) < 40) { ui.date = addDays(ui.date, dx < 0 ? 1 : -1); render(); }
+  if (Math.abs(dx) < 70 || Math.abs(dy) > Math.abs(dx) * 0.5) return;
+  const next = TAB_ORDER[TAB_ORDER.indexOf(ui.tab) + (dx < 0 ? 1 : -1)];
+  if (!next) return;
+  go(next);
+  main.classList.remove('slide-l', 'slide-r'); void main.offsetWidth;
+  main.classList.add(dx < 0 ? 'slide-l' : 'slide-r');
 }, { passive: true });
+
+// Press and hold a tab for its shortcuts.
+const TAB_SHORTCUTS = {
+  today: [['water', 'water', 'Water'], ['caf', 'bolt', 'Caffeine'], ['brick', 'brick', 'Brick']],
+  food: [['food', 'food', 'Food'], ['water', 'water', 'Water'], ['caf', 'bolt', 'Caffeine']],
+  plan: [['todo', 'todo', 'To-do'], ['event', 'calendar', 'Event'], ['month', 'calendar', 'Month']],
+  body: [['sleep', 'sleep', 'Sleep'], ['hurt', 'hurt', 'Hurt'], ['journal', 'journal', 'Journal']],
+  trends: [['calendar', 'calendar', 'Calendar'], ['ask', 'chart', 'Ask Pulse']],
+};
+function runShortcut(k) {
+  if (k === 'event') return (go('plan'), openEvent(null, dateStr()));
+  if (k === 'month' || k === 'calendar') return openCalendar();
+  if (k === 'ask') return openAsk('');
+  quickGo(k);
+}
+function showTabMenu(btn) {
+  const list = TAB_SHORTCUTS[btn.dataset.tab];
+  if (!list) return;
+  closeTabMenu();
+  const r = btn.getBoundingClientRect(), el = document.createElement('div');
+  el.className = 'tab-menu';
+  el.innerHTML = list.map(([k, ic, label]) => `<button data-k="${k}">${ic === 'brick' ? BRICK : icon(ic)}<span>${label}</span></button>`).join('');
+  document.body.appendChild(el);
+  const w = el.offsetWidth;
+  el.style.left = Math.max(12, Math.min(innerWidth - w - 12, r.left + r.width / 2 - w / 2)) + 'px';
+  el.style.bottom = (innerHeight - r.top + 12) + 'px';
+  requestAnimationFrame(() => el.classList.add('on'));
+  el.addEventListener('click', e => { const b = e.target.closest('[data-k]'); closeTabMenu(); if (b) runShortcut(b.dataset.k); });
+  setTimeout(() => addEventListener('pointerdown', closeTabMenuOutside, { once: true }), 0);
+}
+const closeTabMenuOutside = e => { if (!e.target.closest('.tab-menu')) closeTabMenu(); };
+function closeTabMenu() { document.querySelector('.tab-menu')?.remove(); }
+{
+  let holdT = null;
+  const nav = $('#nav');
+  nav.addEventListener('pointerdown', e => {
+    const b = e.target.closest('button[data-tab]');
+    if (!b) return;
+    holdT = setTimeout(() => { holdT = null; ui.navHeld = true; buzz(); showTabMenu(b); }, 450);
+  });
+  ['pointerup', 'pointerleave', 'pointercancel'].forEach(t => nav.addEventListener(t, () => { clearTimeout(holdT); holdT = null; }));
+  nav.addEventListener('contextmenu', e => e.preventDefault());
+}
+
+// The + grows up into the log menu.
+function openLogMenu() {
+  if (document.querySelector('.log-menu')) return closeLogMenu();
+  const el = document.createElement('div');
+  el.className = 'log-menu';
+  el.innerHTML = `<div class="lm-back"></div><div class="lm-panel" role="menu">
+    <div class="lm-grid">${QUICK.map(([k, ic, label]) => `<button data-k="${k}" role="menuitem">${ic === 'brick' ? BRICK : icon(ic)}<span>${label}</span></button>`).join('')}</div></div>`;
+  document.body.appendChild(el);
+  $('#fab').classList.add('open');
+  requestAnimationFrame(() => el.classList.add('on'));
+  el.addEventListener('click', e => {
+    const b = e.target.closest('[data-k]');
+    closeLogMenu();
+    if (b) setTimeout(() => quickGo(b.dataset.k), 120);
+  });
+}
+function closeLogMenu() {
+  const el = document.querySelector('.log-menu');
+  if (!el) return;
+  $('#fab').classList.remove('open');
+  el.classList.remove('on');
+  setTimeout(() => el.remove(), 220);
+}
 
 function saveProfile(patch) {
   const p = { ...(profile() || { id: 'profile' }), ...patch, id: 'profile' };
