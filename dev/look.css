@@ -557,3 +557,95 @@ main.enter > *:nth-child(n+6) { animation-delay: 200ms; }
 .card, .quick button, .game-banner, .next-game, .nextup-empty, .pp-note { border-radius: var(--r-card, 16px); }
 #main, .sheet-body { zoom: var(--zoom, 1); }
 .btn.soft, .btn.soft .ic { color: var(--accent-ink); }
+
+/* =====================================================================
+   Symbols drawn as icons (the font has no ✓ ✕ ★ ▶ …), sized like text
+   ===================================================================== */
+.ic.gl { width: 1em; height: 1em; stroke-width: 2.2; vertical-align: -.14em; display: inline-block; color: inherit; flex: none; }
+.ic.gl-star { fill: currentColor; stroke-width: 1.4; }
+.ic.gl-play { fill: currentColor; stroke-width: 1.4; }
+.med-box .ic.gl, .todo-box .ic.gl, .tick .ic.gl { width: 14px; height: 14px; stroke-width: 3; vertical-align: 0; }
+.gr-ring span .ic.gl-check { width: 20px; height: 20px; stroke-width: 2.6; color: var(--good); }
+.chip .ic { width: 15px; height: 15px; stroke-width: 2.2; vertical-align: -.15em; margin-right: 4px; color: inherit; }
+.btn .ic { width: 18px; height: 18px; stroke-width: 1.9; color: inherit; flex: none; }
+
+/* =====================================================================
+   Settings: Customize up top, the rest as one tidy list
+   ===================================================================== */
+.cz-entry { display: flex; align-items: center; gap: 14px; width: calc(100% - 32px); text-align: left; border: 0; color: var(--text); font: inherit; cursor: pointer; }
+.cz-entry .grow { display: flex; flex-direction: column; gap: 2px; }
+.cz-entry b { font-size: 16px; }
+.cz-entry-ic { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; color: var(--accent-ink); background: color-mix(in srgb, var(--accent-ink) 16%, transparent); flex: none; }
+.cz-entry-ic .ic { width: 22px; height: 22px; stroke-width: 1.7; color: inherit; }
+.cz-entry-dots { display: flex; }
+.cz-entry-dots i { width: 14px; height: 14px; border-radius: 50%; box-shadow: 0 0 0 2px var(--card); margin-left: -4px; }
+.pad > .cz-entry, .pad > .set-list { margin-left: 0; margin-right: 0; width: 100%; }
+.pad > .cz-entry:first-child { margin-top: 0; }
+.set-list { padding: 4px 16px; }
+.set-row { display: flex; align-items: center; gap: 12px; width: 100%; border: 0; background: none; color: var(--text); font: inherit; font-size: 15px; padding: 12px 0; text-align: left; border-bottom: 1px solid var(--line); }
+.set-row:last-child { border-bottom: 0; }
+.set-row .ic { width: 20px; height: 20px; stroke-width: 1.7; padding: 6px; border-radius: 9px; box-sizing: content-box; background: color-mix(in srgb, currentColor 15%, transparent); }
+
+/* =====================================================================
+   Customize: live preview, three short pages, real icons
+   ===================================================================== */
+.cz-preview { display: flex; justify-content: center; padding: 4px 0 10px; }
+.pv-screen { width: 210px; border-radius: 26px; padding: 14px 10px 8px; background: var(--bg); box-shadow: 0 0 0 1px var(--line), 0 10px 30px rgba(0, 0, 0, .25); display: flex; flex-direction: column; gap: 7px; transition: background-color .25s var(--ease); }
+.pv-title { font-size: 15px; font-weight: 600; text-align: center; color: var(--text); }
+.pv-card { background: var(--card); border-radius: calc(var(--r-card, 16px) * .6); box-shadow: var(--shadow); padding: 8px; }
+.pv-hero { display: flex; align-items: center; gap: 8px; }
+.pv-hero svg { width: 46px; height: 46px; flex: none; }
+.pv-hero .ring-bg { fill: none; stroke: var(--lav-3); stroke-width: 7; } .pv-hero .ring-fg { fill: none; stroke: var(--accent-ink); stroke-width: 7; stroke-linecap: round; }
+.pv-hero b { display: block; font-size: 15px; color: var(--text); } .pv-hero span { font-size: 9px; color: var(--muted); }
+.pv-bars { display: grid; gap: 3px; margin-top: 4px; width: 100px; } .pv-bars i { display: block; height: 3px; border-radius: 2px; }
+.pv-quick { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+.pv-q { background: var(--card); border-radius: calc(var(--r-card, 16px) * .5); box-shadow: var(--shadow); display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 6px 2px 5px; font-size: 8px; color: var(--text); }
+.pv-q span { display: grid; place-items: center; }
+.pv-q .ic { width: 12px; height: 12px; padding: 4px; border-radius: 6px; box-sizing: content-box; stroke-width: 1.8; background: color-mix(in srgb, currentColor 15%, transparent); }
+.pv-evs { display: grid; gap: 4px; }
+.pv-ev { display: flex; align-items: center; gap: 6px; font-size: 10px; color: var(--text); } .pv-ev small { margin-left: auto; color: var(--muted); font-size: 9px; }
+.pv-ev .ev-ic { width: 18px; height: 18px; border-radius: 6px; } .pv-ev .ev-ic .ic { width: 11px; height: 11px; }
+.pv-nav { display: flex; justify-content: space-around; background: var(--card); border-radius: 14px; padding: 5px 4px; box-shadow: var(--shadow); }
+.pv-nav span { font-size: 8px; color: var(--muted); padding: 3px 5px; border-radius: 8px; } .pv-nav span.on { background: var(--lav-3); color: var(--accent-ink); }
+.cz-modes { display: flex; justify-content: center; gap: 6px; margin-bottom: 10px; }
+.cz-modes button { border: 0; border-radius: 999px; padding: 6px 12px; background: var(--lav-3); color: var(--text-2); font: inherit; font-size: 13px; display: flex; align-items: center; gap: 6px; }
+.cz-modes button.on { background: var(--card); color: var(--text); box-shadow: 0 0 0 1px var(--line); }
+.cz-modes .ic { width: 14px; height: 14px; color: inherit; }
+.cz-tabs { margin-bottom: 8px; }
+.cz-theme.custom { cursor: default; }
+.cz-theme.custom:not(.on) { opacity: .45; }
+.cz-themes { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.cz-theme { padding: 8px; font-size: 12px; }
+.cz-theme .tp { height: 40px; }
+.cz-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.cz-tile { border: 0; background: var(--card); box-shadow: var(--shadow); border-radius: 14px; padding: 10px 2px 8px; display: flex; flex-direction: column; align-items: center; gap: 6px; color: var(--text); font: inherit; font-size: 11px; font-weight: 500; text-align: center; transition: box-shadow .15s var(--ease), transform .12s var(--ease); }
+.cz-tile.on { box-shadow: 0 0 0 2px var(--accent-ink); }
+.cz-tile:active { transform: scale(.97); }
+.cz-ic { display: grid; place-items: center; }
+.cz-ic .ic { width: 20px; height: 20px; padding: 7px; border-radius: 11px; box-sizing: content-box; stroke-width: 1.7; background: color-mix(in srgb, currentColor 15%, transparent); }
+.cz-ic .ev-ic { width: 34px; height: 34px; border-radius: 11px; }
+.cz-ic .ev-ic .ic { width: 20px; height: 20px; padding: 0; background: none; color: inherit; }
+.sw.auto { grid-column: auto; aspect-ratio: 1; border-radius: 50%; display: grid; place-items: center; background: var(--lav-3); color: var(--text-2); box-shadow: inset 0 0 0 1.5px var(--line); }
+.sw.auto .ic { width: 18px; height: 18px; color: inherit; }
+.sw.auto.on { color: var(--text); }
+.cz-picker-hint { font-size: 12px; color: var(--muted); margin: 2px 0 8px; }
+.cz-picker { margin: 10px 0 4px; padding: 12px; border-radius: 14px; background: var(--lav-3); animation: enterRise .25s var(--ease) both; }
+.cz-picker b { font-size: 14px; }
+.swatches { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+/* layout editors look like the real thing */
+.cz-edit { margin: 0; }
+.cz-q { position: relative; touch-action: manipulation; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.cz-q.off { opacity: .4; }
+.cz-hid { position: absolute; top: 6px; right: 6px; } .cz-hid .ic { width: 14px; height: 14px; color: var(--muted); padding: 0; background: none; }
+.cz-q.dragging, .cz-card.dragging, .cz-tabsbar button.dragging { z-index: 5; box-shadow: 0 10px 24px rgba(0, 0, 0, .3), 0 0 0 2px var(--accent-ink); transition: none; }
+.cz-cards { display: flex; flex-direction: column; gap: 6px; }
+.cz-card { display: flex; align-items: center; gap: 10px; padding: 12px; border: 0; border-radius: 12px; background: var(--card); box-shadow: var(--shadow); color: var(--text); font: inherit; font-size: 14px; text-align: left; touch-action: manipulation; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; position: relative; }
+.cz-card .ic { width: 18px; height: 18px; color: var(--text-2); }
+.cz-card.off { opacity: .4; } .cz-card.off .grow { text-decoration: line-through; }
+.cz-tabsbar { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; padding: 6px; border-radius: 22px; background: var(--card); box-shadow: var(--shadow); }
+.cz-tabsbar button { border: 0; background: none; border-radius: 16px; padding: 8px 0; display: flex; flex-direction: column; align-items: center; gap: 3px; font: inherit; font-size: 11px; color: var(--text-2); touch-action: manipulation; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; position: relative; }
+.cz-tabsbar svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+
+/* while a tile is lifted the others hold still and the lifted one floats */
+.lifting > [data-q]:not(.dragging) { transition: transform .18s var(--ease); }
+.cz-q.dragging, .cz-card.dragging, .cz-tabsbar button.dragging { opacity: .96; }

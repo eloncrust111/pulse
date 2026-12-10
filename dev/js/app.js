@@ -96,6 +96,7 @@ const appEl = $('#app');
 function toast(msg) {
   const t = $('#toast');
   t.textContent = msg;
+  glyphize(t);
   t.classList.add('show');
   clearTimeout(toast._t);
   toast._t = setTimeout(() => t.classList.remove('show'), 2200);
@@ -203,6 +204,22 @@ const IC = {
   ball: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3v18M5.6 5.6c3.5 3.5 3.5 9.3 0 12.8M18.4 5.6c-3.5 3.5-3.5 9.3 0 12.8"/>',
   chart: '<path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
+  mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/>',
+  doc: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/>',
+  check: '<path d="m5 12.5 4.5 4.5L19 7"/>',
+  x: '<path d="M6 6l12 12M18 6 6 18"/>',
+  star: '<path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/>',
+  play: '<path d="M8 5.5v13l10.5-6.5z"/>',
+  up: '<path d="m6 15 6-6 6 6"/>', down: '<path d="m6 9 6 6 6-6"/>', chevup: '<path d="m6 15 6-6 6 6"/>',
+  refresh: '<path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v4h-4"/>',
+  arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
+  pencil: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>',
+  info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',
+  download: '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>', upload: '<path d="M12 20V9M7 14l5-5 5 5M5 4h14"/>',
+  lock: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+  palette: '<path d="M12 3a9 9 0 0 0 0 18c1.2 0 2-.8 2-1.8 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.2 0-1 .8-1.8 1.8-1.8H17a4 4 0 0 0 4-4c0-4.4-4-8-9-8z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7" r="1"/><circle cx="14.5" cy="7" r="1"/>',
+  grip: '<path d="M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01"/>',
+  eyeoff: '<path d="M4 4l16 16M9.9 5.7A9.9 9.9 0 0 1 12 5.5c6 0 9.5 6.5 9.5 6.5a17 17 0 0 1-2.6 3.4M6.3 7.6A16 16 0 0 0 2.5 12s3.5 6.5 9.5 6.5c1.4 0 2.7-.3 3.8-.9M10 10a2.8 2.8 0 0 0 4 4"/>',
   leaf: '<path d="M5 19c0-8 5-14 15-15 0 9-5 15-13 15zM5 19l7-7"/>',
   bowl: '<path d="M3 11h18a9 9 0 0 1-18 0zM7.5 7.5c0-1 1-1.5 1-2.5M12 7.5c0-1 1-1.5 1-2.5M16.5 7.5c0-1 1-1.5 1-2.5"/>',
   utensils: '<path d="M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10M17 21V3c-2.2 0-3.5 2.5-3.5 6v4H17"/>',
@@ -240,7 +257,31 @@ const EMO_IC = { '💚': 'heart', '🫀': 'heart', '💓': 'heart', '❤️': 'h
   '🔋': 'battery', '💧': 'water', '📊': 'chart', '📅': 'calendar', '🗓️': 'calendar', '⏰': 'clock', '⏱️': 'clock', '💡': 'bulb', '⚠️': 'alert',
   '✅': 'todo', '🔔': 'bell', '🌸': 'flower', '📓': 'journal', '💊': 'meds', '🩹': 'hurt', '🔍': 'search', '🔎': 'search', '🥡': 'box', '⌚': 'watch',
   '🌾': 'wheat', '🛠️': 'tool', '📈': 'chart', '📉': 'chart', '🧭': 'target', '⚙️': 'gear', '🔗': 'calendar', '📸': 'camera', '📷': 'camera',
-  '🧪': 'meds', '😵‍💫': 'feel', '🤢': 'gut', '🍽️': 'food', '🏆': 'trophy', '🍳': 'sun', '🥗': 'bowl', '🍝': 'utensils', '🍎': 'food', '📷': 'camera', '🥫': 'cup', '▦': 'barcode' };
+  '🧪': 'meds', '😵‍💫': 'feel', '🤢': 'gut', '🍽️': 'food', '🏆': 'trophy', '🍳': 'sun', '🥗': 'bowl', '🍝': 'utensils', '🍎': 'food', '📷': 'camera', '🥫': 'cup', '▦': 'barcode', '🔒': 'lock', '🎨': 'palette', '🎙': 'mic', '📄': 'doc', '🕒': 'clock', '📝': 'pencil' };
+// Symbols Geist doesn't draw (the phone would fall back to its own font): drawn
+// icons or plain characters instead, everywhere, toasts and the story included.
+const GLYPH = { '✓': 'check', '✔': 'check', '✕': 'x', '✖': 'x', '★': 'star', '⭐': 'star', '▶': 'play', '▲': 'up', '▼': 'down', '↺': 'refresh', '↻': 'refresh',
+  '→': 'arrow', '⌃': 'chevup', '✏': 'pencil', '✍': 'pencil', 'ⓘ': 'info', '⬇': 'download', '⬆': 'upload', '🔒': 'lock' };
+const GLYPH_TXT = { '＋': '+', '⋯': '…', '⋮': '…', '≈': '~', '❔': '?', '❓': '?' };
+const GLYPH_RE = new RegExp('[' + Object.keys(GLYPH).join('') + ']\uFE0E?\uFE0F?|[' + Object.keys(GLYPH_TXT).join('') + ']', 'gu');
+function glyphize(root) {
+  if (!NEWLOOK || !root || root.nodeType !== 1) return;
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), hits = [];
+  for (let n; (n = w.nextNode());) { GLYPH_RE.lastIndex = 0; if (GLYPH_RE.test(n.nodeValue) && !n.parentElement.closest('textarea, input, script, style')) hits.push(n); }
+  for (const n of hits) {
+    const frag = document.createDocumentFragment(), text = n.nodeValue;
+    let last = 0;
+    text.replace(GLYPH_RE, (m, at) => {
+      if (at > last) frag.appendChild(document.createTextNode(text.slice(last, at)));
+      const ch = [...m][0];
+      if (GLYPH_TXT[ch]) frag.appendChild(document.createTextNode(GLYPH_TXT[ch]));
+      else { const t = document.createElement('template'); t.innerHTML = icon(GLYPH[ch]).replace('class="ic"', `class="ic gl gl-${GLYPH[ch]}"`); frag.appendChild(t.content.firstChild); }
+      last = at + m.length; return m;
+    });
+    if (last < text.length) frag.appendChild(document.createTextNode(text.slice(last)));
+    n.parentNode.replaceChild(frag, n);
+  }
+}
 const EMO_RE = new RegExp('^(\\s*)(' + Object.keys(EMO_IC).sort((a, b) => b.length - a.length).map(e => e.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')\uFE0F?\\s*');
 const EMO_SKIP = '.thumb, .meal-ico, .wrapped, .winscreen, .splash, .e-name, .row-name, .amt-name, .msg, textarea, input, .journal-txt, .tour, .demo-tag, .look-swap, #toast, .cal-c, .pr-tag, .ob, .welcome';
 function iconize(root) {
@@ -258,7 +299,7 @@ if (NEWLOOK) {
   let q = new Set();
   new MutationObserver(list => {
     list.forEach(r => r.addedNodes.forEach(n => n.nodeType === 1 && q.add(n)));
-    if (q.size) { const batch = q; q = new Set(); batch.forEach(n => n.isConnected && iconize(n)); }
+    if (q.size) { const batch = q; q = new Set(); batch.forEach(n => { if (n.isConnected) { iconize(n); glyphize(n); } }); }
   }).observe(document.body, { childList: true, subtree: true });
 }
 // Picks a line she hasn't seen lately: remembers the last few per kind of message,
@@ -476,7 +517,7 @@ function growIn(root) {
 // When something is logged, the rings, bars and numbers already on screen move
 // from where they were to the new value, and a box that just got checked pops.
 const GLIDE_RING = '.ring-fg, .mring-fg', GLIDE_BAR = '.mb-track i, .w-track i', TOGGLES = '.med-box, .train, .todo, .gr, .switch, .tick, .todo-box';
-const isOn = e => e.classList.contains('on') || e.classList.contains('done') || e.textContent.trim() === '✓';
+const isOn = e => e.classList.contains('on') || e.classList.contains('done') || e.textContent.trim() === '✓' || !!e.querySelector(':scope > .gl-check');
 function snapValues() {
   return {
     rings: [...main.querySelectorAll(GLIDE_RING)].map(e => e.getAttribute('stroke-dashoffset')),
@@ -2658,14 +2699,17 @@ function screenMe() {
   const statusTxt = { idle: 'Ready', syncing: 'Syncing…', ok: 'All backed up ✓', error: 'Sync problem — will retry', offline: 'Offline — will sync later' }[sync.status];
   return `${header('Settings', 'Goals, meds, reminders and more')}
   <div class="pad">
+    ${NEWLOOK ? `<button class="card cz-entry" data-act="customize"><span class="cz-entry-ic">${icon('palette')}</span><span class="grow"><b>Customize</b><span class="muted small">${custom().accent || custom().darkTone || custom().cats ? 'Your theme, colors and layout' : 'Theme, colors and home screen layout'}</span></span>
+      <span class="cz-entry-dots"><i style="background:var(--purple-3)"></i><i style="background:var(--k-water)"></i><i style="background:var(--k-food)"></i></span><span class="chev">›</span></button>` : ''}
     <section class="card profile">
       <div class="avatar">${esc(firstName()[0]?.toUpperCase() || '?')}</div>
       <div class="grow"><input class="name-in" value="${esc(p.name || '')}" placeholder="Your name" data-change="name" aria-label="Your name">
       <div class="muted small">${cloud ? esc(cloud.email) : '🔒 Private. Stays on this phone.'}</div></div>
     </section>
-    <div class="btn-col"><button class="btn soft" data-act="calLinks">🔗 Linked calendars${calLinks().length ? ` (${calLinks().length})` : ''}</button><button class="btn soft" data-act="games">🏀 Games schedule</button></div>
-    <div class="btn-col mt"><button class="btn soft" data-act="updateTour">✨ What's new</button><button class="btn soft" data-act="tour">🧭 Show me around</button></div>
-    ${DEMO ? '<button class="btn soft full mt" data-act="winPreview">🏆 Preview the win screen</button>' : ''}
+    <section class="card set-list">
+      ${[['calLinks', 'calendar', `Linked calendars${calLinks().length ? ` (${calLinks().length})` : ''}`], ['games', 'ball', 'Games schedule'], ['updateTour', 'spark', "What's new"], ['tour', 'target', 'Show me around'], ...(DEMO ? [['winPreview', 'trophy', 'Preview the win screen']] : [])]
+        .map(([act, ic, label]) => `<button class="set-row" data-act="${act}">${NEWLOOK ? icon(ic) : ''}<span class="grow">${label}</span><span class="chev">›</span></button>`).join('')}
+    </section>
 
     <section class="card">
       <h3>Your setup</h3>
@@ -2682,7 +2726,7 @@ function screenMe() {
     <section class="card">
       <h3>Daily goals</h3>
       <div class="grid2">${gi('cal', 'Calories', 'cal')}${gi('p', 'Protein', 'g')}${gi('water', 'Water', 'oz')}${OPTIONAL_MACROS.filter(([k]) => tracks(k)).map(([k, l]) => gi(k, l, 'g')).join('')}</div>
-      <div class="chip-row">${OPTIONAL_MACROS.map(([k, l]) => `<button class="chip ${tracks(k) ? 'on' : ''}" data-act="trackTog" data-k="${k}">${tracks(k) ? '✓ ' : '＋ '}${l}</button>`).join('')}</div>
+      <div class="chip-row">${OPTIONAL_MACROS.map(([k, l]) => `<button class="chip ${tracks(k) ? 'on' : ''}" data-act="trackTog" data-k="${k}">${NEWLOOK ? icon(tracks(k) ? 'check' : 'plus') : tracks(k) ? '✓ ' : '＋ '}${l}</button>`).join('')}</div>
       <p class="muted tiny">${p.goalsGuess ? "These are Pulse's starting point. Swap in your dietitian's numbers when you have them." :'Use targets from your dietitian or coach. Changes save automatically.'}</p>
       ${tracks('c') || tracks('f') ? `<button class="btn soft full" data-act="calcMacros">Fill fat & carbs from my calories + protein</button>` : ''}
     </section>
@@ -2690,7 +2734,7 @@ function screenMe() {
     <section class="card">
       <h3>Appearance</h3>
       <div class="seg">${['system', 'light', 'dark'].map(t => `<button class="${(p.theme || 'system') === t ? 'on' : ''}" data-act="theme" data-t="${t}">${t[0].toUpperCase() + t.slice(1)}</button>`).join('')}</div>
-      ${NEWLOOK ? `<button class="btn soft full mt" data-act="customize">Customize colors, layout and more</button>` : ''}
+
     </section>
 
     <section class="card">
@@ -2699,8 +2743,8 @@ function screenMe() {
         <div class="btn-row"><button class="btn soft grow" data-act="syncNow">Sync now</button><button class="btn ghost grow" data-act="signOut">Sign out</button></div>`
       : `<p class="small muted">Your data lives on this phone. Download a backup now and then so you never lose it.</p>`}
       <div class="btn-col">
-        <button class="btn soft" data-act="backup">⬇︎ Download backup</button>
-        <label class="btn soft">⬆︎ Restore from backup<input type="file" accept=".json,application/json" hidden data-change="restore"></label>
+        <button class="btn soft" data-act="backup">${NEWLOOK ? icon('download') : '⬇︎'} Download backup</button>
+        <label class="btn soft">${NEWLOOK ? icon('upload') : '⬆︎'} Restore from backup<input type="file" accept=".json,application/json" hidden data-change="restore"></label>
         <button class="btn soft" data-act="shareImg">📸 Save a summary to Photos</button>
       </div>
       <p class="muted tiny">${plural(db.list('foods').length, 'food')} · ${plural(db.list('recipes').length, 'recipe')} · ${plural(new Set(db.list('entries').map(e => e.date)).size, 'day')} logged</p>
@@ -4739,88 +4783,167 @@ function devShow(k) {
 }
 
 // ---------- Customize ----------
-function swatchRow(cur, withAuto = false, list = Object.keys(SW)) {
-  return `<div class="swatches">${withAuto ? `<button class="sw auto ${!cur ? 'on' : ''}" data-sw="" aria-label="Auto">Auto</button>` : ''}${list.map(k => `<button class="sw ${cur === k ? 'on' : ''}" data-sw="${k}" style="--sw:${swCat(k)}" aria-label="${SW[k][0]}"></button>`).join('')}</div>`;
+// Ten colors per picker, chosen to work in both modes.
+const PICK = ['purple', 'blue', 'sky', 'teal', 'green', 'yellow', 'orange', 'coral', 'pink', 'slate'];
+const ACCENT_PICK = ['purple', 'indigo', 'blue', 'teal', 'green', 'pink', 'coral', 'slate'];
+function swatchRow(cur, withAuto = false, list = PICK) {
+  return `<div class="swatches">${withAuto ? `<button class="sw auto ${!cur ? 'on' : ''}" data-sw="" aria-label="Default color">${icon('refresh')}</button>` : ''}${list.map(k => `<button class="sw ${cur === k ? 'on' : ''}" data-sw="${k}" style="--sw:${swCat(k)}" aria-label="${SW[k][0]}"></button>`).join('')}</div>`;
+}
+// Which preset the current colors match; anything else is "Custom".
+function themeNow() {
+  const c = custom();
+  if (Object.values(c.cats || {}).some(Boolean) || Object.values(c.evColors || {}).some(Boolean)) return 'custom';
+  return Object.keys(THEMES).find(k => { const [, acc, dt, lt] = THEMES[k]; return (c.accent || 'purple') === acc && (c.darkTone || 'black') === dt && (c.lightTint || 'lavender') === lt; }) || 'custom';
+}
+// A small, real Today: her accent, her colors, her first four buttons, her tabs.
+function czPreview() {
+  const C = 2 * Math.PI * 30, quick = quickList().slice(0, 4);
+  const ev = [{ title: 'BIO 205', start: '10:20' }, { title: 'Practice', start: '14:30' }];
+  return `<div class="cz-preview" aria-hidden="true"><div class="pv-screen">
+    <div class="pv-title">Today</div>
+    <div class="pv-card pv-hero"><svg viewBox="0 0 72 72"><circle cx="36" cy="36" r="30" class="ring-bg"/><circle cx="36" cy="36" r="30" class="ring-fg" stroke-dasharray="${C}" stroke-dashoffset="${C * 0.42}" transform="rotate(-90 36 36)"/></svg>
+      <div><b>1,506</b><span>of 2,600 cal</span><div class="pv-bars"><i style="width:60%;background:var(--p)"></i><i style="width:45%;background:var(--c)"></i><i style="width:38%;background:var(--f)"></i></div></div></div>
+    <div class="pv-quick">${quick.map(([k, ic, label]) => `<div class="pv-q"><span>${ic === 'brick' ? brickIc() : icon(ic)}</span>${label}</div>`).join('')}</div>
+    <div class="pv-card pv-evs">${ev.map(e => `<div class="pv-ev">${evIc(e)}<span>${esc(e.title)}</span><small>${fmtTime(e.start)}</small></div>`).join('')}</div>
+    <div class="pv-nav">${navOrder().map((t, i) => `<span class="${i === 0 ? 'on' : ''}">${({ today: 'Today', food: 'Food', plan: 'Plan', body: 'Body', trends: 'Trends' })[t]}</span>`).join('')}</div>
+  </div></div>`;
 }
 function openCustomize(start = '') {
-  let open = start;
-  const s = openSheet({ title: 'Customize', full: true, body: '<div id="cz"></div>', footer: `<button class="btn ghost" data-x="reset">Reset to default</button><button class="btn primary grow" data-x="close">Done</button>` });
-  const dot = sw => sw ? `<span class="cz-dot" style="background:${swCat(sw)}"></span>` : `<span class="cz-dot auto"></span>`;
-  const row = (key, label, sw, picker) => `<div class="cz-row"><button class="cz-line" data-x="open" data-k="${key}"><span class="grow">${label}</span>${dot(sw)}<span class="chev">${open === key ? '⌃' : '›'}</span></button>${open === key ? picker : ''}</div>`;
-  const listEditor = (kind, items, order, hidden, fixedLabel) => {
-    const keys = orderOf(items.map(i => i[0]), order), lab = k => items.find(i => i[0] === k)[1];
-    return `<div class="cz-list">${keys.map((k, i) => `<div class="cz-item ${hidden?.includes(k) ? 'off' : ''}"><span class="grow">${lab(k)}</span>
-      <button class="cz-mv" data-x="mv" data-l="${kind}" data-k="${k}" data-d="-1" aria-label="Move up" ${i === 0 ? 'disabled' : ''}>↑</button>
-      <button class="cz-mv" data-x="mv" data-l="${kind}" data-k="${k}" data-d="1" aria-label="Move down" ${i === keys.length - 1 ? 'disabled' : ''}>↓</button>
-      ${fixedLabel ? '' : `<button class="switch ${hidden?.includes(k) ? '' : 'on'}" data-x="hide" data-l="${kind}" data-k="${k}" aria-label="Show"><i></i></button>`}</div>`).join('')}</div>`;
-  };
+  let page = start === 'quick' || start === 'layout' ? 'layout' : start === 'colors' ? 'colors' : 'theme', pick = '', mode = '';
+  const s = openSheet({ title: 'Customize', full: true,
+    body: `<div id="czv"></div><div class="cz-modes"><button data-x="mode" data-m="dark">${icon('sleep')} Dark</button><button data-x="mode" data-m="light">${icon('sun')} Light</button></div>
+      <div class="seg cz-tabs">${[['theme', 'Theme'], ['colors', 'Colors'], ['layout', 'Layout']].map(([k, l]) => `<button data-x="page" data-k="${k}">${l}</button>`).join('')}</div><div id="cz"></div>`,
+    footer: `<button class="btn ghost" data-x="reset">${icon('refresh')} Reset to default</button><button class="btn primary grow" data-x="close">Done</button>` });
+  // Preview the other mode while she's in here; her real setting comes back on close.
+  const showMode = m => { mode = m; if (m) document.documentElement.dataset.theme = m; applyCustom(); };
+  s.onClose = () => { applyTheme(); queueRender(); };
+  const tile = (key, inner, label) => `<button class="cz-tile ${pick === key ? 'on' : ''}" data-x="pick" data-k="${key}"><span class="cz-ic">${inner}</span><span>${label}</span></button>`;
+  const EV_SAMPLE = { train: { title: 'Practice' }, class: { title: 'Class' }, game: { game: true }, film: { title: 'Film' }, travel: { title: 'Travel' }, care: { title: 'Treatment' }, other: { title: 'Other' } };
+  const CAT_IC = { food: 'food', water: 'water', caf: 'bolt', sleep: 'sleep', meds: 'meds', train: 'train', brick: 'brick', hurt: 'hurt', gut: 'gut', feel: 'feel', journal: 'journal', todo: 'todo' };
+  const LOGS = Object.keys(CAT_IC), LAB = Object.fromEntries(CATS.map(([k, l]) => [k, l]));
   const draw = () => {
-    const c = custom();
-    s.$('#cz').innerHTML = `
-      <h4 class="sec">Themes</h4>
+    const c = custom(), dark = isDark(), now = themeNow();
+    s.$('#czv').innerHTML = czPreview();
+    s.$$('[data-x="mode"]').forEach(b => b.classList.toggle('on', b.dataset.m === (dark ? 'dark' : 'light')));
+    s.$$('[data-x="page"]').forEach(b => b.classList.toggle('on', b.dataset.k === page));
+    let html = '';
+    if (page === 'theme') html = `
       <div class="cz-themes">${Object.entries(THEMES).map(([k, [name, acc, dt, lt]]) => {
-        const on = (c.accent || 'purple') === acc && (c.darkTone || 'black') === dt && (c.lightTint || 'lavender') === lt;
-        const tone = isDark() ? DARK_TONES[dt] : LIGHT_TINTS[lt], a = accentSet(acc, isDark());
-        return `<button class="cz-theme ${on ? 'on' : ''}" data-x="theme" data-k="${k}" style="--t-bg:${tone[1]};--t-card:${tone[2]};--t-acc:${a.fill}"><span class="tp"><i></i><i></i><b></b></span><span>${name}</span></button>`;
-      }).join('')}</div>
-      <h4 class="sec">Colors</h4>
-      ${row('accent', 'Accent', c.accent || 'purple', swatchRow(c.accent || 'purple', false, ACCENTS))}
-      <div class="cz-row"><button class="cz-line" data-x="open" data-k="dark"><span class="grow">Dark background</span><span class="muted small">${DARK_TONES[c.darkTone || 'black'][0]}</span></button>
-        ${open === 'dark' ? `<div class="cz-tones">${Object.entries(DARK_TONES).map(([k, t]) => `<button class="cz-tone ${(c.darkTone || 'black') === k ? 'on' : ''}" data-x="tone" data-m="dark" data-k="${k}" style="--t-bg:${t[1]};--t-card:${t[2]}"><span></span>${t[0]}</button>`).join('')}</div>` : ''}</div>
-      <div class="cz-row"><button class="cz-line" data-x="open" data-k="light"><span class="grow">Light background</span><span class="muted small">${LIGHT_TINTS[c.lightTint || 'lavender'][0]}</span></button>
-        ${open === 'light' ? `<div class="cz-tones">${Object.entries(LIGHT_TINTS).map(([k, t]) => `<button class="cz-tone ${(c.lightTint || 'lavender') === k ? 'on' : ''}" data-x="tone" data-m="light" data-k="${k}" style="--t-bg:${t[1]};--t-card:${t[2]}"><span></span>${t[0]}</button>`).join('')}</div>` : ''}</div>
-      <h4 class="sec">Each kind of log</h4>
-      ${CATS.map(([k, label]) => row('cat-' + k, label, c.cats?.[k], swatchRow(c.cats?.[k] || '', true))).join('')}
-      <h4 class="sec">Calendar</h4>
-      ${EV_KINDS.map(([k, label]) => row('ev-' + k, label, c.evColors?.[k], swatchRow(c.evColors?.[k] || '', true))).join('')}
-      ${knownClasses().length ? `<p class="muted tiny">Each class gets its own color. Tap one to change it.</p>${knownClasses().map(k => row('cl-' + k, esc(k), classSwatch(k), swatchRow(c.classColors?.[k] || '', true))).join('')}` : ''}
-      <p class="muted tiny">Single events and to-dos can have their own color too: open one and pick a color.</p>
-      <h4 class="sec">Shape and size</h4>
-      <div class="field"><label>Corners</label><div class="seg">${[['sharp', 'Sharp'], ['soft', 'Soft'], ['round', 'Round']].map(([k, l]) => `<button class="${(c.radius || 'soft') === k ? 'on' : ''}" data-x="radius" data-k="${k}">${l}</button>`).join('')}</div></div>
-      <div class="field"><label>Text size</label><div class="seg">${[['s', 'Small'], ['m', 'Default'], ['l', 'Large'], ['xl', 'Larger']].map(([k, l]) => `<button class="${(c.textSize || 'm') === k ? 'on' : ''}" data-x="size" data-k="${k}">${l}</button>`).join('')}</div></div>
-      <h4 class="sec">Home screen</h4>
-      <p class="muted tiny">Tip: press and hold the quick buttons on Today to edit them there.</p>
-      <div class="cz-row"><button class="cz-line" data-x="open" data-k="quick"><span class="grow">Quick log buttons</span><span class="chev">${open === 'quick' ? '⌃' : '›'}</span></button>${open === 'quick' ? listEditor('quick', QUICK.map(q => [q[0], q[2]]), c.quickOrder, c.quickHidden) : ''}</div>
-      <div class="cz-row"><button class="cz-line" data-x="open" data-k="today"><span class="grow">Cards on Today</span><span class="chev">${open === 'today' ? '⌃' : '›'}</span></button>${open === 'today' ? listEditor('today', TODAY_CARDS, c.todayOrder, c.todayHidden) : ''}</div>
-      <div class="cz-row"><button class="cz-line" data-x="open" data-k="tabs"><span class="grow">Tab order</span><span class="chev">${open === 'tabs' ? '⌃' : '›'}</span></button>${open === 'tabs' ? listEditor('tabs', [['today', 'Today'], ['food', 'Food'], ['plan', 'Plan'], ['body', 'Body'], ['trends', 'Trends']], c.tabOrder, [], true) : ''}</div>`;
+        const tone = dark ? DARK_TONES[dt] : LIGHT_TINTS[lt], a = accentSet(acc, dark);
+        return `<button class="cz-theme ${now === k ? 'on' : ''}" data-x="theme" data-k="${k}" style="--t-bg:${tone[1]};--t-card:${tone[2]};--t-acc:${a.fill}"><span class="tp"><i></i><i></i><b></b></span><span>${name}</span></button>`;
+      }).join('')}<div class="cz-theme custom ${now === 'custom' ? 'on' : ''}" style="--t-bg:var(--bg);--t-card:var(--card);--t-acc:var(--purple-3)"><span class="tp"><i></i><i></i><b></b></span><span>Custom</span></div></div>
+      <h4 class="sec">Accent</h4><div class="swatches">${ACCENT_PICK.map(k => `<button class="sw ${(c.accent || 'purple') === k ? 'on' : ''}" data-sw="${k}" style="--sw:${accentSet(k, dark).fill}" aria-label="${SW[k][0]}"></button>`).join('')}</div>
+      <h4 class="sec">${dark ? 'Dark' : 'Light'} background</h4>
+      <div class="cz-tones">${Object.entries(dark ? DARK_TONES : LIGHT_TINTS).map(([k, t]) => `<button class="cz-tone ${(dark ? (c.darkTone || 'black') : (c.lightTint || 'lavender')) === k ? 'on' : ''}" data-x="tone" data-k="${k}" style="--t-bg:${t[1]};--t-card:${t[2]}"><span></span>${t[0]}</button>`).join('')}</div>
+      <h4 class="sec">Text size</h4>
+      <div class="seg">${[['m', 'Default'], ['l', 'Large'], ['xl', 'Larger']].map(([k, l]) => `<button class="${(c.textSize || 'm') === k ? 'on' : ''}" data-x="size" data-k="${k}">${l}</button>`).join('')}</div>
+      <h4 class="sec">Corners</h4>
+      <div class="seg">${[['soft', 'Soft'], ['round', 'Round'], ['sharp', 'Sharp']].map(([k, l]) => `<button class="${(c.radius || 'soft') === k ? 'on' : ''}" data-x="radius" data-k="${k}">${l}</button>`).join('')}</div>`;
+    if (page === 'colors') {
+      const curOf = key => key.startsWith('ev-') ? c.evColors?.[key.slice(3)] : key.startsWith('cl-') ? c.classColors?.[key.slice(3)] : c.cats?.[key];
+      const picker = pick ? `<div class="cz-picker"><b>${pick.startsWith('cl-') ? esc(pick.slice(3)) : pick.startsWith('ev-') ? EV_KINDS.find(e => e[0] === pick.slice(3))[1] : LAB[pick]}</b>${swatchRow(curOf(pick) || '', !pick.startsWith('cl-'))}</div>` : '';
+      const inGrid = keys => keys.includes(pick) ? picker : '';
+      html = `<p class="muted tiny">Tap one, then pick its color.</p>
+        <div class="cz-grid">${LOGS.map(k => tile(k, CAT_IC[k] === 'brick' ? brickIc() : icon(CAT_IC[k]), LAB[k])).join('')}</div>${inGrid(LOGS)}
+        <h4 class="sec">Calendar</h4>
+        <div class="cz-grid">${EV_KINDS.map(([k, l]) => tile('ev-' + k, evIc(EV_SAMPLE[k]), l.replace(' and lifts', ''))).join('')}</div>${inGrid(EV_KINDS.map(e => 'ev-' + e[0]))}
+        ${knownClasses().length ? `<h4 class="sec">Classes</h4><div class="cz-grid">${knownClasses().map(k => tile('cl-' + k, `<span class="ev-ic" style="color:${swCat(classSwatch(k))}">${icon('journal')}</span>`, esc(k))).join('')}</div>${inGrid(knownClasses().map(k => 'cl-' + k))}` : ''}
+        <p class="muted tiny">Any single event or to-do can have its own color too: open it and pick one.</p>`;
+    }
+    if (page === 'layout') {
+      const all = QUICK.map(q => q[0]), order = orderOf(all, c.quickOrder), hid = c.quickHidden || [];
+      const cards = orderOf(TODAY_CARDS.map(x => x[0]), c.todayOrder), cHid = c.todayHidden || [];
+      const CARD_IC = { rings: 'target', fuel: 'bolt', win: 'trophy', game: 'ball', nextup: 'calendar', quick: 'grip', week: 'chart' };
+      html = `<h4 class="sec">Home buttons</h4><p class="muted tiny">Hold and drag to move. Tap to hide or show.</p>
+        <div class="quick cz-edit" id="qg">${order.map(k => { const [, ic, label] = QUICK.find(q => q[0] === k); return `<button class="cz-q ${hid.includes(k) ? 'off' : ''}" data-q="${k}"><span>${ic === 'brick' ? brickIc() : icon(ic)}</span>${label}${hid.includes(k) ? `<i class="cz-hid">${icon('eyeoff')}</i>` : ''}</button>`; }).join('')}</div>
+        <h4 class="sec">Today cards</h4><p class="muted tiny">Hold and drag to move. Tap to hide or show.</p>
+        <div class="cz-cards" id="cg">${cards.map(k => `<button class="cz-card ${cHid.includes(k) ? 'off' : ''}" data-q="${k}">${icon(CARD_IC[k])}<span class="grow">${TODAY_CARDS.find(x => x[0] === k)[1]}</span>${icon('grip')}</button>`).join('')}</div>
+        <h4 class="sec">Tabs</h4><p class="muted tiny">Hold and drag to reorder.</p>
+        <div class="cz-tabsbar" id="tg">${navOrder().map(t => `<button data-q="${t}">${$(`#nav [data-tab="${t}"] svg`)?.outerHTML || ''}<span>${({ today: 'Today', food: 'Food', plan: 'Plan', body: 'Body', trends: 'Trends' })[t]}</span></button>`).join('')}</div>`;
+    }
+    s.$('#cz').innerHTML = html;
+    if (page === 'layout') {
+      dragOrder(s.$('#qg'), keys => setCustom({ quickOrder: keys }), k => { const h = new Set(custom().quickHidden || []); h.has(k) ? h.delete(k) : h.add(k); setCustom({ quickHidden: [...h] }); });
+      dragOrder(s.$('#cg'), keys => setCustom({ todayOrder: keys }), k => { const h = new Set(custom().todayHidden || []); h.has(k) ? h.delete(k) : h.add(k); setCustom({ todayHidden: [...h] }); });
+      dragOrder(s.$('#tg'), keys => setCustom({ tabOrder: keys }), null);
+    }
   };
-  const LISTS = { quick: ['quickOrder', 'quickHidden', QUICK.map(q => q[0])], today: ['todayOrder', 'todayHidden', TODAY_CARDS.map(x => x[0])], tabs: ['tabOrder', null, ['today', 'food', 'plan', 'body', 'trends']] };
-  const redraw = () => { draw(); queueRender(); };
-  s.on('click', '[data-x="open"]', el => { open = open === el.dataset.k ? '' : el.dataset.k; draw(); });
-  s.on('click', '[data-x="theme"]', el => { const [, acc, dt, lt] = THEMES[el.dataset.k]; setCustom({ accent: acc, darkTone: dt, lightTint: lt }); buzz(); redraw(); });
-  s.on('click', '[data-x="tone"]', el => { setCustom(el.dataset.m === 'dark' ? { darkTone: el.dataset.k } : { lightTint: el.dataset.k }); redraw(); });
+  const redraw = () => { if (mode) showMode(mode); draw(); queueRender(); };
+  ui.czRedraw = redraw;
+  s.on('click', '[data-x="page"]', el => { page = el.dataset.k; pick = ''; draw(); });
+  s.on('click', '[data-x="mode"]', el => { showMode(el.dataset.m); draw(); });
+  s.on('click', '[data-x="pick"]', el => { pick = pick === el.dataset.k ? '' : el.dataset.k; draw(); });
+  s.on('click', '[data-x="theme"]', el => { const [, acc, dt, lt] = THEMES[el.dataset.k]; setCustom({ accent: acc, darkTone: dt, lightTint: lt, cats: {}, evColors: {} }); buzz(); redraw(); });
+  s.on('click', '[data-x="tone"]', el => { setCustom(isDark() ? { darkTone: el.dataset.k } : { lightTint: el.dataset.k }); redraw(); });
   s.on('click', '[data-x="radius"]', el => { setCustom({ radius: el.dataset.k }); redraw(); });
   s.on('click', '[data-x="size"]', el => { setCustom({ textSize: el.dataset.k }); redraw(); });
   s.on('click', '[data-sw]', el => {
-    const k = el.dataset.sw, c = custom();
-    if (open === 'accent') setCustom({ accent: k || 'purple' });
-    else if (open.startsWith('cat-')) setCustom({ cats: { ...(c.cats || {}), [open.slice(4)]: k || undefined } });
-    else if (open.startsWith('ev-')) setCustom({ evColors: { ...(c.evColors || {}), [open.slice(3)]: k || undefined } });
-    else if (open.startsWith('cl-')) setCustom({ classColors: { ...(c.classColors || {}), [open.slice(3)]: k || undefined } });
+    const k = el.dataset.sw || undefined, c = custom();
+    if (page === 'theme') setCustom({ accent: k || 'purple' });
+    else if (pick.startsWith('ev-')) setCustom({ evColors: { ...(c.evColors || {}), [pick.slice(3)]: k } });
+    else if (pick.startsWith('cl-')) setCustom({ classColors: { ...(c.classColors || {}), [pick.slice(3)]: k } });
+    else if (pick) setCustom({ cats: { ...(c.cats || {}), [pick]: k } });
     buzz(); redraw();
   });
-  s.on('click', '[data-x="mv"]', el => {
-    const [ok, , all] = LISTS[el.dataset.l], cur = orderOf(all, custom()[ok]), i = cur.indexOf(el.dataset.k), j = i + +el.dataset.d;
-    if (j < 0 || j >= cur.length) return;
-    [cur[i], cur[j]] = [cur[j], cur[i]];
-    setCustom({ [ok]: cur }); redraw();
-  });
-  s.on('click', '[data-x="hide"]', el => {
-    const [, hk] = LISTS[el.dataset.l], h = new Set(custom()[hk] || []);
-    h.has(el.dataset.k) ? h.delete(el.dataset.k) : h.add(el.dataset.k);
-    setCustom({ [hk]: [...h] }); redraw();
-  });
   s.on('click', '[data-x="reset"]', async () => {
-    if (!(await confirmSheet('Reset colors, theme and layout to the original Pulse look?', 'Reset', false))) return;
-    saveProfile({ custom: {} }); applyTheme(); redraw(); toast('Back to the original look');
+    if (!(await confirmSheet('Reset theme, colors and layout to the original Pulse look?', 'Reset', false))) return;
+    saveProfile({ custom: {} }); redraw(); toast('Back to the original look');
   });
   draw();
+}
+// Rearrange like the iPhone home screen: hold a tile until it lifts, then drag.
+// A quick tap calls onTap; a swipe that starts on a tile still scrolls the sheet.
+function dragOrder(box, onOrder, onTap) {
+  if (!box) return;
+  // Once a tile is lifted, the sheet must not scroll under the finger.
+  box.addEventListener('touchmove', ev => { if (box.classList.contains('lifting')) ev.preventDefault(); }, { passive: false });
+  box.addEventListener('contextmenu', ev => ev.preventDefault());
+  box.addEventListener('pointerdown', e => {
+    const item = e.target.closest('[data-q]');
+    if (!item || item.parentElement !== box || e.button > 0) return;
+    const x0 = e.clientX, y0 = e.clientY, start = item.getBoundingClientRect();
+    let state = 'press', lastX = x0, lastY = y0;
+    const lift = () => { if (state !== 'press') return; state = 'drag'; box.classList.add('lifting'); item.classList.add('dragging'); buzz(); follow(); };
+    // A mouse can drag straight away; a finger holds first so swipes still scroll.
+    const holdT = e.pointerType === 'mouse' ? null : setTimeout(lift, 260);
+    const follow = () => {
+      item.style.visibility = 'hidden';
+      const under = document.elementFromPoint(lastX, lastY)?.closest('[data-q]');
+      item.style.visibility = '';
+      if (under && under !== item && under.parentElement === box) {
+        const items = [...box.children], from = items.indexOf(item), to = items.indexOf(under);
+        box.insertBefore(item, from < to ? under.nextSibling : under);
+      }
+      item.style.transform = '';
+      const r = item.getBoundingClientRect();
+      item.style.transform = `translate(${start.left + lastX - x0 - r.left}px, ${start.top + lastY - y0 - r.top}px) scale(1.06)`;
+    };
+    const move = ev => {
+      if (ev.pointerId !== e.pointerId) return;
+      lastX = ev.clientX; lastY = ev.clientY;
+      const far = Math.hypot(lastX - x0, lastY - y0) > 8;
+      if (state === 'press' && far) { if (holdT === null) lift(); else return end(ev, true); }
+      if (state === 'drag') { ev.preventDefault(); follow(); }
+    };
+    const end = (ev, scrolled) => {
+      if (ev.pointerId !== e.pointerId) return;
+      clearTimeout(holdT);
+      removeEventListener('pointermove', move); removeEventListener('pointerup', end); removeEventListener('pointercancel', end);
+      box.classList.remove('lifting'); item.classList.remove('dragging'); item.style.transform = '';
+      if (scrolled === true) return;
+      if (state === 'drag') onOrder([...box.children].map(x => x.dataset.q));
+      else if (ev.type === 'pointerup' && onTap) onTap(item.dataset.q);
+      else return;
+      ui.czRedraw?.();
+    };
+    addEventListener('pointermove', move, { passive: false }); addEventListener('pointerup', end); addEventListener('pointercancel', end);
+  });
 }
 // Press and hold the quick buttons on Today to edit them right there.
 main.addEventListener('pointerdown', e => {
   const b = NEWLOOK && e.target.closest('.quick button');
   if (!b) return;
-  const t = setTimeout(() => { ui.quickHeld = true; buzz(); openCustomize('quick'); }, 550);
+  const t = setTimeout(() => { ui.quickHeld = true; buzz(); openCustomize('layout'); }, 550);
   const stop = () => { clearTimeout(t); removeEventListener('pointerup', stop); removeEventListener('pointercancel', stop); removeEventListener('pointermove', move); };
   const x0 = e.clientX, y0 = e.clientY, move = ev => { if (Math.abs(ev.clientX - x0) + Math.abs(ev.clientY - y0) > 10) stop(); };
   addEventListener('pointerup', stop); addEventListener('pointercancel', stop); addEventListener('pointermove', move);
