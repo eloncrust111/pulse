@@ -7,7 +7,27 @@
    ===================================================================== */
 @font-face { font-family: 'Geist'; src: url(fonts/geist.woff2) format('woff2'); font-weight: 100 900; font-display: swap; }
 @font-face { font-family: 'Geist Mono'; src: url(fonts/geist-mono.woff2) format('woff2'); font-weight: 100 900; font-display: swap; }
-:root { --raised: var(--lav-3); --text-2: color-mix(in srgb, var(--text) 74%, var(--bg)); --accent: var(--purple-3); --ease: cubic-bezier(.22, 1, .36, 1); }
+:root { --ease: cubic-bezier(.22, 1, .36, 1); }
+/* Black with Portland purple: near-black surfaces, purple for the things that matter.
+   Light stays the original purple-and-white, only when picked in Settings. */
+:root:not([data-theme="light"]) {
+  --bg: #0e0d12; --card: #17161d; --lav-3: #211f2a; --lav-2: #2c2938; --line: rgba(237, 234, 246, .08);
+  --text: #efedf5; --muted: #9c98ab; --purple: #1E1656; --purple-2: #5a45d6; --purple-3: #6e58e8; --lav: #a596f8;
+  --p: #8D74FF; --c: #2A9FD6; --f: #F0A33A; --shadow: 0 0 0 1px rgba(237, 234, 246, .08); color-scheme: dark;
+}
+:root { --raised: var(--lav-3); --text-2: color-mix(in srgb, var(--text) 74%, var(--bg)); --accent: var(--purple-3); --accent-ink: #a596f8; }
+:root[data-theme="light"] { --accent-ink: var(--purple-3); }
+.link, .link-btn, .card-head h3 .ic, h4 .ic, .quick button span, .tab-menu .ic, .lm-grid .ic, #nav button.on, .row-plus { color: var(--accent-ink); }
+.ring-fg { stroke: var(--accent-ink); }
+.ring-bg, .mring-bg, .mb-track { stroke: var(--lav-3); }
+/* the top of the app: black, with the purple in the details */
+:root:not([data-theme="light"]) .top { background: var(--bg); color: var(--text); }
+:root:not([data-theme="light"]) .top .dn-btn, :root:not([data-theme="light"]) .top .ask-pill, :root:not([data-theme="light"]) .top .me-btn, :root:not([data-theme="light"]) .top .top-btn { background: var(--lav-3); color: var(--text); box-shadow: 0 0 0 1px var(--line); }
+:root:not([data-theme="light"]) .top .date-sub .ic, :root:not([data-theme="light"]) .top .me-btn svg { color: var(--accent-ink); stroke: var(--accent-ink); }
+:root:not([data-theme="light"]) .today-top { padding-bottom: 8px; }
+:root:not([data-theme="light"]) .card.hero { margin-top: 4px; }
+:root:not([data-theme="light"]) .pill-btn { background: var(--lav-3); color: var(--text); }
+:root:not([data-theme="light"]) .splash { background: var(--bg); }
 body { font-family: 'Geist', -apple-system, system-ui, sans-serif; font-size: 15px; }
 .big, .ring-center .big, .sleep-big, .burn-total b, .stat-v, .kv b, .mb-top b, .gr small, .ev-t, .meal-cal, .e-cal, .tx, .num, .big-stats b { font-family: 'Geist Mono', ui-monospace, monospace; font-variant-numeric: tabular-nums; }
 h1, h2, h3, h4, b, strong { font-weight: 500; }
@@ -198,3 +218,49 @@ main.slide-r { animation: slideR .3s var(--ease); }
 .lm-grid button:active { background: var(--lav-3); }
 .lm-grid .ic { width: 22px; height: 22px; stroke-width: 1.6; color: var(--purple-3); }
 .demo-tag, .demo-tag.dev { bottom: calc(env(safe-area-inset-bottom) + 96px); left: 16px; }
+
+/* icons that replaced emoji inside labels and rows */
+.ic.ei { width: 1.15em; height: 1.15em; stroke-width: 1.7; vertical-align: -.2em; margin-right: .4em; color: var(--accent-ink); display: inline-block; }
+.fact > span .ic.ei, .fact > .ic.ei, .stat-ico .ic.ei { margin: 0; width: 18px; height: 18px; }
+.fact > span { font-size: 0; }
+.fact > span .ic { font-size: 18px; }
+.fact { border-radius: 12px; padding: 10px 12px; }
+.train-e .ic.ei { width: 20px; height: 20px; margin: 0; }
+.quick button span .ic.ei, .lm-grid .ic.ei { margin: 0; }
+
+/* readiness: a status dot is enough, no colored side stripe */
+.readiness.green, .readiness.yellow, .readiness.red { border-left: 0; }
+.ready-facts span { font-weight: 500; border-radius: 8px; padding: 4px 10px; }
+.sleep-times { font-weight: 500; font-family: 'Geist Mono', ui-monospace, monospace; font-variant-numeric: tabular-nums; }
+
+/* training: a calm toggle, purple only when on */
+.train { border: 1px solid var(--line); border-radius: 14px; transition: background-color .15s var(--ease), border-color .15s var(--ease); }
+.train-l { font-weight: 500; }
+.train .tick { border-width: 1.5px; border-radius: 6px; }
+.train.on { border-color: color-mix(in srgb, var(--purple-3) 60%, transparent); }
+
+/* Wrapped: one solid purple card, no rainbow shine or pulsing */
+.wrapped-btn { background-image: none; background: var(--purple-3); animation: none; border-radius: 16px; box-shadow: none; }
+.wrapped-btn > span:first-child { animation: none; background: rgba(255, 255, 255, .16); }
+.wrapped-btn b { font-weight: 500; }
+.streak { font-weight: 500; }
+.ask-open { border: 1px solid var(--line); border-radius: 12px; }
+
+/* sheets and forms */
+.sheet { border-radius: 20px 20px 0 0; }
+.sheet-head h2 { font-weight: 500; }
+input, select, textarea { border-radius: 10px; }
+.switch-row { font-weight: 400; }
+
+/* one short entrance when changing tabs */
+main.enter > * { animation: enterRise .36s var(--ease) both; }
+main.enter > *:nth-child(2) { animation-delay: 40ms; } main.enter > *:nth-child(3) { animation-delay: 80ms; }
+main.enter > *:nth-child(4) { animation-delay: 120ms; } main.enter > *:nth-child(5) { animation-delay: 160ms; }
+main.enter > *:nth-child(n+6) { animation-delay: 200ms; }
+@keyframes enterRise { from { opacity: 0; transform: translateY(8px); } }
+@media (prefers-reduced-motion: reduce) { main.enter > *, main.slide-l, main.slide-r, #nav svg.tap { animation: none; } }
+
+/* switches: purple when on */
+.switch { background: var(--lav-2); }
+.switch.on { background: var(--purple-3); }
+.tick.on { background: var(--purple-3); border-color: var(--purple-3); }

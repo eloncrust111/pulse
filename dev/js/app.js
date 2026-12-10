@@ -191,7 +191,7 @@ const IC = {
   ball: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3v18M5.6 5.6c3.5 3.5 3.5 9.3 0 12.8M18.4 5.6c-3.5 3.5-3.5 9.3 0 12.8"/>',
   chart: '<path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
-  brick: '<rect x="3.5" y="3.5" width="17" height="17" rx="4.5"/><path d="M7.5 9.5V8.2a.7.7 0 0 1 .7-.7h1.3M14.5 7.5h1.3a.7.7 0 0 1 .7.7v1.3M16.5 14.5v1.3a.7.7 0 0 1-.7.7h-1.3M9.5 16.5H8.2a.7.7 0 0 1-.7-.7v-1.3"/><text x="12" y="13.6" text-anchor="middle" font-size="4.4" font-weight="600" fill="currentColor" stroke="none" letter-spacing=".2">BRICK</text>',
+  brick: '<rect x="3.5" y="3.5" width="17" height="17" rx="5"/><path d="M7.5 10V8.5a1 1 0 0 1 1-1H10M14 7.5h1.5a1 1 0 0 1 1 1V10M16.5 14v1.5a1 1 0 0 1-1 1H14M10 16.5H8.5a1 1 0 0 1-1-1V14"/>',
   flower: '<circle cx="12" cy="12" r="2.5"/><path d="M12 9.5a3 3 0 1 1 3-3M14.5 12a3 3 0 1 1 3 3M12 14.5a3 3 0 1 1-3 3M9.5 12a3 3 0 1 1-3-3"/>',
   bell: '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20a2 2 0 0 0 4 0"/>',
   heart: '<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>',
@@ -203,7 +203,42 @@ const IC = {
   wheat: '<path d="M12 21V9M12 13c-2.5 0-4-1.5-4-4 2.5 0 4 1.5 4 4zM12 13c2.5 0 4-1.5 4-4-2.5 0-4 1.5-4 4zM12 17c-2.5 0-4-1.5-4-4 2.5 0 4 1.5 4 4zM12 17c2.5 0 4-1.5 4-4-2.5 0-4 1.5-4 4zM12 9c-1.4-1-1.4-3 0-5 1.4 2 1.4 4 0 5z"/>',
   flame: '<path d="M12 21a6 6 0 0 0 6-6c0-4-3-5.5-4-9-2 2-3 3.5-3 5.5-1-.5-1.5-1.5-1.5-2.5C8 10.5 6 12.5 6 15a6 6 0 0 0 6 6z"/>',
   battery: '<rect x="3" y="7" width="16" height="10" rx="2"/><path d="M21 11v2M7 10v4M10.5 10v4"/>',
+  bed: '<path d="M3 18V7M3 13h18v5M21 13v-2a3 3 0 0 0-3-3h-7v5M6.5 11a1.5 1.5 0 1 0 0-.01"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/>',
+  target: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
+  steps: '<path d="M8 14c-2 0-3-2-3-5s1.5-5 3-5 3 2 3 5-1 5-3 5zM16 20c-2 0-3-2-3-5s1-5 3-5 3 2 3 5-1 5-3 5zM6 17h4M14 23h4"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  alert: '<path d="M12 3 2 20h20zM12 10v4M12 17h.01"/>',
+  spark: '<path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6"/>',
+  trophy: '<path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M9 20h6M10 17h4"/>',
+  rest: '<path d="M4 18h16M6 18v-5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v5M9 11V8a3 3 0 0 1 6 0v3"/>',
 };
+const EMO_IC = { '💚': 'heart', '🫀': 'heart', '💓': 'heart', '❤️': 'heart', '😴': 'sleep', '🌙': 'sleep', '⚡': 'bolt', '🛏️': 'bed', '☀️': 'sun', '🌅': 'sun',
+  '🎯': 'target', '🔥': 'flame', '✨': 'spark', '🏀': 'ball', '🏋️': 'train', '💪': 'train', '🧘': 'rest', '😌': 'rest', '👟': 'steps', '⚖️': 'scale',
+  '🔋': 'battery', '💧': 'water', '📊': 'chart', '📅': 'calendar', '🗓️': 'calendar', '⏰': 'clock', '⏱️': 'clock', '💡': 'bulb', '⚠️': 'alert',
+  '✅': 'todo', '🔔': 'bell', '🌸': 'flower', '📓': 'journal', '💊': 'meds', '🩹': 'hurt', '🔍': 'search', '🔎': 'search', '🥡': 'box', '⌚': 'watch',
+  '🌾': 'wheat', '🛠️': 'tool', '📈': 'chart', '📉': 'chart', '🧭': 'target', '⚙️': 'gear', '🔗': 'calendar', '📸': 'camera', '📷': 'camera',
+  '🧪': 'meds', '😵‍💫': 'feel', '🤢': 'gut', '🍽️': 'food', '🏆': 'trophy' };
+const EMO_RE = new RegExp('^(\\s*)(' + Object.keys(EMO_IC).sort((a, b) => b.length - a.length).map(e => e.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')\uFE0F?\\s*');
+const EMO_SKIP = '.thumb, .meal-ico, .wrapped, .winscreen, .splash, .e-name, .row-name, .amt-name, .msg, textarea, input, .journal-txt, .tour, .demo-tag, .look-swap, #toast, .cal-c, .pr-tag, .ob, .welcome';
+function iconize(root) {
+  if (!NEWLOOK || !root || root.nodeType !== 1 || root.closest?.(EMO_SKIP)) return;
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), hits = [];
+  for (let n; (n = w.nextNode());) { const m = EMO_RE.exec(n.nodeValue); if (m && !n.parentElement.closest(EMO_SKIP)) hits.push([n, m]); }
+  for (const [n, m] of hits) {
+    const t = document.createElement('template');
+    t.innerHTML = icon(EMO_IC[m[2]]).replace('class="ic"', 'class="ic ei"');
+    n.nodeValue = n.nodeValue.slice(m[0].length);
+    n.parentNode.insertBefore(t.content.firstChild, n);
+  }
+}
+if (NEWLOOK) {
+  let q = new Set();
+  new MutationObserver(list => {
+    list.forEach(r => r.addedNodes.forEach(n => n.nodeType === 1 && q.add(n)));
+    if (q.size) { const batch = q; q = new Set(); batch.forEach(n => n.isConnected && iconize(n)); }
+  }).observe(document.body, { childList: true, subtree: true });
+}
 // New look: a line icon. Old look (dev compare): the emoji it had before.
 const lab = (emoji, ic) => NEWLOOK ? icon(ic) : emoji + ' ';
 const brickIc = (cls = '') => NEWLOOK ? icon('brick').replace('class="ic"', `class="ic brick-ic ${cls}"`) : BRICK;
@@ -357,7 +392,10 @@ function render() {
   checkRings();
 }
 const queueRender = () => { if (!renderQueued) { renderQueued = true; queueMicrotask(render); } };
-function go(tab) { ui.tab = tab; render(); window.scrollTo(0, 0); syncChrome(); }
+function go(tab) {
+  ui.tab = tab; render(); window.scrollTo(0, 0); syncChrome();
+  if (NEWLOOK) { main.classList.remove('enter'); void main.offsetWidth; main.classList.add('enter'); clearTimeout(go.t); go.t = setTimeout(() => main.classList.remove('enter'), 700); }
+}
 const TAB_ORDER = ['today', 'food', 'plan', 'body', 'trends'];
 const TAB_TITLE = { today: 'Today', food: 'Food', plan: 'Plan', body: 'Body', trends: 'Trends', me: 'Settings' };
 // The big title shrinks into a small top bar, and the tab bar slims down while scrolling down.
