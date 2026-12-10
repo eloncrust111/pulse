@@ -62,6 +62,9 @@ const DEV = location.pathname.includes('/dev/');
 // ?demo opens a separate copy filled with sample data (see demo.js).
 const DEMO = DEV || new URLSearchParams(location.search).has('demo');
 const DEMO_KEY = DEV ? 'devdemo' : 'demo';
+// New look is on everywhere; only developer mode can switch back to compare.
+const NEWLOOK = !DEV || (() => { try { return localStorage.getItem('pulseLook') !== 'old'; } catch { return true; } })();
+if (!NEWLOOK) document.getElementById('lookcss')?.setAttribute('disabled', '');
 // ?new is a throwaway copy that starts at first-time setup every time it opens.
 const NEW = !DEMO && new URLSearchParams(location.search).has('new');
 
@@ -184,11 +187,26 @@ const IC = {
   feel: '<path d="M3 12h4l2-5 4 10 2-5h6"/>',
   journal: '<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h11"/>',
   todo: '<circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.5 2.5 4.5-5"/>',
-  protein: '<path d="M12 3c3.5 0 6.5 5.4 6.5 10a6.5 6.5 0 0 1-13 0C5.5 8.4 8.5 3 12 3z"/>',
+  protein: '<path d="M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10M17 21V3c-2.2 0-3.5 2.5-3.5 6v4H17"/>',
   ball: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3v18M5.6 5.6c3.5 3.5 3.5 9.3 0 12.8M18.4 5.6c-3.5 3.5-3.5 9.3 0 12.8"/>',
   chart: '<path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
+  brick: '<rect x="3.5" y="3.5" width="17" height="17" rx="4.5"/><path d="M7.5 9.5V8.2a.7.7 0 0 1 .7-.7h1.3M14.5 7.5h1.3a.7.7 0 0 1 .7.7v1.3M16.5 14.5v1.3a.7.7 0 0 1-.7.7h-1.3M9.5 16.5H8.2a.7.7 0 0 1-.7-.7v-1.3"/><text x="12" y="13.6" text-anchor="middle" font-size="4.4" font-weight="600" fill="currentColor" stroke="none" letter-spacing=".2">BRICK</text>',
+  flower: '<circle cx="12" cy="12" r="2.5"/><path d="M12 9.5a3 3 0 1 1 3-3M14.5 12a3 3 0 1 1 3 3M12 14.5a3 3 0 1 1-3 3M9.5 12a3 3 0 1 1-3-3"/>',
+  bell: '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20a2 2 0 0 0 4 0"/>',
+  heart: '<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>',
+  box: '<path d="M4 8h16v11a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1zM3 5h18v3H3zM10 12h4"/>',
+  watch: '<rect x="6" y="6" width="12" height="12" rx="3"/><path d="M9 6l.5-3h5l.5 3M9 18l.5 3h5l.5-3M12 9.5V12l1.5 1.5"/>',
+  bulb: '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/>',
+  scale: '<path d="M12 4v16M7 20h10M5 8h14M5 8l-2.5 6a3 3 0 0 0 5 0zM19 8l-2.5 6a3 3 0 0 0 5 0z"/>',
+  tool: '<path d="M14.7 6.3a4 4 0 0 0-5.4 5.2L3.5 17.3a1.4 1.4 0 0 0 2 2l5.8-5.8a4 4 0 0 0 5.2-5.4l-2.3 2.3-2-.4-.4-2z"/>',
+  wheat: '<path d="M12 21V9M12 13c-2.5 0-4-1.5-4-4 2.5 0 4 1.5 4 4zM12 13c2.5 0 4-1.5 4-4-2.5 0-4 1.5-4 4zM12 17c-2.5 0-4-1.5-4-4 2.5 0 4 1.5 4 4zM12 17c2.5 0 4-1.5 4-4-2.5 0-4 1.5-4 4zM12 9c-1.4-1-1.4-3 0-5 1.4 2 1.4 4 0 5z"/>',
+  flame: '<path d="M12 21a6 6 0 0 0 6-6c0-4-3-5.5-4-9-2 2-3 3.5-3 5.5-1-.5-1.5-1.5-1.5-2.5C8 10.5 6 12.5 6 15a6 6 0 0 0 6 6z"/>',
+  battery: '<rect x="3" y="7" width="16" height="10" rx="2"/><path d="M21 11v2M7 10v4M10.5 10v4"/>',
 };
+// New look: a line icon. Old look (dev compare): the emoji it had before.
+const lab = (emoji, ic) => NEWLOOK ? icon(ic) : emoji + ' ';
+const brickIc = (cls = '') => NEWLOOK ? icon('brick').replace('class="ic"', `class="ic brick-ic ${cls}"`) : BRICK;
 const icon = n => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${IC[n]}</svg>`;
 const macroLine = m => `<span class="mp">${fmt(m.p)}P</span> <span class="mc">${fmt(m.c)}C</span> <span class="mf">${fmt(m.f)}F</span>`;
 
@@ -371,7 +389,7 @@ function dateNav(d) {
     ${d !== dateStr() ? `<button class="pill-btn" data-act="today">Back to today</button>` : ''}`;
 }
 // Food and Body follow the same day as Today, with the same day switcher.
-const dayTop = (title, d, extra = '') => `<header class="top today-top day-top">${meBtn()}<button class="ask-pill" data-act="ask" aria-label="Ask Pulse">Ask</button>
+const dayTop = (title, d, extra = '') => `<header class="top today-top day-top">${meBtn()}<button class="ask-pill" data-act="ask" aria-label="Ask Pulse">${NEWLOOK ? '' : '✨ '}Ask</button>
     <div class="hello">${title}</div>${dateNav(d)}${extra}</header>`;
 
 // ===== TODAY =====
@@ -387,7 +405,7 @@ function screenToday() {
   return `
   <header class="top today-top">
     ${meBtn()}
-    <button class="ask-pill" data-act="ask" aria-label="Ask Pulse">Ask</button>
+    <button class="ask-pill" data-act="ask" aria-label="Ask Pulse">${NEWLOOK ? '' : '✨ '}Ask</button>
     <div class="hello">${greeting()}, ${esc(firstName())}</div>
     ${dateNav(d)}
   </header>
@@ -413,13 +431,13 @@ function screenToday() {
   <div class="spacer"></div>`;
 }
 // Every kind of log, in Today's grid and in the + menu.
-const QUICK = [['food', 'food', 'Food'], ['water', 'water', 'Water'], ['caf', 'bolt', 'Caffeine'], ['sleep', 'sleep', 'Sleep'],
-  ['meds', 'meds', 'Meds'], ['train', 'train', 'Training'], ['brick', 'brick', 'Brick'], ['hurt', 'hurt', 'Hurt'],
-  ['gut', 'gut', 'Stomach'], ['feel', 'feel', 'Feeling off'], ['journal', 'journal', 'Journal'], ['todo', 'todo', 'To-do']];
+const QUICK = [['food', 'food', 'Food', '🍽️'], ['water', 'water', 'Water', '💧'], ['caf', 'bolt', 'Caffeine', '⚡'], ['sleep', 'sleep', 'Sleep', '😴'],
+  ['meds', 'meds', 'Meds', '💊'], ['train', 'train', 'Training', '🏀'], ['brick', 'brick', 'Brick', ''], ['hurt', 'hurt', 'Hurt', '🩹'],
+  ['gut', 'gut', 'Stomach', '🤢'], ['feel', 'feel', 'Feeling off', '😵‍💫'], ['journal', 'journal', 'Journal', '📓'], ['todo', 'todo', 'To-do', '✅']];
 function quickRow(d) {
   const q = (k, ico, label, cls = '') => `<button data-act="qgo" data-k="${k}" class="${cls}"><span>${ico}</span>${label}</button>`;
   return `<section class="quick">
-${QUICK.map(([k, ic, label]) => q(k, ic === 'brick' ? BRICK : icon(ic), label)).join('')}
+${QUICK.map(([k, ic, label, e]) => q(k, ic === 'brick' ? brickIc() : NEWLOOK ? icon(ic) : e, label)).join('')}
   </section>
 `;
 }
@@ -456,7 +474,7 @@ function nextUpCard(d) {
   if (d !== dateStr()) return '';
   const now = timeStr(), evs = eventsOn(d).filter(e => !e.game && (!e.start || (e.end || e.start) >= now)).slice(0, 3), soon = todosSoon().slice(0, 3);
   if (!evs.length && !soon.length) return `<button class="card nextup-empty" data-act="tab" data-tab="plan"><span>📅</span><span class="grow">Nothing else on today</span><span class="link">Planner ›</span></button>`;
-  return `<section class="card nextup"><div class="card-head"><h3>${icon('calendar')}Up next</h3><button class="link" data-act="tab" data-tab="plan">Planner ›</button></div>
+  return `<section class="card nextup"><div class="card-head"><h3>${lab('📅', 'calendar')}Up next</h3><button class="link" data-act="tab" data-tab="plan">Planner ›</button></div>
     ${evs.map(e => `<button class="ev" data-act="eventEdit" data-id="${esc(e.id)}"><span class="ev-t">${evTime(e)}</span><span class="grow">${esc(e.title)}${e.where ? `<span class="muted tiny"> · ${esc(e.where)}</span>` : ''}</span></button>`).join('')}
     ${soon.length ? `<div class="due-head">Due soon</div>${soon.map(todoRow).join('')}` : ''}
   </section>`;
@@ -554,7 +572,7 @@ db.onChange(() => live.forEach(f => f()));
 // ---------- caffeine log ----------
 function cafCard(d) {
   const list = dayEntries(d).filter(hasCaf), total = list.reduce((s, e) => s + cafOf(e), 0);
-  return `<section class="card caf-card"><div class="card-head"><h3>⚡ Caffeine</h3><span class="muted">${total ? `<b class="tx">${fmt(total)}</b> mg` : ''}</span></div>
+  return `<section class="card caf-card"><div class="card-head"><h3>${lab('⚡', 'bolt')}Caffeine</h3><span class="muted">${total ? `<b class="tx">${fmt(total)}</b> mg` : ''}</span></div>
     ${list.length ? list.map(e => `<button class="ev" data-act="editEntry" data-id="${e.id}"><span class="ev-t">${e.time ? fmtTime(e.time) : ''}</span><span class="grow">${esc(e.name)}</span><span class="muted small">${cafOf(e) ? fmt(cafOf(e)) + ' mg' : ''}</span></button>`).join('') : '<p class="muted small">None logged.</p>'}
     <button class="btn soft full mt" data-act="cafLog">⚡ Log caffeine</button></section>`;
 }
@@ -611,7 +629,7 @@ const RING_IC = { protein: 'protein', water: 'water', sleep: 'sleep', meds: 'med
 function goalRings(d, day, t, g) {
   const rs = ringsFor(d, day, t, g), closed = rs.filter(r => r.v >= 1).length;
   return `<section class="card rings">
-    ${rs.map(r => `<button class="gr ${r.v >= 1 ? 'done' : ''}" data-act="jump" data-to="${r.go}"><div class="gr-ring">${miniRing(r.v, r.k)}<span>${r.v >= 1 ? '✓' : icon(RING_IC[r.k] || 'todo')}</span></div><b>${r.l}</b><small>${r.s}</small></button>`).join('')}
+    ${rs.map(r => `<button class="gr ${r.v >= 1 ? 'done' : ''}" data-act="jump" data-to="${r.go}"><div class="gr-ring">${miniRing(r.v, r.k)}<span>${r.v >= 1 ? '✓' : NEWLOOK ? icon(RING_IC[r.k] || 'todo') : r.e}</span></div><b>${r.l}</b><small>${r.s}</small></button>`).join('')}
     ${closed === rs.length ? `<div class="rings-all">🔥 All rings closed</div>` : ''}
   </section>`;
 }
@@ -643,7 +661,7 @@ function celebrate(msg, big = false) {
   cv.width = W * k; cv.height = H * k;
   const x = cv.getContext('2d');
   document.body.appendChild(cv);
-  const cols = ['#b3a6f5', '#d49a7a', '#7fb0d6', '#8fbf9a', '#e3c27a', '#efe9de'];
+  const cols = ['#7b5cd6', '#b9a4f5', '#ffd166', '#06d6a0', '#ef476f', '#ffffff'];
   const ps = Array.from({ length: big ? 110 : 55 }, () => ({ x: W / 2 + (Math.random() - 0.5) * W * 0.3, y: H * 0.35, vx: (Math.random() - 0.5) * 14, vy: -Math.random() * 17 - 5,
     s: 5 + Math.random() * 5, r: Math.random() * 6, vr: (Math.random() - 0.5) * 0.4, c: cols[Math.random() * cols.length | 0] }));
   let t0 = 0, last = 0;
@@ -851,7 +869,7 @@ function gameBanner(date) {
     if (plan && date === dateStr() && !ui.gameSeen) { ui.gameSeen = true; setTimeout(() => celebrate(`Game day 🏀 ${vsAt(g)} ${g.opp}`), 600); }
     return `<section class="game-banner ${plan ? 'gd' : ''}" ${plan ? 'data-act="gameTip" role="button"' : ''}><div class="gb-head">
     <img class="team-logo" src="${teamLogo(g)}" alt="">
-    <div class="grow"><div class="gb-k">${icon('ball')}Game day${plan && date === dateStr() && tipIn(g) ? ` · ${tipIn(g)}` : ''}</div><div class="gb-t">${vsAt(g)} ${esc(g.opp)}</div>
+    <div class="grow"><div class="gb-k">${lab('🏀', 'ball')}Game day${plan && date === dateStr() && tipIn(g) ? ` · ${tipIn(g)}` : ''}</div><div class="gb-t">${vsAt(g)} ${esc(g.opp)}</div>
     <div class="gb-s">${g.result ? esc(g.result) : gameTime(g)} · ${esc(g.venue || g.where)}</div></div>
     ${plan ? `<span class="gb-tap">${ui.gameTip ? '✕' : "🍽️ What's next"}</span>` : ''}</div>
     ${plan && ui.gameTip ? gameNudge(date, g) : ''}</section>`;
@@ -956,7 +974,7 @@ function sleepCard(date, day) {
   const near = last7.filter(nearPlan).length, plan = date >= dateStr() ? bedPlan(date) : null;
   const st = date === dateStr() ? sleepStreak() : 0;
   return `<section class="card sleep-card tap" data-act="body">
-    <div class="card-head"><h3>🌙 Sleep</h3><span class="link">${day.sleepMin != null || day.bed ? 'Edit' : 'Log'}</span></div>
+    <div class="card-head"><h3>${lab('🌙', 'sleep')}Sleep</h3><span class="link">${day.sleepMin != null || day.bed ? 'Edit' : 'Log'}</span></div>
     ${day.sleepMin != null || day.bed ? `<div class="sleep-main">
         <div><div class="sleep-big">${day.sleepMin != null ? fmtSleep(day.sleepMin) : '–'}</div><div class="muted small">${day.sleepPerf != null ? `${day.sleepPerf}% sleep performance` : 'last night'}</div></div>
         ${day.bed ? `<div class="sleep-times"><span>🛏️ ${fmtTime(day.bed)}</span><span>☀️ ${day.wake ? fmtTime(day.wake) : '–'}</span></div>` : ''}
@@ -1121,13 +1139,13 @@ function openHealthGuide() {
 const medList = () => profile()?.meds || [];
 function medsCard(date, day) {
   const meds = medList(), taken = day.meds || {};
-  if (!meds.length) return `<section class="card"><div class="card-head"><h3>💊 Meds & vitamins</h3></div>
+  if (!meds.length) return `<section class="card"><div class="card-head"><h3>${lab('💊', 'meds')}Meds & vitamins</h3></div>
     <p class="muted small">Add what you take every day, then check things off with one tap.</p>
     <button class="btn soft full" data-act="editMeds">＋ Set up my list</button></section>`;
   const done = meds.filter(m => taken[m.id]).length;
   const groups = MED_TIMES.map(t => [t, meds.filter(m => medWhen(m) === t)]).filter(g => g[1].length);
   return `<section class="card meds">
-    <div class="card-head"><h3>💊 Meds & vitamins</h3><span class="muted small">${done === meds.length ? '✅ All done' : `${done} of ${meds.length}`}</span></div>
+    <div class="card-head"><h3>${lab('💊', 'meds')}Meds & vitamins</h3><span class="muted small">${done === meds.length ? '✅ All done' : `${done} of ${meds.length}`}</span></div>
     ${groups.map(([t, list]) => `<div class="med-group">${groups.length > 1 ? `<div class="med-when">${t}</div>` : ''}${list.map(m => `<button class="med ${taken[m.id] ? 'on' : ''}" data-act="med" data-id="${m.id}">
       <span class="med-box">${taken[m.id] ? '✓' : ''}</span><span class="grow">${esc(m.name)}${medFood(m) ? `<span class="med-food">🍽️ with food</span>` : ''}</span>${taken[m.id] ? `<span class="muted tiny">${fmtTime(taken[m.id])}</span>` : ''}</button>`).join('')}</div>`).join('')}
     <button class="link-btn" data-act="editMeds">Edit list</button>
@@ -1247,7 +1265,7 @@ function cycleTrends() {
   const feelTop = [...fc.entries()].filter(([k]) => PERIOD_FEELS.some(f => f[0] === k)).sort((a, b) => b[1] - a[1]).slice(0, 3);
   const short = d => parseDate(d).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
   return `<section class="card gut-trends">
-    <div class="card-head"><h3>🌸 Cycle</h3></div>
+    <div class="card-head"><h3>${lab('🌸', 'flower')}Cycle</h3></div>
     <div class="big-stats"><div><b>${c.avg ?? '–'}</b><span>avg cycle (days)</span></div><div><b>${c.len ?? '–'}</b><span>avg period (days)</span></div><div><b>${c.day ?? '–'}</b><span>cycle day</span></div></div>
     <div class="facts">
       <div class="fact"><span>📅</span><div>Last started <b>${short(c.last)}</b>${c.next ? ` · next around <b>${short(c.next)}</b>` : ''}</div></div>
@@ -1339,7 +1357,7 @@ function notifyCard() {
     : !notify.installed() ? 'Add Pulse to your Home Screen first, then turn these on here.'
     : 'A few quiet reminders. Never more than a few a day.';
   return `<section class="card">
-    <h3>🔔 Notifications</h3>
+    <h3>${lab('🔔', 'bell')}Notifications</h3>
     <p class="muted small">${intro}</p>
     ${ui.notifyOn ? '' : `<button class="btn primary full" data-act="notifyOn">Turn on notifications</button>`}
     <button class="switch-row all-row" data-act="toggleAll"><span class="grow"><b>All reminders</b><div class="muted tiny">Turn every one below on or off at once.</div></span><span class="tick ${allNotifsOn() ? 'on' : ''}">${allNotifsOn() ? '✓' : ''}</span></button>
@@ -1428,7 +1446,7 @@ function weekCard(date) {
   if (w.water < 4 && w.foodDays >= 4) tryNext.push(`Hit your water goal ${w.water} of 7 days.`);
   const short = d => parseDate(d).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
   return `<section class="card week-card"><button class="pr-x" data-act="weekDone" data-d="${range[1]}" aria-label="Close">✕</button>
-    <div class="card-head"><h3>${icon('chart')}Your week</h3><span class="muted small">${short(range[0])} – ${short(range[1])}</span></div>
+    <div class="card-head"><h3>${lab('📊', 'chart')}Your week</h3><span class="muted small">${short(range[0])} – ${short(range[1])}</span></div>
     <div class="big-stats"><div><b>${w.sleep != null ? fmtSleep(w.sleep) : '–'}</b><span>avg sleep</span></div><div><b>${w.rec != null ? Math.round(w.rec) + '%' : '–'}</b><span>avg recovery</span></div><div><b>${w.cal != null ? fmt(w.cal) : '–'}</b><span>avg cal</span></div></div>
     <div class="facts">
       ${w.games.length ? `<div class="fact"><span>🏀</span><div>${w.games.map(esc).join(' · ')}</div></div>` : ''}
@@ -1553,7 +1571,7 @@ function recoveryHelpers() {
 }
 function recoveryCard() {
   const h = recoveryHelpers();
-  return `<section class="card gut-trends"><div class="card-head"><h3>💚 What helps you recover</h3></div>
+  return `<section class="card gut-trends"><div class="card-head"><h3>${lab('💚', 'heart')}What helps you recover</h3></div>
     ${h.rows < 8 ? `<p class="muted small">Shows up after about 2 weeks of logging.</p>`
       : h.list.length ? `<div class="facts">${h.list.slice(0, 4).map(x => `<div class="fact"><span>✅</span><div><b>${x.label}</b><div class="muted small">${x.yes}% recovery the next morning vs ${x.no}% when you didn't</div></div></div>`).join('')}</div>
         <p class="muted tiny">From ${h.rows} mornings. Patterns, not proof.</p>`
@@ -1825,7 +1843,7 @@ function showUpdate(force = false) {
 // ---------- journal ----------
 function journalCard(day) {
   return `<section class="card tap journal-card" data-act="journal">
-    <div class="card-head"><h3>📓 Journal <span class="lock">🔒</span></h3><span class="link">${day.notes ? 'Edit' : 'Write'}</span></div>
+    <div class="card-head"><h3>${lab('📓', 'journal')}Journal <span class="lock">🔒</span></h3><span class="link">${day.notes ? 'Edit' : 'Write'}</span></div>
     ${day.notes ? `<p class="journal-txt">${esc(day.notes)}</p>` : day.photos?.length ? '' : `<p class="muted small">Practice, mood, anything. Just for you.</p>`}
     ${day.photos?.length ? `<div class="j-photos">${day.photos.slice(0, 4).map(p => `<img src="${p.img}" alt="">`).join('')}</div>` : ''}
     <button class="talk-btn" data-act="journalTalk">🎙️ Talk instead of typing</button>
@@ -1894,7 +1912,7 @@ function prepCard() {
   if (!list.length) return '';
   const left = list.reduce((s, p) => s + p.left, 0);
   return `<section class="card prep-card">
-    <div class="card-head"><h3>🥡 Meal prep</h3><span class="muted small">${fmt(left)} container${left === 1 ? '' : 's'} ready</span></div>
+    <div class="card-head"><h3>${lab('🥡', 'box')}Meal prep</h3><span class="muted small">${fmt(left)} container${left === 1 ? '' : 's'} ready</span></div>
     ${prepRows(list)}
   </section>`;
 }
@@ -1977,7 +1995,7 @@ function fuelCard(d, day, t, g, ents) {
   const h = +timeStr().slice(0, 2), hard = actsOf(day).some(a => a !== 'rest') || gameOn(d);
   const low = hard ? h >= 17 && t.cal < g.cal * 0.6 : h >= 20 && t.cal < g.cal * 0.5;
   if (!low) return '';
-  return `<section class="card fuel-card"><div class="fuel-t">${icon('bolt')}Low on fuel today</div>
+  return `<section class="card fuel-card"><div class="fuel-t">${lab('⚡', 'bolt')}Low on fuel today</div>
     <p class="small">${fmt(t.cal)} of ${fmt(g.cal)} cal${hard ? ` on a ${gameOn(d) ? 'game' : 'training'} day` : ''}. A real meal or snack tonight helps you recover and sleep.</p>
     <button class="btn soft full" data-act="add">＋ Log food</button></section>`;
 }
@@ -1985,7 +2003,7 @@ function fuelCard(d, day, t, g, ents) {
 function waterCard(day, g) {
   const w = day.water || 0, pct = Math.min(100, w / (g.water || 1) * 100);
   return `<section class="card water">
-    <div class="card-head"><h3>💧 Water</h3><button class="link muted" data-act="waterAmt"><b class="tx">${fmt(w)}</b> / ${fmt(g.water)} oz</button></div>
+    <div class="card-head"><h3>${lab('💧', 'water')}Water</h3><button class="link muted" data-act="waterAmt"><b class="tx">${fmt(w)}</b> / ${fmt(g.water)} oz</button></div>
     <div class="w-track"><i style="width:${pct}%"></i></div>
     <div class="w-btns"><button data-act="water" data-oz="-8" aria-label="Remove 8 oz">−8</button>
       <button data-act="water" data-oz="8">+8</button><button data-act="water" data-oz="16">+16</button><button data-act="water" data-oz="32">+32</button>
@@ -2032,7 +2050,7 @@ function bodyCard(d) {
   ].filter(i => i[2] != null);
   const burn = d.burned ?? (d.active != null && d.resting != null ? d.active + d.resting : null);
   return `<section class="card body-card">
-    <div class="card-head"><h3>⌚ Recovery</h3><button class="link" data-act="body">${items.length || burn != null ? 'Edit' : ''}</button></div>
+    <div class="card-head"><h3>${lab('⌚', 'watch')}Recovery</h3><button class="link" data-act="body">${items.length || burn != null ? 'Edit' : ''}</button></div>
     <button class="burn" data-act="body">
       <div class="burn-total"><b>${burn != null ? fmt(burn) : '–'}</b><span>🔥 cal burned</span></div>
       <div class="burn-split"><div><b>${d.active != null ? fmt(d.active) : '–'}</b><span>active</span></div><div><b>${d.resting != null ? fmt(d.resting) : '–'}</b><span>resting</span></div></div>
@@ -2112,7 +2130,7 @@ function recipeListHTML() {
 function screenRecipes() {
   return `${header('Recipes', `${db.list('recipes').length} saved`, `<button class="top-btn" data-act="newRecipe">＋ New</button>`)}
   <div class="pad">
-    ${activePreps().length ? `<section class="card prep-card"><div class="card-head"><h3>🥡 In the fridge</h3></div>${prepRows(activePreps())}</section>`
+    ${activePreps().length ? `<section class="card prep-card"><div class="card-head"><h3>${lab('🥡', 'box')}In the fridge</h3></div>${prepRows(activePreps())}</section>`
       : db.list('recipes').length ? `<div class="prep-hint">🥡 <div><b>Meal prepping?</b> Open a recipe and tap <b>I meal-prepped this</b>. Pulse splits the batch into containers so each one is a single tap to log.</div></div>` : ''}
     ${db.list('recipes').length ? `<div class="search"><input type="search" placeholder="Search recipes" value="${esc(ui.recipeQ)}" data-input="recipeQ"></div>` : ''}
     <div class="list" id="recipeList">${recipeListHTML()}</div>
@@ -2124,7 +2142,7 @@ function screenRecipes() {
 // one links to real recipes online. Pulse never writes the recipe itself.
 function ideasCard() {
   const st = ui.ideas;
-  return `<section class="card ideas-card"><div class="card-head"><h3>💡 Meal prep inspo</h3>${st?.list ? `<button class="link" data-act="getIdeas">New ideas</button>` : ''}</div>
+  return `<section class="card ideas-card"><div class="card-head"><h3>${lab('💡', 'bulb')}Meal prep inspo</h3>${st?.list ? `<button class="link" data-act="getIdeas">New ideas</button>` : ''}</div>
     ${!st ? `<p class="muted small">Ideas picked from what you already make and eat, with real recipes to find online.</p><button class="btn soft full" data-act="getIdeas">✨ Give me ideas</button>`
       : st.loading ? `<div class="snap-wait"><span class="spin"></span> Thinking about what you'd like…</div>`
       : st.error ? `<p class="muted small">${st.error}</p><button class="btn soft full" data-act="getIdeas">Try again</button>`
@@ -2229,7 +2247,7 @@ function screenTrends() {
     </section>
 
     <section class="card">
-      <div class="card-head"><h3>🌙 Sleep schedule</h3><span class="muted small">${(() => { const b = days.filter(d => d.bed); return b.length ? `${b.filter(nearPlan).length}/${b.length} near plan` : ''; })()}</span></div>
+      <div class="card-head"><h3>${lab('🌙', 'sleep')}Sleep schedule</h3><span class="muted small">${(() => { const b = days.filter(d => d.bed); return b.length ? `${b.filter(nearPlan).length}/${b.length} near plan` : ''; })()}</span></div>
       ${sleepChart({ nights: days.map(d => d.bed && d.wake ? { bed: toMin(d.bed), wake: toMin(d.wake) < toMin(d.bed) ? toMin(d.wake) + 1440 : toMin(d.wake), goal: toMin(bedGoal(addDays(d.id, -1))) } : null), labels, goal: toMin(bedGoal(addDays(dateStr(), -1))), fmtT: v => fmtTime(fromMin(v)).replace(':00', '') })}
       <p class="muted tiny center">Each bar runs from bedtime (top) to wake-up. The green band is within 30 min of your bedtime goal.</p>
     </section>
@@ -2265,7 +2283,7 @@ function weekAvg(all, date) {
 }
 function weightCard(dates, labels) {
   const all = weighIns(), inRange = all.filter(d => d.id >= dates[0]);
-  const head = `<div class="card-head"><h3>⚖️ Body weight</h3><button class="pill-btn sm" data-act="logWeight">＋ Log weight</button></div>`;
+  const head = `<div class="card-head"><h3>${lab('⚖️', 'scale')}Body weight</h3><button class="pill-btn sm" data-act="logWeight">＋ Log weight</button></div>`;
   if (!all.length) return `<section class="card">${head}<p class="muted small">Weigh in a few mornings a week. Pulse shows a 7-day average, so daily swings don't matter.</p></section>`;
   const last = all[all.length - 1];
   const raw = dates.map(d => db.get('days', d)?.weight ?? null);
@@ -2306,7 +2324,7 @@ function gutTrends(dates) {
   const sym = new Map();
   inRange.forEach(e => (e.symptoms || []).forEach(s => sym.set(s, (sym.get(s) || 0) + 1)));
   return `<section class="card gut-trends">
-    <div class="card-head"><h3>🔍 Digestion patterns</h3></div>
+    <div class="card-head"><h3>${lab('🔍', 'search')}Digestion patterns</h3></div>
     <div class="big-stats"><div><b>${inRange.length}</b><span>episodes this range</span></div><div><b>${inRange.length ? (inRange.reduce((s, e) => s + e.severity, 0) / inRange.length).toFixed(1) : '–'}</b><span>avg severity /5</span></div><div><b>${new Set(inRange.map(e => e.date)).size}</b><span>days affected</span></div></div>
     ${sym.size ? `<p class="small">Most common: ${[...sym.entries()].sort((x, y) => y[1] - x[1]).slice(0, 3).map(s => `<b>${esc(s[0])}</b> (${s[1]})`).join(', ')}</p>` : ''}
     ${gutTiming(all)}
@@ -2355,7 +2373,7 @@ function gutDays() {
 function feelTrends(dates) {
   const all = db.list('feel');
   const inRange = all.filter(e => e.date >= dates[0]);
-  if (!all.length) return `<section class="card"><div class="card-head"><h3>😵‍💫 Feeling off</h3></div>
+  if (!all.length) return `<section class="card"><div class="card-head"><h3>${lab('😵‍💫', 'feel')}Feeling off</h3></div>
     <p class="muted small">Feeling off? Log it on Today. After a few, this shows what's different on those days.</p></section>`;
   const fc = new Map();
   inRange.forEach(e => (e.feelings || []).forEach(f => fc.set(f, (fc.get(f) || 0) + 1)));
@@ -2368,7 +2386,7 @@ function feelTrends(dates) {
   const daysWith = key => new Set(db.list('entries').filter(e => e.kind + ':' + e.refId === key).map(e => e.date)).size;
   foods.foods = foods.foods.filter(f => f.lift >= 1.5 && daysWith(f.key) < loggedDays * 0.6);
   return `<section class="card gut-trends">
-    <div class="card-head"><h3>😵‍💫 Feeling off</h3></div>
+    <div class="card-head"><h3>${lab('😵‍💫', 'feel')}Feeling off</h3></div>
     <div class="big-stats"><div><b>${inRange.length}</b><span>check-ins this range</span></div><div><b>${new Set(inRange.map(e => e.date)).size}</b><span>days affected</span></div></div>
     ${fc.size ? `<div class="chips">${[...fc.entries()].sort((x, y) => y[1] - x[1]).slice(0, 5).map(f => `<span class="chip sm">${feelEmoji(f[0])} ${esc(f[0])} · ${f[1]}</span>`).join('')}</div>` : ''}
     ${periodShare(all, 'check-ins') ? `<div class="facts">${periodShare(all, 'check-ins')}</div>` : ''}
@@ -2436,7 +2454,7 @@ function screenMe() {
       </div>
       <p class="muted tiny">${plural(db.list('foods').length, 'food')} · ${plural(db.list('recipes').length, 'recipe')} · ${plural(new Set(db.list('entries').map(e => e.date)).size, 'day')} logged</p>
     </section>
-    ${DEV ? `<section class="card dev-card"><h3>🛠️ Developer mode</h3><p class="muted small">Test version with sample data. Carly's app doesn't change until you say push. Tap any change to see it.</p>
+    ${DEV ? `<section class="card dev-card"><h3>${lab('🛠️', 'tool')}Developer mode</h3><p class="muted small">Test version with sample data. Carly's app doesn't change until you say push. Tap any change to see it.</p>
       <div class="whatsnew">${WHATS_NEW.map(([k, t, d], i) => `<button class="wn" data-act="devShow" data-k="${k}"><span class="wn-n">${i + 1}</span><span class="grow"><b>${t}</b><span class="muted tiny">${d}</span></span><span class="chev">›</span></button>`).join('')}</div>
       <button class="btn soft full mt" data-act="devLeave">Leave developer mode</button></section>` : ''}
     <button class="ver" data-act="verTap">Pulse ${APP_VERSION}${DEV ? ' · dev' : ''}</button>
@@ -2535,6 +2553,7 @@ const acts = {
     try { localStorage.setItem('pulseDev', '1'); } catch {}
     location.replace('dev/');
   },
+  lookSwap: () => { try { localStorage.setItem('pulseLook', NEWLOOK ? 'old' : 'new'); sessionStorage.setItem('pulseQuiet', '1'); } catch {} location.reload(); },
   devLeave: () => { try { localStorage.removeItem('pulseDev'); } catch {} location.replace('../'); },
   winPreview: () => winScreen(GAMES.find(g => g.result?.startsWith('W')) || { ...GAMES[0], result: 'W 72-65' }),
   winDone: d => { try { localStorage.setItem('pulseWinSeen', JSON.stringify([...winSeen(), d.d])); } catch {} queueRender(); },
@@ -2619,7 +2638,7 @@ function showTabMenu(btn) {
   closeTabMenu();
   const r = btn.getBoundingClientRect(), el = document.createElement('div');
   el.className = 'tab-menu';
-  el.innerHTML = list.map(([k, ic, label]) => `<button data-k="${k}">${ic === 'brick' ? BRICK : icon(ic)}<span>${label}</span></button>`).join('');
+  el.innerHTML = list.map(([k, ic, label]) => `<button data-k="${k}">${ic === 'brick' ? brickIc() : icon(ic)}<span>${label}</span></button>`).join('');
   document.body.appendChild(el);
   const w = el.offsetWidth;
   el.style.left = Math.max(12, Math.min(innerWidth - w - 12, r.left + r.width / 2 - w / 2)) + 'px';
@@ -2648,7 +2667,7 @@ function openLogMenu() {
   const el = document.createElement('div');
   el.className = 'log-menu';
   el.innerHTML = `<div class="lm-back"></div><div class="lm-panel" role="menu">
-    <div class="lm-grid">${QUICK.map(([k, ic, label]) => `<button data-k="${k}" role="menuitem">${ic === 'brick' ? BRICK : icon(ic)}<span>${label}</span></button>`).join('')}</div></div>`;
+    <div class="lm-grid">${QUICK.map(([k, ic, label, e]) => `<button data-k="${k}" role="menuitem">${ic === 'brick' ? brickIc() : NEWLOOK ? icon(ic) : `<span class="lm-e">${e}</span>`}<span>${label}</span></button>`).join('')}</div></div>`;
   document.body.appendChild(el);
   $('#fab').classList.add('open');
   requestAnimationFrame(() => el.classList.add('on'));
@@ -2754,7 +2773,7 @@ function openPicker({ meal, date, mode = 'log', onPick }) {
       rows = db.list('recipes').sort((a, b) => a.name.localeCompare(b.name)).map(r => ['recipe', r, 'Recipe']);
     }
     const preps = mode === 'log' && !q && tab === 'recent' ? activePreps() : [];
-    s.$('#plist').innerHTML = (preps.length ? `<h4 class="sec">🥡 From your meal prep</h4>${preps.map(p => `<button class="row" data-x="prep" data-id="${p.id}">
+    s.$('#plist').innerHTML = (preps.length ? `<h4 class="sec">${lab('🥡', 'box')}From your meal prep</h4>${preps.map(p => `<button class="row" data-x="prep" data-id="${p.id}">
         ${thumb(p.photo, foodEmoji(p.name, '🥡'))}<div class="row-main"><div class="row-name">${esc(p.name)}</div><div class="row-sub">1 container · ${fmt(prepMacros(p).cal)} cal · ${fmt(p.left)} left</div></div><span class="row-plus">＋</span></button>`).join('')}<h4 class="sec">Recent</h4>` : '')
       + (rows.length ? rows.map(([k, o, sub]) => `<button class="row" data-x="pick" data-k="${k}" data-id="${o.id}">
         ${thumb(o.photo, foodEmoji(o.name, k === 'recipe' ? '🍲' : '🥣'))}<div class="row-main"><div class="row-name">${esc(o.name)}${o.fav ? ' <span class="star">★</span>' : ''}${gfBadge(k, o)}</div><div class="row-sub">${sub}</div></div><span class="row-plus">＋</span></button>`).join('')
@@ -2989,7 +3008,7 @@ function openFoodForm({ food = null, prefill = {}, onSaved } = {}) {
       </div>
       <div class="calc-hint" id="hint"></div>
       <div class="field"><label for="ff-pieces">Pieces per serving <span class="muted">— optional, for things you count</span></label><div class="unit-in"><input id="ff-pieces" data-k="pieces" inputmode="decimal" value="${esc(f.pieces ?? '')}" placeholder="${pieceInfo(f) ? fmt(pieceInfo(f).n) + ' (from the serving name)' : 'e.g. 13'}"><span>pcs</span></div></div>
-      ${gfOn() ? `<h4 class="sec">🌾 Gluten <span class="muted">— check the allergen line on the label</span></h4>${gfPicker(f.gf)}` : ''}
+      ${gfOn() ? `<h4 class="sec">${lab('🌾', 'wheat')}Gluten <span class="muted">— check the allergen line on the label</span></h4>${gfPicker(f.gf)}` : ''}
       <h4 class="sec">Tags <span class="muted">— helps find stomach triggers</span></h4>
       <div class="chips">${TAGS.map(t => `<button class="chip sm ${tags.has(t) ? 'on' : ''}" data-x="tag" data-t="${esc(t)}">${esc(t)}</button>`).join('')}</div>
       <label class="check"><input type="checkbox" id="ff-fav" ${f.fav ? 'checked' : ''}> ★ Favorite (shows at the top)</label>
@@ -3283,7 +3302,7 @@ function openBody(date) {
   const fld = (k, label, unit, ph = '') => `<div class="field"><label>${label}</label><div class="unit-in"><input data-k="${k}" inputmode="decimal" value="${d[k] ?? ''}" placeholder="${ph}"><span>${unit}</span></div></div>`;
   const s = openSheet({
     title: `Recovery · ${fmtDay(date)}`, full: true, lock: true,
-    body: `<h4 class="sec">🌙 Sleep (last night)</h4>
+    body: `<h4 class="sec">${lab('🌙', 'sleep')}Sleep (last night)</h4>
       <div class="grid2">
         <div class="field"><label>Went to bed</label><input type="time" id="sb" value="${d.bed || ''}"></div>
         <div class="field"><label>Woke up</label><input type="time" id="sw" value="${d.wake || ''}"></div>
@@ -3292,12 +3311,12 @@ function openBody(date) {
         ${fld('sleepPerf', 'Sleep performance', '%')}
       </div>
       <p class="muted tiny">Leave hours blank and Pulse works them out from bed and wake time. If your Whoop shows actual time asleep, type that in instead.</p>
-      <h4 class="sec">🔥 Calories burned</h4>
+      <h4 class="sec">${lab('🔥', 'flame')}Calories burned</h4>
       <div class="cal3">${fld('active', 'Active', 'cal')}${fld('resting', 'Resting', 'cal')}${fld('burned', 'Total', 'cal')}</div>
       <p class="muted tiny" id="calHint">Fill in any two and Pulse does the math.</p>
-      <h4 class="sec">⌚ Whoop / Apple Watch</h4>
+      <h4 class="sec">${lab('⌚', 'watch')}Whoop / Apple Watch</h4>
       <div class="grid2">${fld('recovery', 'Recovery', '%')}${fld('strain', 'Strain', '/21')}${fld('rhr', 'Resting HR', 'bpm')}${fld('hrv', 'HRV', 'ms')}${fld('steps', 'Steps', '')}</div>
-      <h4 class="sec">🔋 How do you feel?</h4>
+      <h4 class="sec">${lab('🔋', 'battery')}How do you feel?</h4>
       <div class="chips energy">${[1, 2, 3, 4, 5].map(v => `<button class="chip ${energy === v ? 'on' : ''}" data-x="en" data-v="${v}">${['😴', '😕', '🙂', '😃', '🔥'][v - 1]} ${v}</button>`).join('')}</div>`,
     footer: `<button class="btn ghost" data-x="close">Cancel</button><button class="btn primary grow" data-x="save">Save</button>`,
   });
@@ -3461,7 +3480,7 @@ function openFeel({ log = null, date = ui.date } = {}) {
   });
   function why() {
     const sig = offSignals(s.$('#fd').value || e.date, s.$('#ft').value || e.time);
-    s.$('#why').innerHTML = `<div class="why-box"><h4>🔎 What might be behind it</h4>
+    s.$('#why').innerHTML = `<div class="why-box"><h4>${lab('🔎', 'search')}What might be behind it</h4>
       ${sig.length ? sig.map(x => `<div class="why"><span class="why-ico">${x.e}</span><div><div>${x.t}</div><div class="muted tiny">${x.d}</div></div></div>`).join('')
         : `<p class="small muted">Nothing stands out in what's logged. Logging food, sleep and recovery gives this more to go on, and after a few check-ins Trends compares your off days with normal ones.</p>`}
       <p class="muted tiny">If it's severe, sudden, or keeps happening, tell your athletic trainer or a doctor.</p></div>`;
@@ -3533,7 +3552,7 @@ function openCalendar() {
       <div><b>${logged.length}</b><span>days logged</span></div><div><b>${logged.length ? fmt(avg('cal')) : '–'}</b><span>avg cal</span></div>
       <div><b>${logged.length ? fmt(avg('p')) + 'g' : '–'}</b><span>avg protein</span></div><div><b>${nEp}</b><span>symptom logs</span></div></div></div>`;
     const gms = GAMES.filter(g => g.date.startsWith(month));
-    s.$('#calGames').innerHTML = gms.length ? `<h4 class="sec">🏀 Games this month</h4>${gms.map(g => `<button class="row" data-x="day" data-d="${g.date}">
+    s.$('#calGames').innerHTML = gms.length ? `<h4 class="sec">${lab('🏀', 'ball')}Games this month</h4>${gms.map(g => `<button class="row" data-x="day" data-d="${g.date}">
       <img class="team-logo sm" src="${teamLogo(g)}" alt=""><div class="row-main"><div class="row-name">${vsAt(g)} ${esc(g.opp)}</div>
       <div class="row-sub">${parseDate(g.date).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })} · ${g.result ? esc(g.result) : g.postponed ? 'Postponed' : gameTime(g)}${g.home ? ' · Home' : ' · ' + esc(g.where)}</div></div><span class="chev">›</span></button>`).join('')}` : '';
   }
@@ -3853,6 +3872,8 @@ function startApp({ first = false } = {}) {
   try { quiet = !!sessionStorage.getItem('pulseQuiet'); sessionStorage.removeItem('pulseQuiet'); } catch {}
   if (!quiet || first) splash(first);
   if (DEMO) document.body.insertAdjacentHTML('beforeend', `<div class="demo-tag${DEV ? ' dev' : ''}">${DEV ? 'DEV · sample data' : 'Sample data'}</div>`);
+  // Temporary, while comparing designs: flip between the old and new look.
+  if (DEV) document.body.insertAdjacentHTML('beforeend', `<button class="look-swap" data-act="lookSwap">${NEWLOOK ? 'New look' : 'Old look'} · switch</button>`);
   navigator.storage?.persist?.();
   notify.clearStale(handledNotes());
   if (DEMO && new URLSearchParams(location.search).has('win')) setTimeout(() => acts.winPreview(), 2200);
@@ -4127,7 +4148,7 @@ const brickOn = d => { const [a, z] = dayBounds(d); return db.list('brick').redu
 function brickRow(d) {
   const on = d === dateStr() ? brickNow() : null, total = brickOn(d), n = brickList(d).length;
   return `<section class="card brick-card"><div class="brick-row">
-    <span class="brick-ico">${BRICK}</span>
+    <span class="brick-ico">${brickIc()}</span>
     <div class="grow"><b>Phone brick</b><div class="muted small">${total >= 1 ? `<b class="tx">${dur(total)}</b> ${d === dateStr() ? 'today' : 'that day'}${n > 1 ? ` · ${n} times` : ''}` : 'Nothing logged yet'}${on ? ' · timer running' : ''}</div></div>
     ${on ? `<button class="btn soft" data-act="brickStop">Stop timer</button>` : ''}<button class="btn primary" data-act="brickLog">＋ Add time</button>
   </div></section>`;
@@ -4202,7 +4223,7 @@ function brickTrends(dates) {
   const sl = dates.map(d => ({ m: brickOn(d), s: db.get('days', addDays(d, 1))?.sleepMin })).filter(x => x.s != null);
   const avgOf = l => l.length ? l.reduce((a, x) => a + x.s, 0) / l.length : null;
   const yes = avgOf(sl.filter(x => x.m >= 120)), no = avgOf(sl.filter(x => x.m < 120));
-  return `<section class="card"><div class="card-head"><h3>${BRICK} Phone brick</h3><span class="muted small">${dur(mins.reduce((a, b) => a + b, 0))} total</span></div>
+  return `<section class="card"><div class="card-head"><h3>${brickIc()}${NEWLOOK ? '' : ' '}Phone brick</h3><span class="muted small">${dur(mins.reduce((a, b) => a + b, 0))} total</span></div>
     ${barChart({ values: mins.map(m => Math.round(m / 6) / 10), labels: dates.map(d => { const x = parseDate(d); return `${x.getMonth() + 1}/${x.getDate()}`; }), dates, color: 'var(--c)', fmtY: x => x + 'h' })}
     <div class="big-stats"><div><b>${on.length}</b><span>days bricked</span></div><div><b>${on.length ? dur(on.reduce((a, b) => a + b, 0) / on.length) : '–'}</b><span>avg on those days</span></div><div><b>${dur(Math.max(0, ...db.list('brick').map(b => b.mins ?? brickMin(b))))}</b><span>longest</span></div></div>
     ${yes != null && no != null && sl.filter(x => x.m >= 120).length >= 3 && sl.filter(x => x.m < 120).length >= 3 ? `<p class="small">After days with 2h+ bricked you slept <b>${dur(yes)}</b>, vs <b>${dur(no)}</b> other nights.</p>` : ''}
@@ -4219,7 +4240,7 @@ function injuryRow(d) {
   const bySpot = {};
   recent.sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time)).forEach(x => { bySpot[spotName(x)] = x; });
   const list = Object.values(bySpot).slice(-3);
-  return `<section class="card inj-card"><div class="card-head"><h3>🩹 Body</h3><button class="link" data-act="injuryLog">＋ Log</button></div>
+  return `<section class="card inj-card"><div class="card-head"><h3>${lab('🩹', 'hurt')}Body</h3><button class="link" data-act="injuryLog">＋ Log</button></div>
     ${list.length ? list.map(x => `<button class="inj" data-act="injuryLog" data-id="${x.id}"><span class="grow">${esc(spotName(x))[0].toUpperCase() + esc(spotName(x)).slice(1)} · ${esc(x.kind.toLowerCase())}<div class="muted tiny">${x.date === d ? 'today' : fmtDay(x.date)}${x.notes ? ' · ' + esc(x.notes) : ''}</div></span><span class="pain p${Math.min(3, Math.ceil(x.pain / 3.4))}">${x.pain}</span></button>`).join('')
       : `<p class="muted small">Sore, hurt or off? Log where and how bad, and Pulse looks for what sets it off.</p>`}
   </section>`;
@@ -4285,7 +4306,7 @@ function injuryPatterns() {
 function injuryTrends() {
   const p = injuryPatterns();
   if (!db.list('injuries').length) return '';
-  return `<section class="card gut-trends"><div class="card-head"><h3>🩹 What flares it up</h3></div>
+  return `<section class="card gut-trends"><div class="card-head"><h3>${lab('🩹', 'hurt')}What flares it up</h3></div>
     ${p.length ? p.map(x => `<div class="inj-sum"><b>${esc(x.name[0].toUpperCase() + x.name.slice(1))}</b> <span class="muted small">${x.n} logs · avg ${fmt(x.avg)}/10 · recent ${x.last.join(' → ')}</span>
       ${x.found.length ? x.found.map(f => `<div class="fact"><span>⚠️</span><div>Worse <b>${f.label}</b> (${f.a}% of bad days vs ${f.b}% of better ones)</div></div>`).join('') : '<p class="muted small">No clear pattern yet.</p>'}</div>`).join('')
       : `<p class="muted small">Log the same spot a few times (good and bad days) and patterns show up here.</p>`}

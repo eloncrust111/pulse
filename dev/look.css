@@ -1,0 +1,200 @@
+/* =====================================================================
+   New look (dev, 2026-12). The same Portland purple colors as before, with a
+   calmer design: Geist type, lighter weights, sentence case, one corner and
+   spacing rhythm, line icons, a floating tab bar. Loaded after styles.css;
+   in developer mode the old/new switch turns this file off to compare.
+   Built with unslop by Damir Sokolovsky (@heydamir), CC BY 4.0.
+   ===================================================================== */
+@font-face { font-family: 'Geist'; src: url(fonts/geist.woff2) format('woff2'); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: 'Geist Mono'; src: url(fonts/geist-mono.woff2) format('woff2'); font-weight: 100 900; font-display: swap; }
+:root { --raised: var(--lav-3); --text-2: color-mix(in srgb, var(--text) 74%, var(--bg)); --accent: var(--purple-3); --ease: cubic-bezier(.22, 1, .36, 1); }
+body { font-family: 'Geist', -apple-system, system-ui, sans-serif; font-size: 15px; }
+.big, .ring-center .big, .sleep-big, .burn-total b, .stat-v, .kv b, .mb-top b, .gr small, .ev-t, .meal-cal, .e-cal, .tx, .num, .big-stats b { font-family: 'Geist Mono', ui-monospace, monospace; font-variant-numeric: tabular-nums; }
+h1, h2, h3, h4, b, strong { font-weight: 500; }
+h3 { font-size: 16px; }
+
+/* lighter weights and sentence case everywhere (the words don't change) */
+.datebtn { font-weight: 500; }
+.pill-btn { font-weight: 500; }
+.ring-center .big { font-weight: 600; }
+.mb-top span:first-child { font-weight: 500; }
+.meal-title { font-weight: 500; }
+.e-cal { font-weight: 500; }
+.add-btn { font-weight: 500; }
+.w-btns button { font-weight: 500; }
+.stat-v { font-weight: 600; }
+.badge { font-weight: 600; }
+.feel-btn { font-weight: 500; }
+.row-plus { font-weight: 600; }
+.unit-in.big input { font-weight: 600; }
+.seg button { font-weight: 500; }
+.amt-name { font-weight: 500; }
+.amt-input input { font-weight: 600; }
+.fuel-t { font-weight: 600; }
+.calc label { font-weight: 500; }
+.avatar { font-weight: 600; }
+.name-in { font-weight: 500; }
+.thumb.ph { font-weight: 600; }
+.cal-wd span { font-weight: 500; }
+.cal-n { font-weight: 500; }
+.prep-eat { font-weight: 500; }
+.gb-k { font-weight: 600; }
+.gb-t { font-weight: 600; }
+.act-chip { font-weight: 500; }
+.sleep-big { font-weight: 600; }
+.sleep-times { font-weight: 500; }
+.streak { font-weight: 600; }
+.med-box { font-weight: 600; }
+.gf-pick button span { font-weight: 500; }
+.num-field input { font-weight: 600; }
+.paste-bar { font-weight: 600; }
+.demo-tag { font-weight: 500; }
+.train .tick { font-weight: 600; }
+.train-l { font-weight: 500; }
+.talk-btn { font-weight: 500; }
+.talk-big { font-weight: 600; }
+.win-t { font-weight: 600; }
+.win-s { font-weight: 500; }
+.ask-pill { font-weight: 500; }
+.gr.done .gr-ring span { font-weight: 600; }
+.rings-all { font-weight: 600; }
+.burn-total b { font-weight: 600; }
+.burn-split b { font-weight: 500; }
+.cal3 input.auto { font-weight: 500; }
+.hs-lead { font-weight: 500; }
+.hs li::before { font-weight: 600; }
+.msg.assistant .ans-h { font-weight: 600; }
+.ob-n { font-weight: 500; }
+.ob-ok { font-weight: 500; }
+.demo-tag.new { font-weight: 500; }
+.snap-tick { font-weight: 600; }
+.snap-name { font-weight: 500; }
+.snap-macros input { font-weight: 500; }
+.gp-t { font-weight: 500; }
+.gp-now { font-weight: 600; }
+.idea-go { font-weight: 500; }
+.ob-plan b { font-weight: 600; }
+.gb-tap { font-weight: 500; }
+.tour-n { font-weight: 500; }
+.tick { font-weight: 600; }
+.ev.game .grow { font-weight: 500; }
+.due-head { font-weight: 600; }
+.todo-box { font-weight: 600; }
+.pain { font-weight: 600; }
+.wn-n { font-weight: 600; }
+.me-btn { font-weight: 600; }
+.quick button { font-weight: 500; }
+.wk-label { font-weight: 600; }
+.pday-dow { font-weight: 600; }
+.pday-n { font-weight: 600; }
+.pday-tag { font-weight: 600; }
+.pday-done { font-weight: 600; }
+.hero-check { font-weight: 600; }
+.mb-left.hit { font-weight: 600; }
+.gb-k { text-transform: none; letter-spacing: 0; }
+.msg.assistant .ans-h { text-transform: none; letter-spacing: 0; }
+.gp-now { text-transform: none; letter-spacing: 0; }
+.due-head { text-transform: none; letter-spacing: 0; }
+.pday-dow { text-transform: none; letter-spacing: 0; }
+
+/* header: same purple, calmer type */
+.top h1 { font-weight: 500; letter-spacing: -.01em; }
+.datebtn { font-weight: 500; letter-spacing: -.01em; }
+.hello { font-size: 14px; }
+.ask-pill, .top-btn, .pill-btn { font-weight: 500; }
+
+/* cards: one radius, one padding, line icons in titles */
+.card { border-radius: 16px; padding: 20px; margin: 12px 16px; }
+.card.hero { margin-top: -48px; }
+.card-head { margin-bottom: 12px; }
+.card-head h3, h4.sec, .sec, .fuel-t, .gb-k { display: flex; align-items: center; gap: 8px; }
+.card-head h3 .ic, h4 .ic, .fuel-t .ic, .gb-k .ic { width: 18px; height: 18px; stroke-width: 1.6; flex: none; }
+.card-head h3 .ic, h4 .ic { color: var(--purple-3); }
+.card-head h3 .brick-ic, .brick-ico .ic { color: var(--text-2); }
+.ring-fg { transition: stroke-dashoffset .5s var(--ease); }
+.ring-center .big { font-weight: 500; letter-spacing: -.02em; }
+.kv { border-bottom-style: solid; }
+.mb-track { height: 6px; }
+.gr-ring span .ic { width: 18px; height: 18px; stroke-width: 1.7; }
+.gr-ring span { color: var(--text-2); }
+
+/* low fuel: a quiet note, not a side stripe */
+.fuel-card { border-left: 0; }
+.fuel-t { font-size: 16px; }
+.fuel-t .ic { color: var(--warn); }
+.gb-k { font-size: 13px; }
+.gb-t { font-size: 20px; }
+.team-logo { border-radius: 12px; }
+.next-game, .nextup-empty, .game-banner { border-radius: 16px; }
+.due-head { color: var(--muted); font-size: 13px; margin: 16px 0 4px; }
+
+/* quick log grid */
+.quick { gap: 8px; margin: 0 16px 16px; }
+.quick button { border-radius: 14px; min-height: 76px; gap: 8px; font-weight: 500; font-size: 12px; transition: transform .15s var(--ease), background-color .15s var(--ease); }
+.quick button span { color: var(--purple-3); }
+.quick button .ic { width: 22px; height: 22px; stroke-width: 1.6; }
+.quick button.on span { color: inherit; }
+.quick button:active { transform: scale(.97); }
+
+/* controls: one radius, quick presses */
+.btn { border-radius: 12px; transition: transform .15s var(--ease), background-color .15s var(--ease); }
+.btn:active { transform: scale(.98); }
+.seg { border-radius: 12px; }
+.seg button { border-radius: 9px; }
+.w-btns button { border-radius: 10px; font-family: 'Geist Mono', ui-monospace, monospace; }
+.brick-ico .ic { width: 28px; height: 28px; stroke-width: 1.5; }
+.ic text { font-family: 'Geist', system-ui, sans-serif; }
+
+/* big title shrinks into a small top bar */
+.mini-top { position: fixed; top: 0; left: 0; right: 0; z-index: 25; padding: calc(env(safe-area-inset-top) + 10px) 72px 10px; text-align: center;
+  font-size: 16px; font-weight: 500; color: var(--text); background: color-mix(in srgb, var(--bg) 90%, transparent);
+  -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); box-shadow: 0 1px 0 var(--line);
+  opacity: 0; transform: translateY(-8px); pointer-events: none; transition: opacity .2s var(--ease), transform .2s var(--ease); }
+body.scrolled .mini-top { opacity: 1; transform: none; }
+body.noscroll .mini-top { opacity: 0; }
+
+/* floating pill tab bar */
+#nav { left: 16px; right: 16px; bottom: calc(env(safe-area-inset-bottom) + 12px); margin: 0 auto; max-width: 528px; height: 64px; padding: 0 8px;
+  border: 0; border-radius: 32px; background: color-mix(in srgb, var(--card) 92%, transparent); box-shadow: 0 0 0 1px var(--line), 0 8px 24px rgba(20, 14, 60, .18);
+  align-items: center; transition: transform .25s var(--ease); transform-origin: 50% 100%; }
+#nav button { height: 52px; border-radius: 26px; font-weight: 500; font-size: 11px; gap: 2px; -webkit-touch-callout: none; transition: color .15s var(--ease), background-color .15s var(--ease); }
+#nav svg { width: 22px; height: 22px; stroke-width: 1.7; }
+#nav button.on { background: var(--lav-3); }
+#nav button.on svg { stroke-width: 1.9; }
+#nav.mini { transform: translateY(8px) scale(.9); }
+#nav svg.tap { animation: tabTap .32s var(--ease); }
+@keyframes tabTap { 0% { transform: scale(1); } 40% { transform: scale(.82); } 100% { transform: scale(1); } }
+#main { padding-bottom: calc(112px + env(safe-area-inset-bottom)); }
+main.slide-l { animation: slideL .3s var(--ease); }
+main.slide-r { animation: slideR .3s var(--ease); }
+@keyframes slideL { from { opacity: 0; transform: translateX(16px); } }
+@keyframes slideR { from { opacity: 0; transform: translateX(-16px); } }
+
+/* press and hold a tab */
+.tab-menu { position: fixed; z-index: 60; display: flex; gap: 4px; padding: 6px; border-radius: 16px; background: var(--card);
+  box-shadow: 0 0 0 1px var(--line), 0 12px 32px rgba(20, 14, 60, .25); opacity: 0; transform: translateY(8px) scale(.96); transform-origin: 50% 100%;
+  transition: opacity .18s var(--ease), transform .18s var(--ease); }
+.tab-menu.on { opacity: 1; transform: none; }
+.tab-menu button { border: 0; background: none; color: var(--text); font-size: 12px; font-weight: 500; display: flex; flex-direction: column; align-items: center; gap: 6px;
+  width: 72px; padding: 10px 4px; border-radius: 10px; }
+.tab-menu button:active { background: var(--lav-3); }
+.tab-menu .ic { width: 22px; height: 22px; stroke-width: 1.6; color: var(--purple-3); }
+
+/* + grows up into the log menu */
+#fab { right: max(20px, calc(50vw - 260px)); bottom: calc(env(safe-area-inset-bottom) + 88px); width: 56px; height: 56px; background: var(--purple-3);
+  box-shadow: 0 6px 18px rgba(20, 14, 60, .28); display: grid; place-items: center; font-size: 0; transition: transform .22s var(--ease); z-index: 41; }
+#fab svg { width: 26px; height: 26px; fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; transition: transform .22s var(--ease); }
+#fab.open svg { transform: rotate(45deg); }
+.log-menu { position: fixed; inset: 0; z-index: 40; }
+.lm-back { position: absolute; inset: 0; background: rgba(12, 9, 30, .45); opacity: 0; transition: opacity .2s var(--ease); }
+.lm-panel { position: absolute; right: max(16px, calc(50vw - 264px)); bottom: calc(env(safe-area-inset-bottom) + 156px); width: min(360px, calc(100vw - 32px));
+  padding: 8px; border-radius: 20px; background: var(--card); box-shadow: 0 0 0 1px var(--line), 0 16px 40px rgba(20, 14, 60, .3);
+  transform-origin: calc(100% - 28px) calc(100% + 40px); transform: scale(.2); opacity: 0; transition: transform .26s var(--ease), opacity .2s var(--ease); }
+.log-menu.on .lm-back { opacity: 1; }
+.log-menu.on .lm-panel { transform: none; opacity: 1; }
+.lm-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
+.lm-grid button { border: 0; background: none; color: var(--text); font-size: 12px; font-weight: 500; display: flex; flex-direction: column; align-items: center; gap: 8px;
+  padding: 12px 4px; border-radius: 12px; }
+.lm-grid button:active { background: var(--lav-3); }
+.lm-grid .ic { width: 22px; height: 22px; stroke-width: 1.6; color: var(--purple-3); }
+.demo-tag, .demo-tag.dev { bottom: calc(env(safe-area-inset-bottom) + 96px); left: 16px; }

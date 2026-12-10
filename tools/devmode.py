@@ -13,7 +13,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 DEV = ROOT / 'dev'
-APP = ['index.html', 'styles.css', 'config.js', 'manifest.webmanifest', 'manifest-demo.webmanifest', 'js', 'icons', 'fonts']
+APP = ['index.html', 'styles.css', 'look.css', 'config.js', 'manifest.webmanifest', 'manifest-demo.webmanifest', 'js', 'icons', 'fonts']
 
 
 def copy(src, dst):
