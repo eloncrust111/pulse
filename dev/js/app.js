@@ -112,9 +112,14 @@ function toast(msg) {
 const sheets = [];
 function labelFields(root) {
   root.querySelectorAll('.field').forEach(f => {
-    const l = f.querySelector(':scope > label'), c = f.querySelector('input:not([type="hidden"]), select, textarea');
-    if (!l || !c || c.hasAttribute('aria-label') || l.htmlFor || l.contains(c)) return;
-    if (c.id) l.htmlFor = c.id; else c.setAttribute('aria-label', l.textContent.trim());
+    const l = f.querySelector(':scope > label'), cs = [...f.querySelectorAll('input:not([type="hidden"]), select, textarea')];
+    if (!l || !cs.length || l.contains(cs[0])) return;
+    const name = l.textContent.trim();
+    cs.forEach((c, i) => {
+      if (c.hasAttribute('aria-label') || (i === 0 && l.htmlFor)) return;
+      if (i === 0 && c.id) l.htmlFor = c.id;
+      else c.setAttribute('aria-label', cs.length > 1 ? `${name}, ${c.type === 'time' ? 'time' : c.type === 'date' ? 'date' : i + 1}` : name);
+    });
   });
 }
 function openSheet({ title = '', body = '', footer = '', full = false, lock = false, onMount }) {
@@ -921,7 +926,7 @@ function checkRings() {
 function celebrate(msg, big = false) {
   if (msg) toast(msg);
   buzz();
-  if (document.querySelector('canvas.confetti')) return;
+  if (calmMotion() || document.querySelector('canvas.confetti')) return;
   const cv = document.createElement('canvas');
   cv.className = 'confetti';
   const k = Math.min(devicePixelRatio || 1, 2), W = innerWidth, H = innerHeight;
@@ -1636,7 +1641,7 @@ function medsTimeRow() {
   const meds = medList();
   if (!meds.length) return `<button class="btn soft full mb" data-act="editMeds">💊 Add your meds first</button>`;
   const opts = (from, to, cur) => { let o = ''; for (let m = from; m <= to; m += 30) { const v = `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; o += `<option value="${v}" ${v === cur ? 'selected' : ''}>${fmtTime(v)}</option>`; } return o; };
-  const row = (label, key, html) => `<div class="kv-row remind-row"><span>${label}</span><select class="time-in" data-change="${key}">${html}</select></div>`;
+  const row = (label, key, html) => `<div class="kv-row remind-row"><span>${label}</span><select class="time-in" data-change="${key}" aria-label="${label.replace(/^\S+\s/, '')} time">${html}</select></div>`;
   return `<div class="remind">
     ${meds.some(m => medWhen(m) !== 'Night') ? row('☀️ Morning meds', 'medsAm', opts(300, 780, medsAm())) : ''}
     ${meds.some(m => medWhen(m) === 'Night') ? row('🌙 Night meds', 'medsPm', opts(960, 1410, medsPm())) : ''}
@@ -2096,7 +2101,7 @@ function startTour(list = TOUR, onEnd) {
     const t = document.querySelector(steps[i][0]);
     // Skip a step whose spot isn't on screen today (no game, nothing due…).
     if (!t) { if (i < steps.length - 1) { i++; return show(); } return end(); }
-    if (!t.closest('#nav, #fab')) t.scrollIntoView({ block: 'center' });
+    if (!t.closest('#nav, #fab')) { t.style.scrollMarginTop = '90px'; t.scrollIntoView({ block: t.offsetHeight > innerHeight * 0.3 ? 'start' : 'center' }); }
     setTimeout(place, 60);
   }
   el.addEventListener('click', e => {
@@ -2906,6 +2911,10 @@ document.addEventListener('click', e => {
   const el = e.target.closest('[data-act]');
   if (el && outsideSheet(el) && acts[el.dataset.act]) acts[el.dataset.act](el.dataset, el, e);
 });
+// Labels that act as buttons (Snap meal) open with Enter or Space too.
+document.addEventListener('keydown', e => {
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.matches?.('label[role="button"]')) { e.preventDefault(); e.target.click(); }
+});
 document.addEventListener('input', e => {
   const el = e.target.closest('[data-input]');
   if (el && outsideSheet(el)) inputs[el.dataset.input]?.(el, e);
@@ -3148,7 +3157,7 @@ function openPicker({ meal, date, mode = 'log', onPick }) {
         <button class="tool" data-x="new"><span>📷</span>New food</button>
         <button class="tool" data-x="scan"><span>▦</span>Scan</button>
         <button class="tool" data-x="online"><span>🔎</span>Online</button>
-        ${mode === 'log' ? `<label class="tool" role="button"><span>🍽️</span>Snap meal<input type="file" accept="image/*" capture="environment" hidden data-x="snapIn"></label><button class="tool" data-x="quick"><span>⚡</span>Quick add</button>` : ''}
+        ${mode === 'log' ? `<label class="tool" role="button" tabindex="0" aria-label="Snap meal"><span>🍽️</span>Snap meal<input type="file" accept="image/*" capture="environment" hidden data-x="snapIn"></label><button class="tool" data-x="quick"><span>⚡</span>Quick add</button>` : ''}
       </div>
       <div class="seg" id="ptabs"></div>
       <div class="list" id="plist"></div>`,

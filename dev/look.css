@@ -698,8 +698,16 @@ html.narrow .top .datebtn { min-width: 0; font-size: 22px; padding: 4px; }
 /* Round 3: nothing is wider than a 320 px phone. */
 .train-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .train, .train-l, .btn-row > .grow { min-width: 0; }
-.train-l { overflow-wrap: anywhere; }
+.train-l { overflow-wrap: break-word; }
 .btn-row > .btn.grow { white-space: normal; }
 .card-head button.link { font-size: 15px; font-weight: 600; color: var(--accent-ink); cursor: pointer; }
 /* Water buttons follow the Water color picked in Customize. */
 .w-btns button { color: color-mix(in srgb, var(--k-water) 62%, var(--text)); }
+/* Round 4 */
+.prep .row-sub { white-space: normal; }
+.ask-open .grow { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.remind-row { gap: 12px; padding-right: 2px; }
+.remind-row select { width: 128px; min-width: 0; flex: none; }
+html.narrow .train-grid { grid-template-columns: minmax(0, 1fr); }
+.remind-row > span { white-space: normal; min-width: 0; }
+.remind-row select { margin-left: auto; }
