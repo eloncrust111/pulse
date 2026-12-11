@@ -743,9 +743,9 @@ html.short .sheet[data-pg="layout"] .cz-top { position: static; }
 [data-style="court"] .card { position: relative; box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent-ink) 22%, transparent); }
 [data-style="court"] .card::after { content: ""; position: absolute; top: -1px; right: 18px; width: 34px; height: 17px; border: 1.5px solid color-mix(in srgb, var(--accent-ink) 30%, transparent); border-top: 0; border-radius: 0 0 34px 34px; pointer-events: none; }
 [data-style="court"] #nav button.on { background: color-mix(in srgb, var(--accent-ink) 16%, transparent); }
-[data-style="court"] #fab { isolation: isolate; background: radial-gradient(circle at 35% 30%, #f29a5c, #c2541a 70%); box-shadow: 0 6px 18px rgba(194, 84, 26, .35); }
+[data-style="court"] #fab { isolation: isolate; background: radial-gradient(circle at 35% 30%, var(--lav), var(--purple-3) 70%); box-shadow: 0 6px 18px color-mix(in srgb, var(--purple-3) 40%, transparent); }
 [data-style="court"] #fab::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 56 56'%3E%3Cg fill='none' stroke='%233a1d0c' stroke-opacity='.45' stroke-width='1.6'%3E%3Cpath d='M0 28h56M28 0v56M10 8c9 8 9 32 0 40M46 8c-9 8-9 32 0 40'/%3E%3C/g%3E%3C/svg%3E") center / 100% 100%; }
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 56 56'%3E%3Cg fill='none' stroke='%23140a3a' stroke-opacity='.5' stroke-width='1.6'%3E%3Cpath d='M0 28h56M28 0v56M10 8c9 8 9 32 0 40M46 8c-9 8-9 32 0 40'/%3E%3C/g%3E%3C/svg%3E") center / 100% 100%; }
 [data-style="court"] .card-head h3 .ic, [data-style="court"] h4 .ic { color: var(--accent-ink); }
 
 /* --- Arena: black and electric blue, amber scoreboard numbers, square cards, all-caps labels --- */

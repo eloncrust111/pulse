@@ -5153,9 +5153,9 @@ function splash(first) {
     : welcomeLine({ n, preps, todayCal });
   const el = document.createElement('div');
   el.className = 'splash court';
-  // Her greeting and the note are the focus; the court (with the 3-point line) draws in and her number sits faint behind them.
+  // Her greeting and the note are the focus; the court draws in at real proportions (6 units a foot on a 50 ft wide court) and her number sits faint behind them.
   el.innerHTML = `<div class="cs-stage" aria-hidden="true">
-    <svg class="cs-court" viewBox="0 0 300 620" preserveAspectRatio="xMidYMid slice"><circle cx="150" cy="190" r="62"/><line class="l2" x1="-200" y1="190" x2="500" y2="190"/><path class="l3" d="M60 680 V520 H240 V680 M95 520 A55 55 0 0 1 205 520"/><path class="l4" d="M24 700 V590 A126 126 0 0 1 276 590 V700"/></svg></div>
+    <svg class="cs-court" viewBox="0 0 300 620" preserveAspectRatio="xMidYMid slice"><circle cx="150" cy="190" r="36"/><line class="l2" x1="-200" y1="190" x2="500" y2="190"/><path class="l3" d="M114 600 V461 H186 V600 M114 461 A36 36 0 0 1 186 461"/><path class="l4" d="M-20 575 H320 M20 575 V515 A133 133 0 0 1 280 515 V575"/></svg></div>
     <div class="cs-mid">${num ? `<div class="cs-num" aria-hidden="true">${esc(num)}</div>` : ''}
     <h1 class="cs-rise" style="animation-delay:.15s">${first ? 'Welcome' : 'Welcome back'}${name ? `, ${esc(name)}` : ''}</h1>
     <p class="cs-rise" style="animation-delay:.25s">${greeting()} · ${parseDate(t).toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}</p>
