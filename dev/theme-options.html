@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pulse styles</title>
+<style>
+@font-face { font-family: Geist; src: url(fonts/geist.woff2) format('woff2'); font-weight: 100 900; }
+:root { --bg: #0e0d12; --card: #17161d; --text: #efedf5; --muted: #9c98ab; --line: rgba(237,234,246,.1); --acc: #6e58e8; }
+:root[data-theme="light"] { --bg: #f3f1f8; --card: #fcfbfe; --text: #1c1830; --muted: #5f5a74; --line: rgba(36,28,80,.12); --acc: #5b45d6; }
+* { box-sizing: border-box; }
+body { margin: 0; font-family: Geist, system-ui, sans-serif; background: var(--bg); color: var(--text); padding: 16px 12px 32px; }
+.wrap { max-width: 760px; margin: 0 auto; display: grid; gap: 14px; justify-items: center; }
+h1 { font-size: 20px; font-weight: 500; margin: 0; }
+.sub { color: var(--muted); font-size: 14px; margin: 0; text-align: center; }
+.row { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+button { font: inherit; font-size: 14px; cursor: pointer; border: 0; border-radius: 999px; padding: 9px 16px; background: var(--card); color: var(--text); box-shadow: 0 0 0 1px var(--line); }
+button.on { background: var(--acc); color: #fff; box-shadow: none; }
+.what { color: var(--muted); font-size: 13px; max-width: 420px; text-align: center; line-height: 1.45; margin: 0; min-height: 38px; }
+.phone { width: 390px; height: 800px; max-width: 100%; border-radius: 44px; overflow: hidden; box-shadow: 0 0 0 1px var(--line), 0 0 0 9px var(--card), 0 0 0 10px var(--line); }
+.phone iframe { width: 100%; height: 100%; border: 0; display: block; }
+@media (max-width: 430px) { .phone { width: 100%; height: calc(100dvh - 230px); border-radius: 24px; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Pulse styles</h1>
+  <p class="sub">The real app with sample data. Tap around: every screen, sheet and the intro use the style.</p>
+  <div class="row" id="styles">
+    <button data-s="">Current</button><button data-s="court">A · Courtside</button><button data-s="arena">B · Arena</button><button data-s="jersey">C · Jersey</button>
+  </div>
+  <div class="row" id="modes"><button data-m="dark">Dark</button><button data-m="light">Light</button></div>
+  <p class="what" id="what"></p>
+  <div class="phone"><iframe id="app" title="Pulse preview"></iframe></div>
+</div>
+<script>
+const WHAT = {
+  '': 'Today’s look, for comparison.',
+  court: 'Ball orange with court lines: a center-circle arc on each card, a faint half-court line at the top, a basketball + button, and warm maple paper in light mode.',
+  arena: 'Night game under the lights: deep navy, scoreboard numbers, a faint LED dot texture on cards, and underline tabs.',
+  jersey: 'Portland purple and white: a sleeve-stripe mark on each card, bolder numbers and titles, and a solid purple active tab.',
+};
+let s = 'court', m = 'dark';
+function go() {
+  document.querySelectorAll('#styles button').forEach(b => b.classList.toggle('on', b.dataset.s === s));
+  document.querySelectorAll('#modes button').forEach(b => b.classList.toggle('on', b.dataset.m === m));
+  document.documentElement.dataset.theme = m;
+  document.getElementById('what').textContent = WHAT[s];
+  document.getElementById('app').src = `./?style=${s}&mode=${m}`;
+}
+document.getElementById('styles').onclick = e => { const b = e.target.closest('button'); if (b) { s = b.dataset.s; go(); } };
+document.getElementById('modes').onclick = e => { const b = e.target.closest('button'); if (b) { m = b.dataset.m; go(); } };
+go();
+</script>
+</body>
+</html>

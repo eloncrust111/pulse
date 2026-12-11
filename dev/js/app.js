@@ -59,6 +59,9 @@ const APP_VERSION = '1.5';
 // Developer mode: the test build lives in /dev/ with its own sample data.
 // The live app sends a phone there once the hidden switch in Me is turned on.
 const DEV = location.pathname.includes('/dev/');
+// Dev only: ?style=court&mode=light previews a style without saving it (the theme options page uses it).
+const PV = DEV ? new URLSearchParams(location.search) : new URLSearchParams();
+const PV_STYLE = PV.get('style'), PV_MODE = PV.get('mode');
 // ?demo opens a separate copy filled with sample data (see demo.js).
 const DEMO = DEV || new URLSearchParams(location.search).has('demo');
 const DEMO_KEY = DEV ? 'devdemo' : 'demo';
@@ -3067,8 +3070,11 @@ function accentSet(k, dark) {
 }
 const VARS = ['--purple-3', '--purple-2', '--accent-ink', '--lav', '--bg', '--card', '--lav-3', '--lav-2', '--r-card', '--zoom', ...CATS.map(c => c[2]), ...EV_KINDS.map(([k]) => '--e-' + k)];
 function applyCustom() {
-  const st = document.documentElement.style, c = custom(), dark = isDark();
+  // A style preview shows the style's own colors, not her saved ones.
+  const st = document.documentElement.style, c = PV_STYLE !== null ? {} : custom(), dark = isDark();
   VARS.forEach(v => st.removeProperty(v));
+  const style = NEWLOOK ? (PV_STYLE ?? c.style ?? '') : '';
+  if (style) document.documentElement.dataset.style = style; else delete document.documentElement.dataset.style;
   if (!NEWLOOK) return;
   if (c.accent && c.accent !== 'purple' && SW[c.accent]) { const a = accentSet(c.accent, dark); st.setProperty('--purple-3', a.fill); st.setProperty('--purple-2', a.fill2); st.setProperty('--accent-ink', a.ink); st.setProperty('--lav', a.lav); }
   const tone = dark ? DARK_TONES[c.darkTone] : LIGHT_TINTS[c.lightTint];
@@ -3105,7 +3111,7 @@ function evSwatch(e) {
   return null;
 }
 function applyTheme() {
-  const t = profile()?.theme || 'system';
+  const t = PV_MODE || profile()?.theme || 'system';
   if (t === 'system') delete document.documentElement.dataset.theme;
   else document.documentElement.dataset.theme = t;
   // The phone's status bar matches the page.
@@ -4314,7 +4320,7 @@ function startApp({ first = false } = {}) {
   applyTheme();
   appEl.classList.add('ready');
   // A refresh comes back to the same tab, scrolled to the top.
-  try { const t = sessionStorage.getItem('pulseTab'); if (!first && t && screens[t]) ui.tab = t; } catch {}
+  try { const t = sessionStorage.getItem('pulseTab'); if (!first && PV_STYLE === null && t && screens[t]) ui.tab = t; } catch {}
   render();
   window.scrollTo(0, 0);
   let quiet = false;
@@ -5042,6 +5048,7 @@ function nudgeNeeded(k) {
   return false;
 }
 function maybeNudge() {
+  if (PV_STYLE !== null) return;
   if (sheets.length || document.querySelector('.tour, .wrapped, .winscreen, .splash')) return;
   const st = nudgeState();
   st.opens = (st.opens || 0) + 1;

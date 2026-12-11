@@ -700,7 +700,7 @@ html.narrow .top .datebtn { min-width: 0; font-size: 22px; padding: 4px; }
 .train, .train-l, .btn-row > .grow { min-width: 0; }
 .train-l { overflow-wrap: break-word; }
 .btn-row > .btn.grow { white-space: normal; }
-.card-head button.link { font-size: 15px; font-weight: 600; color: var(--accent-ink); cursor: pointer; }
+.card-head button.link { font-size: 15px; font-weight: 600; color: var(--accent-ink); cursor: pointer; padding: 8px 10px; margin: -8px -10px; }
 /* Water buttons follow the Water color picked in Customize. */
 .w-btns button { color: color-mix(in srgb, var(--k-water) 62%, var(--text)); }
 /* Round 4 */
@@ -724,3 +724,61 @@ html.short .cz-modes { flex-direction: column; align-items: stretch; margin: 0 0
 html.short .cz-modes button { justify-content: center; padding: 9px 12px; }
 html.short .sheet[data-pg="layout"] .cz-top { position: static; }
 @media (max-height: 600px) { html.short .cz-preview .pv-screen { zoom: .62; } }
+
+/* =====================================================================
+   Styles (dev preview): Courtside, Arena and Jersey. Each one restyles the
+   whole app; ?style=court|arena|jersey previews one without saving.
+   ===================================================================== */
+:root[data-style="court"][data-theme="light"] { --bg:#f6f0e7;--card:#fffaf3;--lav-3:#efe5d6;--lav-2:#e3d5c0;--line:rgba(80,48,16,.12);--text:#22170c;--muted:#6e5d4b;--purple-3:#c2541a;--purple-2:#a9460f;--accent-ink:#b04a12;--lav:#c9601d;--accent2:#5b45d6; }
+:root[data-style="court"][data-theme="dark"] { --bg:#110f0d;--card:#1b1815;--lav-3:#26211c;--lav-2:#332c25;--line:rgba(246,226,200,.09);--text:#f3ece3;--muted:#a89a8a;--purple-3:#c2541a;--purple-2:#a9460f;--accent-ink:#f0965a;--lav:#f0965a;--accent2:#a596f8; }
+@media (prefers-color-scheme: light) { :root[data-style="court"]:not([data-theme]) { --bg:#f6f0e7;--card:#fffaf3;--lav-3:#efe5d6;--lav-2:#e3d5c0;--line:rgba(80,48,16,.12);--text:#22170c;--muted:#6e5d4b;--purple-3:#c2541a;--purple-2:#a9460f;--accent-ink:#b04a12;--lav:#c9601d;--accent2:#5b45d6; } }
+@media (prefers-color-scheme: dark) { :root[data-style="court"]:not([data-theme]) { --bg:#110f0d;--card:#1b1815;--lav-3:#26211c;--lav-2:#332c25;--line:rgba(246,226,200,.09);--text:#f3ece3;--muted:#a89a8a;--purple-3:#c2541a;--purple-2:#a9460f;--accent-ink:#f0965a;--lav:#f0965a;--accent2:#a596f8; } }
+:root[data-style="arena"][data-theme="light"] { --bg:#eef1f8;--card:#ffffff;--lav-3:#e3e8f3;--lav-2:#d2d9ea;--line:rgba(15,22,48,.10);--text:#0f1630;--muted:#55607d;--purple-3:#5b45d6;--purple-2:#4a36c0;--accent-ink:#4b37c4;--lav:#6a58d6;--accent2:#1f82c2; }
+:root[data-style="arena"][data-theme="dark"] { --bg:#070b16;--card:#0f1526;--lav-3:#18203a;--lav-2:#222c4a;--line:rgba(200,214,255,.09);--text:#e9eeff;--muted:#8d97b5;--purple-3:#6e58e8;--purple-2:#5a45d6;--accent-ink:#a596f8;--lav:#a596f8;--accent2:#5ab4ec; }
+@media (prefers-color-scheme: light) { :root[data-style="arena"]:not([data-theme]) { --bg:#eef1f8;--card:#ffffff;--lav-3:#e3e8f3;--lav-2:#d2d9ea;--line:rgba(15,22,48,.10);--text:#0f1630;--muted:#55607d;--purple-3:#5b45d6;--purple-2:#4a36c0;--accent-ink:#4b37c4;--lav:#6a58d6;--accent2:#1f82c2; } }
+@media (prefers-color-scheme: dark) { :root[data-style="arena"]:not([data-theme]) { --bg:#070b16;--card:#0f1526;--lav-3:#18203a;--lav-2:#222c4a;--line:rgba(200,214,255,.09);--text:#e9eeff;--muted:#8d97b5;--purple-3:#6e58e8;--purple-2:#5a45d6;--accent-ink:#a596f8;--lav:#a596f8;--accent2:#5ab4ec; } }
+:root[data-style="jersey"][data-theme="light"] { --bg:#f4f1fb;--card:#ffffff;--lav-3:#ece6fa;--lav-2:#dcd2f4;--line:rgba(40,20,100,.10);--text:#1a1236;--muted:#5d5580;--purple-3:#4f36d0;--purple-2:#3f28b4;--accent-ink:#4a31c4;--lav:#6e58e8;--accent2:#1a1236; }
+:root[data-style="jersey"][data-theme="dark"] { --bg:#110a1f;--card:#1b1230;--lav-3:#261a42;--lav-2:#322353;--line:rgba(230,220,255,.09);--text:#f2eeff;--muted:#a69cc4;--purple-3:#6e58e8;--purple-2:#5a45d6;--accent-ink:#b3a5ff;--lav:#b3a5ff;--accent2:#ffffff; }
+@media (prefers-color-scheme: light) { :root[data-style="jersey"]:not([data-theme]) { --bg:#f4f1fb;--card:#ffffff;--lav-3:#ece6fa;--lav-2:#dcd2f4;--line:rgba(40,20,100,.10);--text:#1a1236;--muted:#5d5580;--purple-3:#4f36d0;--purple-2:#3f28b4;--accent-ink:#4a31c4;--lav:#6e58e8;--accent2:#1a1236; } }
+@media (prefers-color-scheme: dark) { :root[data-style="jersey"]:not([data-theme]) { --bg:#110a1f;--card:#1b1230;--lav-3:#261a42;--lav-2:#322353;--line:rgba(230,220,255,.09);--text:#f2eeff;--muted:#a69cc4;--purple-3:#6e58e8;--purple-2:#5a45d6;--accent-ink:#b3a5ff;--lav:#b3a5ff;--accent2:#ffffff; } }
+
+/* --- Courtside: court lines, ball orange, maple light mode --- */
+[data-style="court"] body { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 400'%3E%3Cg fill='none' stroke='%23c2541a' stroke-opacity='.10' stroke-width='1.5'%3E%3Ccircle cx='200' cy='0' r='90'/%3E%3Cpath d='M0 0H400'/%3E%3C/g%3E%3C/svg%3E"); background-repeat: no-repeat; background-size: 100% auto; background-position: 50% 0; }
+[data-style="court"] .card { position: relative; box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent-ink) 22%, transparent); }
+[data-style="court"] .card::after { content: ""; position: absolute; top: -1px; right: 18px; width: 34px; height: 17px; border: 1.5px solid color-mix(in srgb, var(--accent-ink) 30%, transparent); border-top: 0; border-radius: 0 0 34px 34px; pointer-events: none; }
+[data-style="court"] #nav button.on { background: color-mix(in srgb, var(--accent-ink) 16%, transparent); }
+[data-style="court"] #fab { isolation: isolate; background: radial-gradient(circle at 35% 30%, #f29a5c, #c2541a 70%); box-shadow: 0 6px 18px rgba(194, 84, 26, .35); }
+[data-style="court"] #fab::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 56 56'%3E%3Cg fill='none' stroke='%233a1d0c' stroke-opacity='.45' stroke-width='1.6'%3E%3Cpath d='M0 28h56M28 0v56M10 8c9 8 9 32 0 40M46 8c-9 8-9 32 0 40'/%3E%3C/g%3E%3C/svg%3E") center / 100% 100%; }
+[data-style="court"] .card-head h3 .ic, [data-style="court"] h4 .ic { color: var(--accent-ink); }
+
+/* --- Arena: night-game scoreboard, LED dots, underline tabs --- */
+[data-style="arena"] .card { background-image: radial-gradient(color-mix(in srgb, var(--text) 7%, transparent) 1px, transparent 1.2px); background-size: 8px 8px; background-position: -2px -2px; }
+[data-style="arena"] .card-head h3, [data-style="arena"] .sheet-head h2 { letter-spacing: .01em; }
+[data-style="arena"] .big, [data-style="arena"] .sleep-big, [data-style="arena"] .stat-v, [data-style="arena"] .big-stats b { font-variant-numeric: tabular-nums; letter-spacing: .02em; }
+[data-style="arena"] #nav { border-radius: 20px; background: color-mix(in srgb, var(--card) 96%, transparent); }
+[data-style="arena"] #nav button.on { background: none; box-shadow: inset 0 -3px 0 var(--accent-ink); border-radius: 0; }
+[data-style="arena"] #fab { border-radius: 18px; box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent-ink) 40%, transparent), 0 8px 20px rgba(0, 0, 0, .35); }
+[data-style="arena"] .card-head h3 .ic, [data-style="arena"] h4 .ic { color: var(--accent2); }
+
+/* --- Jersey: Portland purple and white, sleeve stripes, bold numbers --- */
+[data-style="jersey"] .card { position: relative; }
+[data-style="jersey"] .card::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 6px; pointer-events: none; left: 20px; right: auto; width: 44px; border-radius: 0 0 3px 3px;
+  background: linear-gradient(var(--purple-3) 0 3px, transparent 3px 4px, color-mix(in srgb, var(--accent2) 70%, transparent) 4px 6px); opacity: .9; }
+[data-style="jersey"] .card-head h3, [data-style="jersey"] .top h1 { font-weight: 600; }
+[data-style="jersey"] .big, [data-style="jersey"] .sleep-big, [data-style="jersey"] .stat-v, [data-style="jersey"] .big-stats b { font-weight: 700; letter-spacing: -.03em; }
+[data-style="jersey"] #nav button.on { background: var(--purple-3); color: #fff; }
+[data-style="jersey"] #nav button.on svg { stroke: #fff; }
+[data-style="jersey"] #fab { border-radius: 16px; }
+[data-style="jersey"] .btn.primary { border-radius: 12px; }
+
+/* things you press give a little: anything not already set up */
+:where(button, [role="button"], .link):active { transform: scale(.97); }
+@media (prefers-reduced-motion: reduce) { :where(button, [role="button"], .link):active { transform: none; } }
+
+/* The to-do circle stays 26px but takes taps from a 44px area. */
+.todo-box { position: relative; }
+.todo-box::after { content: ""; position: absolute; inset: -9px; border-radius: 50%; }
+/* Small buttons keep their size but take taps from a few px around them. */
+.pr-tag, .pr-end, .pill-btn.sm, .wk-label { position: relative; }
+.pr-tag::after, .pr-end::after, .pill-btn.sm::after, .wk-label::after { content: ""; position: absolute; inset: -4px; }
