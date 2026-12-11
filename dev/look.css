@@ -691,3 +691,5 @@ button.link { background: none; border: 0; -webkit-appearance: none; appearance:
 html.narrow .top .datenav { gap: 4px; margin-top: 18px; }
 html.narrow .top .dn-btn { width: 36px; height: 36px; font-size: 22px; }
 html.narrow .top .datebtn { min-width: 0; font-size: 22px; padding: 4px; }
+/* The jersey number shows on the splash again (it was white on the new plain background). */
+.splash-num { color: color-mix(in srgb, var(--accent-ink) 16%, transparent); }
