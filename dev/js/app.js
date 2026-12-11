@@ -2082,7 +2082,9 @@ function startTour(list = TOUR, onEnd) {
   document.body.appendChild(el);
   const end = () => {
     el.remove(); removeEventListener('resize', place);
-    if (ui.tab !== 'today') go('today');
+    // The tour scrolled spots into view; she starts back at the top of every screen.
+    for (const k in scrollMem) delete scrollMem[k];
+    if (ui.tab !== 'today') go('today'); else window.scrollTo(0, 0);
     if (onEnd) return onEnd();
     if (DEMO) { try { localStorage.setItem('pulseTourDemo', '1'); } catch {} } else saveProfile({ toured: true, seenVersion: APP_VERSION });
   };
@@ -2381,7 +2383,7 @@ function gutCard(date) {
   return `<section class="card gut">
     <div class="card-head"><h3>Digestion</h3>${eps.length ? `<span class="muted small">${eps.length} logged</span>` : ''}</div>
     ${eps.map(e => { const s = SEVERITY[e.severity - 1] || SEVERITY[2]; return `<button class="entry" data-act="editGut" data-id="${e.id}">
-      <div class="e-main"><div class="e-name">${s.e} ${s.t} · ${fmtTime(e.time)}</div><div class="e-sub">${esc((e.symptoms || []).join(', ') || 'No symptoms picked')}</div></div><div class="chev">›</div></button>`; }).join('')}
+      <div class="e-main"><div class="e-name">${s.e} ${s.t} · ${fmtTime(e.time)}</div><div class="e-sub">${esc(((e.symptoms || []).join(', ') || 'No symptoms picked') + (e.where ? ' · ' + e.where : ''))}</div></div><div class="chev">›</div></button>`; }).join('')}
     <button class="gut-btn" data-act="gut">Log stomach symptoms</button>
   </section>`;
 }
