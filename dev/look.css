@@ -693,3 +693,5 @@ html.narrow .top .dn-btn { width: 36px; height: 36px; font-size: 22px; }
 html.narrow .top .datebtn { min-width: 0; font-size: 22px; padding: 4px; }
 /* The jersey number shows on the splash again (it was white on the new plain background). */
 .splash-num { color: color-mix(in srgb, var(--accent-ink) 16%, transparent); }
+/* Event icons take their chip's color (the color picked in Customize), not the icon's default. */
+.ev-ic .ic, .ph-chip .ic { color: inherit; }
