@@ -2340,7 +2340,8 @@ function openWater() {
     d.water = Math.max(0, mode === 'set' ? v : (d.water || 0) + (mode === 'sub' ? -v : v));
     db.put('days', d);
     s.close();
-    toast(rotate('water-t', [`💧 ${fmt(d.water)} oz today`, `💧 Up to ${fmt(d.water)} oz`, `💧 ${fmt(d.water)} oz so far`, `💧 Logged. ${fmt(d.water)} oz today`]));
+    const when = ui.date === dateStr() ? 'today' : ui.date === addDays(dateStr(), -1) ? 'yesterday' : 'that day';
+    toast(rotate('water-t', [`💧 ${fmt(d.water)} oz ${when}`, `💧 Up to ${fmt(d.water)} oz`, `💧 ${fmt(d.water)} oz so far`, `💧 Logged. ${fmt(d.water)} oz ${when}`]));
   };
   s.on('click', '[data-x="add"]', () => go('add'));
   s.on('click', '[data-x="sub"]', () => go('sub'));

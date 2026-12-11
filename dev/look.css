@@ -701,3 +701,5 @@ html.narrow .top .datebtn { min-width: 0; font-size: 22px; padding: 4px; }
 .train-l { overflow-wrap: anywhere; }
 .btn-row > .btn.grow { white-space: normal; }
 .card-head button.link { font-size: 15px; font-weight: 600; color: var(--accent-ink); cursor: pointer; }
+/* Water buttons follow the Water color picked in Customize. */
+.w-btns button { color: color-mix(in srgb, var(--k-water) 62%, var(--text)); }
