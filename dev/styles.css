@@ -1026,3 +1026,36 @@ button, a, label, input, select, textarea { touch-action: manipulation; }
   background: var(--purple-3); color: #fff; font: inherit; font-size: 12px; font-weight: 600; box-shadow: 0 4px 12px rgba(0, 0, 0, .25); }
 .lm-e { font-size: 22px; line-height: 1; }
 #fab svg { width: 30px; height: 30px; fill: none; stroke: #fff; stroke-width: 2.2; stroke-linecap: round; }
+
+/* ---------- welcome splash: Court (lines draw in, the ball bounces, her number slams in) ---------- */
+.splash.court { padding: 0; overflow: hidden; }
+.cs-stage { position: absolute; inset: 0; }
+.cs-court { position: absolute; inset: 0; width: 100%; height: 100%; }
+.cs-court * { fill: none; stroke: var(--accent-ink, var(--lav)); stroke-opacity: .28; stroke-width: 1.5; stroke-dasharray: 700; stroke-dashoffset: 700; animation: csDraw 1.4s cubic-bezier(.6, 0, .3, 1) forwards; }
+.cs-court .l2 { animation-delay: .2s; } .cs-court .l3 { animation-delay: .35s; }
+.cs-ballwrap { position: absolute; left: 50%; top: 42%; width: 64px; height: 64px; margin: -32px 0 0 -32px; animation: csBounce 1.5s .3s cubic-bezier(.3, 0, .7, 1) both; }
+.cs-ball { display: block; width: 100%; height: 100%; animation: csSquash 1.5s .3s both, csSpin 1.5s .3s linear both; }
+.cs-pulse { position: absolute; left: 50%; top: 42%; width: 10px; height: 10px; margin: -5px; border-radius: 50%; border: 2px solid var(--accent-ink, var(--lav)); opacity: 0; animation: csRing 1s 1.65s ease-out forwards; }
+.cs-pulse.p2 { animation-delay: 1.85s; }
+.cs-num { position: absolute; left: 0; right: 0; top: 42%; margin-top: -.5em; font-size: min(200px, 54vw); font-weight: 800; letter-spacing: -.06em; line-height: 1; text-align: center; color: var(--text, #fff); opacity: 0; animation: csSlam .7s 1.7s cubic-bezier(.2, 1.5, .4, 1) forwards; }
+.cs-num span { color: var(--accent-ink, var(--lav)); }
+.cs-copy { position: absolute; left: 0; right: 0; bottom: calc(min(120px, 15vh) + env(safe-area-inset-bottom)); padding: 0 24px; text-align: center; }
+.cs-copy h1 { font-size: 28px; font-weight: 500; margin: 0 0 6px; letter-spacing: -.01em; }
+.cs-copy p { margin: 0; color: var(--muted); font-size: 14px; }
+.cs-copy .cs-note { display: inline-block; margin-top: 16px; padding: 8px 14px; border-radius: 999px; background: var(--card); box-shadow: 0 0 0 1px var(--line, rgba(127, 127, 127, .15)); font-size: 13px; }
+.cs-rise { opacity: 0; animation: csRise .6s cubic-bezier(.2, .8, .2, 1) forwards; }
+@keyframes csDraw { to { stroke-dashoffset: 0; } }
+@keyframes csBounce {
+  0% { transform: translateY(-48vh); } 30% { transform: translateY(0); } 48% { transform: translateY(-120px); }
+  64% { transform: translateY(0); } 76% { transform: translateY(-40px); } 86% { transform: translateY(0); } 100% { transform: translateY(0) scale(0); opacity: 0; } }
+@keyframes csSquash { 29%, 63%, 85% { transform: scale(1, 1); } 30%, 64%, 86% { transform: scale(1.18, .8); } 33%, 67% { transform: none; } }
+@keyframes csSpin { to { rotate: 400deg; } }
+@keyframes csRing { 0% { opacity: .9; transform: scale(1); } 100% { opacity: 0; transform: scale(30); } }
+@keyframes csSlam { from { opacity: 0; transform: scale(2.2); filter: blur(8px); } to { opacity: 1; transform: none; filter: none; } }
+@keyframes csRise { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .splash.court * { animation: none !important; }
+  .cs-court * { stroke-dashoffset: 0; }
+  .cs-ballwrap, .cs-pulse { display: none; }
+  .cs-num, .cs-rise { opacity: 1; }
+}
