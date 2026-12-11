@@ -711,3 +711,4 @@ html.narrow .top .datebtn { min-width: 0; font-size: 22px; padding: 4px; }
 html.narrow .train-grid { grid-template-columns: minmax(0, 1fr); }
 .remind-row > span { white-space: normal; min-width: 0; }
 .remind-row select { margin-left: auto; }
+.period-row { border-radius: var(--r-card, 16px); }

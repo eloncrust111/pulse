@@ -2890,7 +2890,7 @@ const acts = {
   wrapped: d => openWrapped(d.from || addDays(dateStr(), -7), d.to || addDays(dateStr(), -1)),
   jump: d => {
     go(['meal', 'water'].includes(d.to) ? 'food' : 'body');
-    requestAnimationFrame(() => { const el = $('.card.' + d.to); if (el) { el.scrollIntoView({ behavior: smoothScroll(), block: 'center' }); el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); } });
+    requestAnimationFrame(() => { const el = $('.card.' + d.to); if (el) { if (d.to === 'meal') window.scrollTo({ top: 0, behavior: smoothScroll() }); else el.scrollIntoView({ behavior: smoothScroll(), block: 'center' }); el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); } });
   },
 };
 const inputs = {
@@ -3270,9 +3270,10 @@ function openAmount({ item, entry = null, prep = null, meal, date, onAdded }) {
     if (g) inp.value = fmtIn(g / per(unit));
     update(); inp.focus();
   };
+  let askedAt = null;
   s.on('click', '[data-x="unit"]', el => {
     // First time counting this food: ask once how many pieces make a serving.
-    if (el.dataset.u === 'pc' && !pi) { s.$('#pcAsk').hidden = false; return s.$('#pcN').focus(); }
+    if (el.dataset.u === 'pc' && !pi) { askedAt = inp.value; s.$('#pcAsk').hidden = false; return s.$('#pcN').focus(); }
     setUnit(el.dataset.u);
   });
   s.on('click', '[data-x="pcSave"]', () => {
@@ -3281,7 +3282,10 @@ function openAmount({ item, entry = null, prep = null, meal, date, onAdded }) {
     db.put('foods', { ...getFood(item.id), pieces: n });
     pi = { n, word: 'pieces' };
     s.$('#pcAsk').hidden = true;
+    const typed = askedAt != null && inp.value.trim() !== askedAt.trim() ? inp.value : null;
+    askedAt = null;
     setUnit('pc');
+    if (typed) { inp.value = typed; update(); }
   });
   s.on('click', '[data-x="q"]', el => { inp.value = fmtIn(num(el.dataset.g) / per(unit)); update(); });
   s.on('click', '[data-x="meal"]', el => { curMeal = el.dataset.m; s.$$('[data-x="meal"]').forEach(b => b.classList.toggle('on', b === el)); update(); });
@@ -4933,7 +4937,7 @@ function openCustomize(start = '') {
       dragOrder(s.$('#tg'), keys => setCustom({ tabOrder: keys }), null);
     }
   };
-  const redraw = () => { if (mode) showMode(mode); draw(); queueRender(); };
+  const redraw = () => { const b = s.$('.sheet-body'), y = b.scrollTop; if (mode) showMode(mode); draw(); b.scrollTop = y; queueRender(); };
   ui.czRedraw = redraw;
   s.on('click', '[data-x="page"]', el => { page = el.dataset.k; pick = ''; draw(); });
   s.on('click', '[data-x="mode"]', el => { showMode(el.dataset.m); draw(); });
