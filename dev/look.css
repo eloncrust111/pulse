@@ -712,3 +712,5 @@ html.narrow .train-grid { grid-template-columns: minmax(0, 1fr); }
 .remind-row > span { white-space: normal; min-width: 0; }
 .remind-row select { margin-left: auto; }
 .period-row { border-radius: var(--r-card, 16px); }
+/* Goal lines read clearly over wide Week bars. */
+.chart .goal { opacity: .75; stroke-width: 1.5; }

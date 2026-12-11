@@ -3073,7 +3073,7 @@ function applyCustom() {
   if (tone) ['--bg', '--card', '--lav-3', '--lav-2'].forEach((v, i) => st.setProperty(v, tone[i + 1]));
   CATS.forEach(([k, , v]) => { const col = c.cats?.[k] && swCat(c.cats[k], dark); if (col) st.setProperty(v, col); });
   EV_KINDS.forEach(([k]) => { const col = c.evColors?.[k] && swCat(c.evColors[k], dark); if (col) st.setProperty('--e-' + k, col); });
-  if (c.radius) st.setProperty('--r-card', { sharp: '6px', soft: '16px', round: '22px' }[c.radius] || '16px');
+  if (c.radius) st.setProperty('--r-card', { sharp: '3px', soft: '16px', round: '22px' }[c.radius] || '16px');
   const z = Math.min(+({ s: .93, m: 1, l: 1.08, xl: 1.16 }[c.textSize] || 1), Math.max(1, innerWidth / 320));
   if (c.textSize) st.setProperty('--zoom', String(z));
   document.documentElement.classList.toggle('narrow', innerWidth / z < 360);
@@ -4709,7 +4709,7 @@ function injuryRow(d) {
   const recent = db.list('injuries').filter(x => x.date >= addDays(d, -6) && x.date <= d);
   const bySpot = {};
   recent.sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time)).forEach(x => { bySpot[spotName(x)] = x; });
-  const list = Object.values(bySpot).slice(-3);
+  const list = Object.values(bySpot).sort((a, b) => (b.date + b.time).localeCompare(a.date + a.time)).slice(0, 3);
   return `<section class="card inj-card"><div class="card-head"><h3>${lab('🩹', 'hurt')}Body</h3><button class="link" data-act="injuryLog">＋ Log</button></div>
     ${list.length ? list.map(x => `<button class="inj" data-act="injuryLog" data-id="${x.id}"><span class="grow">${esc(spotName(x))[0].toUpperCase() + esc(spotName(x)).slice(1)} · ${esc(x.kind.toLowerCase())}<div class="muted tiny">${x.date === d ? 'today' : fmtDay(x.date)}${x.notes ? ' · ' + esc(x.notes) : ''}</div></span><span class="pain p${Math.min(3, Math.ceil(x.pain / 3.4))}">${x.pain}</span></button>`).join('')
       : `<p class="muted small">Sore, hurt or off? Log where and how bad, and Pulse looks for what sets it off.</p>`}

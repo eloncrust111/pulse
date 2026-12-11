@@ -18,7 +18,7 @@ export async function seedDemo() {
 
   const F = {};
   const food = (k, name, brand, servingG, cal, p, c, f, fiber, extra = {}) =>
-    (F[k] = { id: id('f'), name, brand, servingG, servingLabel: '', cal, p, c, f, fiber, sugar: extra.sugar || 0, sodium: extra.sodium || 0, tags: extra.tags || [], gf: extra.gf ?? 'yes', fav: !!extra.fav, barcode: '' });
+    (F[k] = { id: id('f'), name, brand, servingG, servingLabel: '', cal, p, c, f, fiber, sugar: extra.sugar || 0, sodium: extra.sodium || 0, caf: extra.caf || 0, tags: extra.tags || [], gf: extra.gf ?? 'yes', fav: !!extra.fav, barcode: '' });
   food('oats', 'Gluten Free Rolled Oats', "Bob's Red Mill", 40, 150, 5, 27, 2.5, 4, { tags: ['High fiber'], fav: true });
   food('banana', 'Banana', '', 118, 105, 1.3, 27, 0.4, 3.1, { gf: 'yes' });
   food('pb', 'Creamy Peanut Butter', 'Jif', 32, 190, 7, 8, 16, 2, { fav: true });
