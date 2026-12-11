@@ -733,14 +733,14 @@ html.short .sheet[data-pg="layout"] .cz-top { position: static; }
 :root[data-style="court"][data-theme="dark"] { --bg:#110f0d;--card:#1b1815;--lav-3:#26211c;--lav-2:#332c25;--line:rgba(246,226,200,.09);--text:#f3ece3;--muted:#a89a8a;--purple-3:#c2541a;--purple-2:#a9460f;--accent-ink:#f0965a;--lav:#f0965a;--accent2:#a596f8; }
 @media (prefers-color-scheme: light) { :root[data-style="court"]:not([data-theme]) { --bg:#f6f0e7;--card:#fffaf3;--lav-3:#efe5d6;--lav-2:#e3d5c0;--line:rgba(80,48,16,.12);--text:#22170c;--muted:#6e5d4b;--purple-3:#c2541a;--purple-2:#a9460f;--accent-ink:#b04a12;--lav:#c9601d;--accent2:#5b45d6; } }
 @media (prefers-color-scheme: dark) { :root[data-style="court"]:not([data-theme]) { --bg:#110f0d;--card:#1b1815;--lav-3:#26211c;--lav-2:#332c25;--line:rgba(246,226,200,.09);--text:#f3ece3;--muted:#a89a8a;--purple-3:#c2541a;--purple-2:#a9460f;--accent-ink:#f0965a;--lav:#f0965a;--accent2:#a596f8; } }
-:root[data-style="arena"][data-theme="light"] { --bg:#eef1f8;--card:#ffffff;--lav-3:#e3e8f3;--lav-2:#d2d9ea;--line:rgba(15,22,48,.10);--text:#0f1630;--muted:#55607d;--purple-3:#5b45d6;--purple-2:#4a36c0;--accent-ink:#4b37c4;--lav:#6a58d6;--accent2:#1f82c2; }
-:root[data-style="arena"][data-theme="dark"] { --bg:#070b16;--card:#0f1526;--lav-3:#18203a;--lav-2:#222c4a;--line:rgba(200,214,255,.09);--text:#e9eeff;--muted:#8d97b5;--purple-3:#6e58e8;--purple-2:#5a45d6;--accent-ink:#a596f8;--lav:#a596f8;--accent2:#5ab4ec; }
-@media (prefers-color-scheme: light) { :root[data-style="arena"]:not([data-theme]) { --bg:#eef1f8;--card:#ffffff;--lav-3:#e3e8f3;--lav-2:#d2d9ea;--line:rgba(15,22,48,.10);--text:#0f1630;--muted:#55607d;--purple-3:#5b45d6;--purple-2:#4a36c0;--accent-ink:#4b37c4;--lav:#6a58d6;--accent2:#1f82c2; } }
-@media (prefers-color-scheme: dark) { :root[data-style="arena"]:not([data-theme]) { --bg:#070b16;--card:#0f1526;--lav-3:#18203a;--lav-2:#222c4a;--line:rgba(200,214,255,.09);--text:#e9eeff;--muted:#8d97b5;--purple-3:#6e58e8;--purple-2:#5a45d6;--accent-ink:#a596f8;--lav:#a596f8;--accent2:#5ab4ec; } }
-:root[data-style="jersey"][data-theme="light"] { --bg:#f4f1fb;--card:#ffffff;--lav-3:#ece6fa;--lav-2:#dcd2f4;--line:rgba(40,20,100,.10);--text:#1a1236;--muted:#5d5580;--purple-3:#4f36d0;--purple-2:#3f28b4;--accent-ink:#4a31c4;--lav:#6e58e8;--accent2:#1a1236; }
-:root[data-style="jersey"][data-theme="dark"] { --bg:#110a1f;--card:#1b1230;--lav-3:#261a42;--lav-2:#322353;--line:rgba(230,220,255,.09);--text:#f2eeff;--muted:#a69cc4;--purple-3:#6e58e8;--purple-2:#5a45d6;--accent-ink:#b3a5ff;--lav:#b3a5ff;--accent2:#ffffff; }
-@media (prefers-color-scheme: light) { :root[data-style="jersey"]:not([data-theme]) { --bg:#f4f1fb;--card:#ffffff;--lav-3:#ece6fa;--lav-2:#dcd2f4;--line:rgba(40,20,100,.10);--text:#1a1236;--muted:#5d5580;--purple-3:#4f36d0;--purple-2:#3f28b4;--accent-ink:#4a31c4;--lav:#6e58e8;--accent2:#1a1236; } }
-@media (prefers-color-scheme: dark) { :root[data-style="jersey"]:not([data-theme]) { --bg:#110a1f;--card:#1b1230;--lav-3:#261a42;--lav-2:#322353;--line:rgba(230,220,255,.09);--text:#f2eeff;--muted:#a69cc4;--purple-3:#6e58e8;--purple-2:#5a45d6;--accent-ink:#b3a5ff;--lav:#b3a5ff;--accent2:#ffffff; } }
+:root[data-style="arena"][data-theme="light"] { --bg:#e6e9ef;--card:#ffffff;--lav-3:#dde2ea;--lav-2:#c9d0dc;--line:rgba(10,14,24,.14);--text:#0a0e18;--muted:#4f5869;--purple-3:#1f5ae0;--purple-2:#1849b8;--accent-ink:#1c50c8;--lav:#3d73ea;--accent2:#9a5800;--score:#0a0e18; }
+:root[data-style="arena"][data-theme="dark"] { --bg:#000000;--card:#101114;--lav-3:#1b1d22;--lav-2:#272a31;--line:rgba(255,255,255,.10);--text:#f4f5f7;--muted:#9a9ea8;--purple-3:#2a62f0;--purple-2:#2457d6;--accent-ink:#7ea6ff;--lav:#7ea6ff;--accent2:#ffc233;--score:#ffc233; }
+@media (prefers-color-scheme: light) { :root[data-style="arena"]:not([data-theme]) { --bg:#e6e9ef;--card:#ffffff;--lav-3:#dde2ea;--lav-2:#c9d0dc;--line:rgba(10,14,24,.14);--text:#0a0e18;--muted:#4f5869;--purple-3:#1f5ae0;--purple-2:#1849b8;--accent-ink:#1c50c8;--lav:#3d73ea;--accent2:#9a5800;--score:#0a0e18; } }
+@media (prefers-color-scheme: dark) { :root[data-style="arena"]:not([data-theme]) { --bg:#000000;--card:#101114;--lav-3:#1b1d22;--lav-2:#272a31;--line:rgba(255,255,255,.10);--text:#f4f5f7;--muted:#9a9ea8;--purple-3:#2a62f0;--purple-2:#2457d6;--accent-ink:#7ea6ff;--lav:#7ea6ff;--accent2:#ffc233;--score:#ffc233; } }
+:root[data-style="jersey"][data-theme="light"] { --bg:#ffffff;--card:#ffffff;--lav-3:#efeafc;--lav-2:#ddd3f7;--line:rgba(59,31,156,.18);--text:#1d0f4e;--muted:#5a4d8c;--purple-3:#4b2bb5;--purple-2:#3b1f9c;--accent-ink:#4b2bb5;--lav:#6e4fe0;--accent2:#4b2bb5; }
+:root[data-style="jersey"][data-theme="dark"] { --bg:#24125c;--card:#32197a;--lav-3:#3f2390;--lav-2:#4c2ea3;--line:rgba(255,255,255,.14);--text:#ffffff;--muted:#d4cbf5;--purple-3:#6a4bf0;--purple-2:#5a3bdc;--accent-ink:#ffffff;--lav:#cbbcff;--accent2:#ffffff; }
+@media (prefers-color-scheme: light) { :root[data-style="jersey"]:not([data-theme]) { --bg:#ffffff;--card:#ffffff;--lav-3:#efeafc;--lav-2:#ddd3f7;--line:rgba(59,31,156,.18);--text:#1d0f4e;--muted:#5a4d8c;--purple-3:#4b2bb5;--purple-2:#3b1f9c;--accent-ink:#4b2bb5;--lav:#6e4fe0;--accent2:#4b2bb5; } }
+@media (prefers-color-scheme: dark) { :root[data-style="jersey"]:not([data-theme]) { --bg:#24125c;--card:#32197a;--lav-3:#3f2390;--lav-2:#4c2ea3;--line:rgba(255,255,255,.14);--text:#ffffff;--muted:#d4cbf5;--purple-3:#6a4bf0;--purple-2:#5a3bdc;--accent-ink:#ffffff;--lav:#cbbcff;--accent2:#ffffff; } }
 
 /* --- Courtside: court lines, ball orange, maple light mode --- */
 [data-style="court"] body { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 400'%3E%3Cg fill='none' stroke='%23c2541a' stroke-opacity='.10' stroke-width='1.5'%3E%3Ccircle cx='200' cy='0' r='90'/%3E%3Cpath d='M0 0H400'/%3E%3C/g%3E%3C/svg%3E"); background-repeat: no-repeat; background-size: 100% auto; background-position: 50% 0; }
@@ -752,25 +752,33 @@ html.short .sheet[data-pg="layout"] .cz-top { position: static; }
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 56 56'%3E%3Cg fill='none' stroke='%233a1d0c' stroke-opacity='.45' stroke-width='1.6'%3E%3Cpath d='M0 28h56M28 0v56M10 8c9 8 9 32 0 40M46 8c-9 8-9 32 0 40'/%3E%3C/g%3E%3C/svg%3E") center / 100% 100%; }
 [data-style="court"] .card-head h3 .ic, [data-style="court"] h4 .ic { color: var(--accent-ink); }
 
-/* --- Arena: night-game scoreboard, LED dots, underline tabs --- */
-[data-style="arena"] .card { background-image: radial-gradient(color-mix(in srgb, var(--text) 7%, transparent) 1px, transparent 1.2px); background-size: 8px 8px; background-position: -2px -2px; }
-[data-style="arena"] .card-head h3, [data-style="arena"] .sheet-head h2 { letter-spacing: .01em; }
-[data-style="arena"] .big, [data-style="arena"] .sleep-big, [data-style="arena"] .stat-v, [data-style="arena"] .big-stats b { font-variant-numeric: tabular-nums; letter-spacing: .02em; }
-[data-style="arena"] #nav { border-radius: 20px; background: color-mix(in srgb, var(--card) 96%, transparent); }
-[data-style="arena"] #nav button.on { background: none; box-shadow: inset 0 -3px 0 var(--accent-ink); border-radius: 0; }
-[data-style="arena"] #fab { border-radius: 18px; box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent-ink) 40%, transparent), 0 8px 20px rgba(0, 0, 0, .35); }
-[data-style="arena"] .card-head h3 .ic, [data-style="arena"] h4 .ic { color: var(--accent2); }
+/* --- Arena: black and electric blue, amber scoreboard numbers, square cards, all-caps labels --- */
+[data-style="arena"] .card { border-radius: 8px; box-shadow: 0 0 0 1px var(--line); }
+[data-style="arena"] .card-head h3, [data-style="arena"] h4.sec, [data-style="arena"] .sec { text-transform: uppercase; font-size: 12px; font-weight: 600; letter-spacing: .08em; color: var(--muted); }
+[data-style="arena"] .card-head h3 .ic, [data-style="arena"] h4 .ic { color: var(--accent-ink); }
+[data-style="arena"] .big, [data-style="arena"] .ring-center .big, [data-style="arena"] .sleep-big, [data-style="arena"] .stat-v, [data-style="arena"] .big-stats b, [data-style="arena"] .kv b {
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-weight: 600; letter-spacing: -.02em; color: var(--score); }
+[data-style="arena"] .top h1 { text-transform: uppercase; letter-spacing: .04em; font-weight: 700; }
+[data-style="arena"] #nav { border-radius: 10px; background: color-mix(in srgb, var(--card) 97%, transparent); }
+[data-style="arena"] #nav button { border-radius: 6px; }
+[data-style="arena"] #nav button.on { background: none; box-shadow: inset 0 -3px 0 var(--purple-3); border-radius: 0; color: var(--text); }
+[data-style="arena"] #fab { border-radius: 10px; background: var(--purple-3); }
+[data-style="arena"] .btn, [data-style="arena"] .btn.primary { border-radius: 8px; }
 
-/* --- Jersey: Portland purple and white, sleeve stripes, bold numbers --- */
-[data-style="jersey"] .card { position: relative; }
-[data-style="jersey"] .card::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 6px; pointer-events: none; left: 20px; right: auto; width: 44px; border-radius: 0 0 3px 3px;
-  background: linear-gradient(var(--purple-3) 0 3px, transparent 3px 4px, color-mix(in srgb, var(--accent2) 70%, transparent) 4px 6px); opacity: .9; }
-[data-style="jersey"] .card-head h3, [data-style="jersey"] .top h1 { font-weight: 600; }
-[data-style="jersey"] .big, [data-style="jersey"] .sleep-big, [data-style="jersey"] .stat-v, [data-style="jersey"] .big-stats b { font-weight: 700; letter-spacing: -.03em; }
-[data-style="jersey"] #nav button.on { background: var(--purple-3); color: #fff; }
-[data-style="jersey"] #nav button.on svg { stroke: #fff; }
-[data-style="jersey"] #fab { border-radius: 16px; }
-[data-style="jersey"] .btn.primary { border-radius: 12px; }
+/* --- Jersey: Portland purple and white, block-letter titles, a solid purple tab bar --- */
+[data-style="jersey"] .card { box-shadow: 0 0 0 1px var(--line);
+  background-image: linear-gradient(var(--purple-2) 0 3px, transparent 3px 4px, var(--lav) 4px 6px, transparent 6px); background-repeat: no-repeat; }
+[data-style="jersey"][data-theme="dark"] .card { background-image: linear-gradient(#fff 0 3px, transparent 3px 4px, var(--lav) 4px 6px, transparent 6px); }
+[data-style="jersey"] .card-head h3, [data-style="jersey"] h4.sec, [data-style="jersey"] .sec { text-transform: uppercase; font-weight: 800; letter-spacing: .04em; color: var(--accent-ink); }
+[data-style="jersey"] .top h1 { font-weight: 800; text-transform: uppercase; letter-spacing: .02em; }
+[data-style="jersey"] .big, [data-style="jersey"] .ring-center .big, [data-style="jersey"] .sleep-big, [data-style="jersey"] .stat-v, [data-style="jersey"] .big-stats b { font-weight: 800; letter-spacing: -.03em; }
+[data-style="jersey"] #nav { background: #4b2bb5; box-shadow: 0 8px 24px rgba(36, 18, 92, .35); }
+[data-style="jersey"] #nav button { color: rgba(255, 255, 255, .78); }
+[data-style="jersey"] #nav button.on { background: #fff; color: #3b1f9c; }
+[data-style="jersey"] #nav button.on svg { stroke: #3b1f9c; }
+[data-style="jersey"] #fab { border-radius: 16px; background: #fff; box-shadow: 0 0 0 3px #4b2bb5, 0 8px 20px rgba(36, 18, 92, .35); }
+[data-style="jersey"] #fab svg { stroke: #4b2bb5; }
+[data-style="jersey"] .btn.primary { border-radius: 12px; font-weight: 700; }
 
 /* things you press give a little: anything not already set up */
 :where(button, [role="button"], .link):active { transform: scale(.97); }

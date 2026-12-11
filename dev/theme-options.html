@@ -20,36 +20,48 @@ button.on { background: var(--acc); color: #fff; box-shadow: none; }
 .phone { width: 390px; height: 800px; max-width: 100%; border-radius: 44px; overflow: hidden; box-shadow: 0 0 0 1px var(--line), 0 0 0 9px var(--card), 0 0 0 10px var(--line); }
 .phone iframe { width: 100%; height: 100%; border: 0; display: block; }
 @media (max-width: 430px) { .phone { width: 100%; height: calc(100dvh - 230px); border-radius: 24px; } }
+.all { display: flex; gap: 14px; overflow-x: auto; max-width: 100vw; padding: 4px 12px 12px; scroll-snap-type: x mandatory; }
+.mini { flex: none; scroll-snap-align: center; text-align: center; font-size: 14px; font-weight: 500; cursor: pointer; }
+.mini .f { width: 234px; height: 480px; margin-top: 8px; border-radius: 28px; overflow: hidden; box-shadow: 0 0 0 1px var(--line), 0 0 0 6px var(--card), 0 0 0 7px var(--line); }
+.mini iframe { width: 390px; height: 800px; border: 0; transform: scale(.6); transform-origin: 0 0; pointer-events: none; }
+body.one .all, body:not(.one) .phone, body:not(.one) #what { display: none; }
 </style>
 </head>
 <body>
 <div class="wrap">
   <h1>Pulse styles</h1>
-  <p class="sub">The real app with sample data. Tap around: every screen, sheet and the intro use the style.</p>
+  <p class="sub">The real app with sample data. All four side by side. Tap one to open it full size and tap around.</p>
   <div class="row" id="styles">
-    <button data-s="">Current</button><button data-s="court">A · Courtside</button><button data-s="arena">B · Arena</button><button data-s="jersey">C · Jersey</button>
+    <button data-s="all">All four</button><button data-s="">Current</button><button data-s="court">A · Courtside</button><button data-s="arena">B · Arena</button><button data-s="jersey">C · Jersey</button>
   </div>
   <div class="row" id="modes"><button data-m="dark">Dark</button><button data-m="light">Light</button></div>
   <p class="what" id="what"></p>
+  <div class="all" id="all"></div>
   <div class="phone"><iframe id="app" title="Pulse preview"></iframe></div>
 </div>
 <script>
+const NAMES = { '': 'Current', court: 'A · Courtside', arena: 'B · Arena', jersey: 'C · Jersey' };
 const WHAT = {
   '': 'Today’s look, for comparison.',
   court: 'Ball orange with court lines: a center-circle arc on each card, a faint half-court line at the top, a basketball + button, and warm maple paper in light mode.',
-  arena: 'Night game under the lights: deep navy, scoreboard numbers, a faint LED dot texture on cards, and underline tabs.',
-  jersey: 'Portland purple and white: a sleeve-stripe mark on each card, bolder numbers and titles, and a solid purple active tab.',
+  arena: 'Scoreboard: pure black with electric blue, amber scoreboard-style numbers, all-caps labels, square cards and underline tabs.',
+  jersey: 'Portland purple and white: a purple background at night, a jersey stripe across the top of every card, bold block-letter titles and a solid purple tab bar.',
 };
-let s = 'court', m = 'dark';
+let s = 'all', m = 'dark';
 function go() {
+  document.body.classList.toggle('one', s !== 'all');
+  if (s === 'all') {
+    document.getElementById('all').innerHTML = Object.keys(NAMES).map(k => `<div class="mini" data-k="${k}">${NAMES[k]}<div class="f"><iframe src="./?style=${k}&mode=${m}" title="${NAMES[k]}"></iframe></div></div>`).join('');
+  }
   document.querySelectorAll('#styles button').forEach(b => b.classList.toggle('on', b.dataset.s === s));
   document.querySelectorAll('#modes button').forEach(b => b.classList.toggle('on', b.dataset.m === m));
   document.documentElement.dataset.theme = m;
-  document.getElementById('what').textContent = WHAT[s];
-  document.getElementById('app').src = `./?style=${s}&mode=${m}`;
+  document.getElementById('what').textContent = WHAT[s] || '';
+  if (s !== 'all') document.getElementById('app').src = `./?style=${s}&mode=${m}`;
 }
 document.getElementById('styles').onclick = e => { const b = e.target.closest('button'); if (b) { s = b.dataset.s; go(); } };
 document.getElementById('modes').onclick = e => { const b = e.target.closest('button'); if (b) { m = b.dataset.m; go(); } };
+document.getElementById('all').onclick = e => { const d = e.target.closest('.mini'); if (d) { s = d.dataset.k; go(); } };
 go();
 </script>
 </body>

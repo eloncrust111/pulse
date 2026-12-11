@@ -5140,20 +5140,19 @@ function splash(first) {
     : welcomeLine({ n, preps, todayCal });
   const el = document.createElement('div');
   el.className = 'splash court';
-  const big = num ? `${esc(String(num).slice(0, -1))}<span>${esc(String(num).slice(-1))}</span>` : '';
+  // Her greeting and the note are the focus; the number sits faint behind them, the ball drops in above.
   el.innerHTML = `<div class="cs-stage" aria-hidden="true">
-    <svg class="cs-court" viewBox="0 0 300 620" preserveAspectRatio="xMidYMid slice"><circle cx="150" cy="262" r="70"/><line class="l2" x1="-200" y1="262" x2="500" y2="262"/><path class="l3" d="M60 680 V470 H240 V680 M95 470 A55 55 0 0 1 205 470"/></svg>
-    <div class="cs-ballwrap"><svg class="cs-ball" viewBox="0 0 64 64"><circle cx="32" cy="32" r="30" fill="#e8823a"/><g fill="none" stroke="#3a1d0c" stroke-width="2.2" opacity=".75"><path d="M2 32h60M32 2v60"/><path d="M12 10c10 8 10 36 0 44M52 10c-10 8-10 36 0 44"/></g></svg></div>
-    <div class="cs-pulse"></div><div class="cs-pulse p2"></div>
-    ${big ? `<div class="cs-num">${big}</div>` : ''}</div>
-    <div class="cs-copy"><h1 class="cs-rise" style="animation-delay:2s">${first ? 'Welcome' : 'Welcome back'}${name ? `, ${esc(name)}` : ''}</h1>
-    <p class="cs-rise" style="animation-delay:2.15s">${greeting()} · ${parseDate(t).toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}</p>
-    <div class="cs-note cs-rise" style="animation-delay:2.3s">${note}</div></div>`;
+    <svg class="cs-court" viewBox="0 0 300 620" preserveAspectRatio="xMidYMid slice"><circle cx="150" cy="310" r="70"/><line class="l2" x1="-200" y1="310" x2="500" y2="310"/><path class="l3" d="M60 680 V520 H240 V680 M95 520 A55 55 0 0 1 205 520"/></svg></div>
+    <div class="cs-mid">${num ? `<div class="cs-num" aria-hidden="true">${esc(num)}</div>` : ''}
+    <div class="cs-ballwrap" aria-hidden="true"><svg class="cs-ball" viewBox="0 0 64 64"><circle cx="32" cy="32" r="30" fill="#e8823a"/><g fill="none" stroke="#3a1d0c" stroke-width="2.2" opacity=".75"><path d="M2 32h60M32 2v60"/><path d="M12 10c10 8 10 36 0 44M52 10c-10 8-10 36 0 44"/></g></svg><div class="cs-pulse"></div><div class="cs-pulse p2"></div></div>
+    <h1 class="cs-rise" style="animation-delay:.15s">${first ? 'Welcome' : 'Welcome back'}${name ? `, ${esc(name)}` : ''}</h1>
+    <p class="cs-rise" style="animation-delay:.25s">${greeting()} · ${parseDate(t).toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}</p>
+    <div class="cs-note cs-rise" style="animation-delay:.35s">${note}</div></div>`;
   document.body.appendChild(el);
   const done = () => { if (el.classList.contains('out')) return; el.classList.add('out'); setTimeout(() => el.remove(), 450); setTimeout(() => growIn(main), 120); };
   el.addEventListener('click', done);
-  // The whole play runs about 3 s; a tap skips straight into the app.
-  const ms = calmMotion() ? 1700 : 3400;
+  // Same length as before: 1.7 s (2.4 s the very first time); a tap skips straight into the app.
+  const ms = first ? 2400 : 1700;
   setTimeout(done, ms);
   let due = false;
   try { due = first || tourDue(); } catch {}

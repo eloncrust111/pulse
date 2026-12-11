@@ -37,7 +37,7 @@ A new style must cover dark and light, keep 4.5:1 text contrast, and leave categ
 
 ## Motion
 - Things you press give a little (scale .97 to .98, 120ms). Tabs slide; cards grow in once.
-- The welcome intro (Court): lines draw, the ball bounces, her number slams in, about 3.4s, tap to skip.
+- The welcome intro (Court): lines draw and the ball bounces in above her greeting, which is the focus; her number sits faint behind it. 1.7s (2.4s the first time), tap to skip.
 - Under reduced motion: no confetti, no bouncing, no scaling; everything still shows.
 
 ## Checking
