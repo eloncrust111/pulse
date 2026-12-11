@@ -3077,6 +3077,7 @@ function applyCustom() {
   const z = Math.min(+({ s: .93, m: 1, l: 1.08, xl: 1.16 }[c.textSize] || 1), Math.max(1, innerWidth / 320));
   if (c.textSize) st.setProperty('--zoom', String(z));
   document.documentElement.classList.toggle('narrow', innerWidth / z < 360);
+  document.documentElement.classList.toggle('short', innerHeight / z < 800);
   // Tabs in her order.
   const nav = $('#nav'), order = navOrder();
   order.forEach(t => { const b = nav?.querySelector(`[data-tab="${t}"]`); if (b) nav.appendChild(b); });
