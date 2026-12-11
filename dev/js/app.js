@@ -1241,7 +1241,7 @@ function sleepCard(date, day) {
   const near = last7.filter(nearPlan).length, plan = date >= dateStr() ? bedPlan(date) : null;
   const st = date === dateStr() ? sleepStreak() : 0;
   return `<section class="card sleep-card tap" data-act="body">
-    <div class="card-head"><h3>${lab('🌙', 'sleep')}Sleep</h3><span class="link">${day.sleepMin != null || day.bed ? 'Edit' : 'Log'}</span></div>
+    <div class="card-head"><h3>${lab('🌙', 'sleep')}Sleep</h3><button type="button" class="link">${day.sleepMin != null || day.bed ? 'Edit' : 'Log'}</button></div>
     ${day.sleepMin != null || day.bed ? `<div class="sleep-main">
         <div><div class="sleep-big">${day.sleepMin != null ? fmtSleep(day.sleepMin) : '–'}</div><div class="muted small">${day.sleepPerf != null ? `${day.sleepPerf}% sleep performance` : 'last night'}</div></div>
         ${day.bed ? `<div class="sleep-times"><span>🛏️ ${fmtTime(day.bed)}</span><span>☀️ ${day.wake ? fmtTime(day.wake) : '–'}</span></div>` : ''}
@@ -2153,7 +2153,7 @@ function showUpdate(force = false) {
 // ---------- journal ----------
 function journalCard(day) {
   return `<section class="card tap journal-card" data-act="journal">
-    <div class="card-head"><h3>${lab('📓', 'journal')}Journal <span class="lock">🔒</span></h3><span class="link">${day.notes ? 'Edit' : 'Write'}</span></div>
+    <div class="card-head"><h3>${lab('📓', 'journal')}Journal <span class="lock">🔒</span></h3><button type="button" class="link">${day.notes ? 'Edit' : 'Write'}</button></div>
     ${day.notes ? `<p class="journal-txt">${esc(day.notes)}</p>` : day.photos?.length ? '' : `<p class="muted small">Practice, mood, anything. Just for you.</p>`}
     ${day.photos?.length ? `<div class="j-photos">${day.photos.slice(0, 4).map(p => `<img src="${p.img}" alt="">`).join('')}</div>` : ''}
     <button class="talk-btn" data-act="journalTalk">🎙️ Talk instead of typing</button>
@@ -4471,7 +4471,12 @@ function openEvent(id, date = dateStr()) {
   });
   let color = e?.color || '';
   s.on('click', '[data-sw]', el => { color = el.dataset.sw; s.$$('[data-sw]').forEach(b => b.classList.toggle('on', b === el)); });
-  s.on('click', '[data-x="q"]', el => { s.$('#et').value = el.dataset.t; });
+  // Quick titles fill the name, but never replace one she typed herself.
+  s.on('click', '[data-x="q"]', el => {
+    const cur = s.$('#et').value.trim(), quick = [...document.querySelectorAll('.sheet-wrap.open [data-x="q"]')].map(b => b.dataset.t);
+    if (!cur || quick.includes(cur)) s.$('#et').value = el.dataset.t;
+    else toast('Clear the name first to use a quick title');
+  });
   s.on('click', '[data-x="del"]', () => {
     if (linked) db.put('events', { id: uid(), replaces: e.id, deleted: true, date: e.date });
     else db.remove('events', e.id);

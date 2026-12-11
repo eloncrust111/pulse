@@ -695,3 +695,9 @@ html.narrow .top .datebtn { min-width: 0; font-size: 22px; padding: 4px; }
 .splash-num { color: color-mix(in srgb, var(--accent-ink) 16%, transparent); }
 /* Event icons take their chip's color (the color picked in Customize), not the icon's default. */
 .ev-ic .ic, .ph-chip .ic { color: inherit; }
+/* Round 3: nothing is wider than a 320 px phone. */
+.train-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.train, .train-l, .btn-row > .grow { min-width: 0; }
+.train-l { overflow-wrap: anywhere; }
+.btn-row > .btn.grow { white-space: normal; }
+.card-head button.link { font-size: 15px; font-weight: 600; color: var(--accent-ink); cursor: pointer; }
