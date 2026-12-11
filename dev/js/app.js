@@ -2729,13 +2729,13 @@ function screenMe() {
   const statusTxt = { idle: 'Ready', syncing: 'Syncing…', ok: 'All backed up ✓', error: 'Sync problem — will retry', offline: 'Offline — will sync later' }[sync.status];
   return `${header('Settings', 'Goals, meds, reminders and more')}
   <div class="pad">
-    ${NEWLOOK ? `<button class="card cz-entry" data-act="customize"><span class="cz-entry-ic">${icon('palette')}</span><span class="grow"><b>Customize</b><span class="muted small">${custom().accent || custom().darkTone || custom().cats ? 'Your theme, colors and layout' : 'Theme, colors and home screen layout'}</span></span>
-      <span class="cz-entry-dots"><i style="background:var(--purple-3)"></i><i style="background:var(--k-water)"></i><i style="background:var(--k-food)"></i></span><span class="chev">›</span></button>` : ''}
     <section class="card profile">
       <div class="avatar">${esc(firstName()[0]?.toUpperCase() || '?')}</div>
       <div class="grow"><input class="name-in" value="${esc(p.name || '')}" placeholder="Your name" data-change="name" aria-label="Your name">
       <div class="muted small">${cloud ? esc(cloud.email) : '🔒 Private. Stays on this phone.'}</div></div>
     </section>
+    ${NEWLOOK ? `<button class="card cz-entry" data-act="customize"><span class="cz-entry-ic">${icon('palette')}</span><span class="grow"><b>Customize</b><span class="muted small">${custom().accent || custom().darkTone || custom().cats ? 'Your theme, colors and layout' : 'Theme, colors and home screen layout'}</span></span>
+      <span class="cz-entry-dots"><i style="background:var(--purple-3)"></i><i style="background:var(--k-water)"></i><i style="background:var(--k-food)"></i></span><span class="chev">›</span></button>` : ''}
     <section class="card set-list">
       ${[['calLinks', 'calendar', `Linked calendars${calLinks().length ? ` (${calLinks().length})` : ''}`], ['games', 'ball', 'Games schedule'], ['updateTour', 'spark', "What's new"], ['tour', 'target', 'Show me around'], ...(DEMO ? [['winPreview', 'trophy', 'Preview the win screen']] : [])]
         .map(([act, ic, label]) => `<button class="set-row" data-act="${act}">${NEWLOOK ? icon(ic) : ''}<span class="grow">${label}</span><span class="chev">›</span></button>`).join('')}
@@ -3042,17 +3042,24 @@ const ACCENTS = ['purple', 'indigo', 'blue', 'teal', 'green', 'pink', 'rose', 'r
 const THEMES = {
   pulse: ['Pulse', 'purple', 'black', 'lavender'], midnight: ['Midnight', 'indigo', 'navy', 'cool'], ocean: ['Ocean', 'teal', 'charcoal', 'cool'],
   rose: ['Rose', 'rose', 'plum', 'paper'], forest: ['Forest', 'green', 'charcoal', 'paper'], sunset: ['Sunset', 'coral', 'plum', 'paper'],
+  jersey: ['Jersey', 'purple', 'portland', 'white'],
 };
 const DARK_TONES = { black: ['True black', '#0e0d12', '#17161d', '#211f2a', '#2c2938'], charcoal: ['Charcoal', '#141416', '#1d1d21', '#27272c', '#323238'],
-  navy: ['Navy', '#0b1020', '#131a2e', '#1c2440', '#26304f'], plum: ['Plum', '#140c1c', '#1e1429', '#2a1d38', '#362648'] };
+  navy: ['Navy', '#0b1020', '#131a2e', '#1c2440', '#26304f'], plum: ['Plum', '#140c1c', '#1e1429', '#2a1d38', '#362648'],
+  portland: ['Portland purple', '#24125c', '#32197a', '#3f2390', '#4c2ea3', { '--muted': '#d4cbf5', '--accent-ink': '#cbbfff', '--lav': '#cbbfff' }] };
 const LIGHT_TINTS = { lavender: ['Lavender', '#f3f1f8', '#fcfbfe', '#ebe7f5', '#ddd7ee'], paper: ['Warm paper', '#f6f3ee', '#fdfbf8', '#ede8df', '#e0d9cc'],
-  cool: ['Cool gray', '#f1f3f6', '#fcfdfe', '#e6eaf0', '#d7dde6'] };
+  cool: ['Cool gray', '#f1f3f6', '#fcfdfe', '#e6eaf0', '#d7dde6'], white: ['White', '#ffffff', '#ffffff', '#efeafc', '#ddd3f7'] };
 const CATS = [['food', 'Food', '--k-food'], ['water', 'Water', '--k-water'], ['caf', 'Caffeine', '--k-caf'], ['sleep', 'Sleep', '--k-sleep'], ['meds', 'Meds', '--k-meds'],
   ['train', 'Training', '--k-train'], ['game', 'Games', '--k-game'], ['brick', 'Brick', '--k-brick'], ['hurt', 'Hurt', '--k-hurt'], ['gut', 'Stomach', '--k-gut'],
   ['feel', 'Feeling off', '--k-feel'], ['journal', 'Journal', '--k-journal'], ['todo', 'To-dos', '--k-todo'], ['heart', 'Recovery', '--k-heart'], ['cycle', 'Cycle', '--k-cycle'],
   ['protein', 'Protein', '--p'], ['carbs', 'Carbs', '--c'], ['fat', 'Fat', '--f']];
 const EV_KINDS = [['train', 'Practice and lifts'], ['class', 'Class'], ['game', 'Games'], ['film', 'Film'], ['travel', 'Travel'], ['care', 'Treatment'], ['other', 'Other']];
 const CLASS_DEFAULTS = ['blue', 'teal', 'pink', 'amber', 'green', 'coral', 'indigo', 'mint', 'rose', 'sky'];
+// Styles dress the whole app. Courtside is the default and takes her theme colors;
+// Arena and Jersey bring their own colors. 'plain' is the look without court touches.
+const STYLES = [['court', 'Courtside', 'Court lines and a basketball + button, in your theme colors'], ['arena', 'Arena', 'Scoreboard black with blue and amber numbers'], ['jersey', 'Jersey', 'Portland purple, jersey stripes and block letters'], ['plain', 'Plain', 'No court touches']];
+const styleOf = c => STYLES.some(x => x[0] === c.style) ? c.style : 'court';
+const ownColors = st => st === 'arena' || st === 'jersey';
 const TODAY_CARDS = [['rings', 'Goal rings'], ['fuel', 'Low-fuel note'], ['win', 'Win card'], ['game', 'Next game'], ['nextup', 'Up next'], ['quick', 'Quick log buttons'], ['week', 'Weekly recap']];
 const custom = () => profile()?.custom || {};
 const setCustom = patch => { saveProfile({ custom: { ...custom(), ...patch } }); applyTheme(); };
@@ -3068,17 +3075,18 @@ function accentSet(k, dark) {
   let l = 58; while (l > 20 && 1.05 / (lumOf(h, s2, l) + .05) < 4.6) l -= 2;
   return { fill: hsl(h, s2, l), fill2: hsl(h, s2, l - 8), ink: hsl(h, s2, dark ? 74 : 38), lav: hsl(h, s2, dark ? 72 : 52) };
 }
-const VARS = ['--purple-3', '--purple-2', '--accent-ink', '--lav', '--bg', '--card', '--lav-3', '--lav-2', '--r-card', '--zoom', ...CATS.map(c => c[2]), ...EV_KINDS.map(([k]) => '--e-' + k)];
+const VARS = ['--muted', '--purple-3', '--purple-2', '--accent-ink', '--lav', '--bg', '--card', '--lav-3', '--lav-2', '--r-card', '--zoom', ...CATS.map(c => c[2]), ...EV_KINDS.map(([k]) => '--e-' + k)];
 function applyCustom() {
   // A style preview shows the style's own colors, not her saved ones.
   const st = document.documentElement.style, c = PV_STYLE !== null ? {} : custom(), dark = isDark();
   VARS.forEach(v => st.removeProperty(v));
-  const style = NEWLOOK ? (PV_STYLE ?? c.style ?? '') : '';
-  if (style) document.documentElement.dataset.style = style; else delete document.documentElement.dataset.style;
+  const style = NEWLOOK ? (PV_STYLE !== null ? PV_STYLE || 'plain' : styleOf(c)) : '';
+  if (style && style !== 'plain') document.documentElement.dataset.style = style; else delete document.documentElement.dataset.style;
   if (!NEWLOOK) return;
-  if (c.accent && c.accent !== 'purple' && SW[c.accent]) { const a = accentSet(c.accent, dark); st.setProperty('--purple-3', a.fill); st.setProperty('--purple-2', a.fill2); st.setProperty('--accent-ink', a.ink); st.setProperty('--lav', a.lav); }
+  const own = ownColors(style);
+  if (!own && c.accent && c.accent !== 'purple' && SW[c.accent]) { const a = accentSet(c.accent, dark); st.setProperty('--purple-3', a.fill); st.setProperty('--purple-2', a.fill2); st.setProperty('--accent-ink', a.ink); st.setProperty('--lav', a.lav); }
   const tone = dark ? DARK_TONES[c.darkTone] : LIGHT_TINTS[c.lightTint];
-  if (tone) ['--bg', '--card', '--lav-3', '--lav-2'].forEach((v, i) => st.setProperty(v, tone[i + 1]));
+  if (tone && !own) { ['--bg', '--card', '--lav-3', '--lav-2'].forEach((v, i) => st.setProperty(v, tone[i + 1])); Object.entries(tone[5] || {}).forEach(([v, x]) => st.setProperty(v, x)); }
   CATS.forEach(([k, , v]) => { const col = c.cats?.[k] && swCat(c.cats[k], dark); if (col) st.setProperty(v, col); });
   EV_KINDS.forEach(([k]) => { const col = c.evColors?.[k] && swCat(c.evColors[k], dark); if (col) st.setProperty('--e-' + k, col); });
   if (c.radius) st.setProperty('--r-card', { sharp: '3px', soft: '16px', round: '22px' }[c.radius] || '16px');
@@ -4900,14 +4908,18 @@ function openCustomize(start = '') {
     s.$$('[data-x="mode"]').forEach(b => b.classList.toggle('on', b.dataset.m === (dark ? 'dark' : 'light')));
     s.$$('[data-x="page"]').forEach(b => b.classList.toggle('on', b.dataset.k === page));
     let html = '';
+    const st = styleOf(c), own = ownColors(st);
     if (page === 'theme') html = `
+      <h4 class="sec">Style</h4>
+      <div class="cz-styles">${STYLES.map(([k, name, sub]) => `<button class="cz-style ${st === k ? 'on' : ''}" data-x="style" data-k="${k}"><span class="cz-st-sw st-${k}"></span><span class="grow"><b>${name}</b><span class="muted tiny">${sub}</span></span></button>`).join('')}</div>
+      ${own ? `<p class="muted tiny">${STYLES.find(x => x[0] === st)[1]} has its own colors. Pick Courtside or Plain to use a color theme.</p>` : `<h4 class="sec">Colors</h4>
       <div class="cz-themes">${Object.entries(THEMES).map(([k, [name, acc, dt, lt]]) => {
         const tone = dark ? DARK_TONES[dt] : LIGHT_TINTS[lt], a = accentSet(acc, dark);
         return `<button class="cz-theme ${now === k ? 'on' : ''}" data-x="theme" data-k="${k}" style="--t-bg:${tone[1]};--t-card:${tone[2]};--t-acc:${a.fill}"><span class="tp"><i></i><i></i><b></b></span><span>${name}</span></button>`;
       }).join('')}<div class="cz-theme custom ${now === 'custom' ? 'on' : ''}" style="--t-bg:var(--bg);--t-card:var(--card);--t-acc:var(--purple-3)"><span class="tp"><i></i><i></i><b></b></span><span>Custom</span></div></div>
       <h4 class="sec">Accent</h4><div class="swatches">${ACCENT_PICK.map(k => `<button class="sw ${(c.accent || 'purple') === k ? 'on' : ''}" data-sw="${k}" style="--sw:${accentSet(k, dark).fill}" aria-label="${SW[k][0]}"></button>`).join('')}</div>
       <h4 class="sec">${dark ? 'Dark' : 'Light'} background</h4>
-      <div class="cz-tones">${Object.entries(dark ? DARK_TONES : LIGHT_TINTS).map(([k, t]) => `<button class="cz-tone ${(dark ? (c.darkTone || 'black') : (c.lightTint || 'lavender')) === k ? 'on' : ''}" data-x="tone" data-k="${k}" style="--t-bg:${t[1]};--t-card:${t[2]}"><span></span>${t[0]}</button>`).join('')}</div>
+      <div class="cz-tones">${Object.entries(dark ? DARK_TONES : LIGHT_TINTS).map(([k, t]) => `<button class="cz-tone ${(dark ? (c.darkTone || 'black') : (c.lightTint || 'lavender')) === k ? 'on' : ''}" data-x="tone" data-k="${k}" style="--t-bg:${t[1]};--t-card:${t[2]}"><span></span>${t[0]}</button>`).join('')}</div>`}
       <h4 class="sec">Text size</h4>
       <div class="seg">${[['m', 'Default'], ['l', 'Large'], ['xl', 'Larger']].map(([k, l]) => `<button class="${(c.textSize || 'm') === k ? 'on' : ''}" data-x="size" data-k="${k}">${l}</button>`).join('')}</div>
       <h4 class="sec">Corners</h4>
@@ -4956,6 +4968,7 @@ function openCustomize(start = '') {
     if (p) { p.style.scrollMarginTop = (s.$('.cz-top').offsetHeight + 8) + 'px'; p.style.scrollMarginBottom = '12px'; p.scrollIntoView({ block: 'nearest' }); }
   });
   s.on('click', '[data-x="theme"]', el => { const [, acc, dt, lt] = THEMES[el.dataset.k]; setCustom({ accent: acc, darkTone: dt, lightTint: lt, cats: {}, evColors: {} }); buzz(); redraw(); });
+  s.on('click', '[data-x="style"]', el => { setCustom({ style: el.dataset.k }); buzz(); redraw(); });
   s.on('click', '[data-x="tone"]', el => { setCustom(isDark() ? { darkTone: el.dataset.k } : { lightTint: el.dataset.k }); redraw(); });
   s.on('click', '[data-x="radius"]', el => { setCustom({ radius: el.dataset.k }); redraw(); });
   s.on('click', '[data-x="size"]', el => { setCustom({ textSize: el.dataset.k }); redraw(); });
@@ -5140,9 +5153,9 @@ function splash(first) {
     : welcomeLine({ n, preps, todayCal });
   const el = document.createElement('div');
   el.className = 'splash court';
-  // Her greeting and the note are the focus; the court draws in and her number sits faint behind them.
+  // Her greeting and the note are the focus; the court (with the 3-point line) draws in and her number sits faint behind them.
   el.innerHTML = `<div class="cs-stage" aria-hidden="true">
-    <svg class="cs-court" viewBox="0 0 300 620" preserveAspectRatio="xMidYMid slice"><circle cx="150" cy="190" r="62"/><line class="l2" x1="-200" y1="190" x2="500" y2="190"/><path class="l3" d="M60 680 V520 H240 V680 M95 520 A55 55 0 0 1 205 520"/></svg></div>
+    <svg class="cs-court" viewBox="0 0 300 620" preserveAspectRatio="xMidYMid slice"><circle cx="150" cy="190" r="62"/><line class="l2" x1="-200" y1="190" x2="500" y2="190"/><path class="l3" d="M60 680 V520 H240 V680 M95 520 A55 55 0 0 1 205 520"/><path class="l4" d="M24 700 V590 A126 126 0 0 1 276 590 V700"/></svg></div>
     <div class="cs-mid">${num ? `<div class="cs-num" aria-hidden="true">${esc(num)}</div>` : ''}
     <h1 class="cs-rise" style="animation-delay:.15s">${first ? 'Welcome' : 'Welcome back'}${name ? `, ${esc(name)}` : ''}</h1>
     <p class="cs-rise" style="animation-delay:.25s">${greeting()} · ${parseDate(t).toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}</p>

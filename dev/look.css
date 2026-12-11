@@ -729,10 +729,6 @@ html.short .sheet[data-pg="layout"] .cz-top { position: static; }
    Styles (dev preview): Courtside, Arena and Jersey. Each one restyles the
    whole app; ?style=court|arena|jersey previews one without saving.
    ===================================================================== */
-:root[data-style="court"][data-theme="light"] { --bg:#f6f0e7;--card:#fffaf3;--lav-3:#efe5d6;--lav-2:#e3d5c0;--line:rgba(80,48,16,.12);--text:#22170c;--muted:#6e5d4b;--purple-3:#c2541a;--purple-2:#a9460f;--accent-ink:#b04a12;--lav:#c9601d;--accent2:#5b45d6; }
-:root[data-style="court"][data-theme="dark"] { --bg:#110f0d;--card:#1b1815;--lav-3:#26211c;--lav-2:#332c25;--line:rgba(246,226,200,.09);--text:#f3ece3;--muted:#a89a8a;--purple-3:#c2541a;--purple-2:#a9460f;--accent-ink:#f0965a;--lav:#f0965a;--accent2:#a596f8; }
-@media (prefers-color-scheme: light) { :root[data-style="court"]:not([data-theme]) { --bg:#f6f0e7;--card:#fffaf3;--lav-3:#efe5d6;--lav-2:#e3d5c0;--line:rgba(80,48,16,.12);--text:#22170c;--muted:#6e5d4b;--purple-3:#c2541a;--purple-2:#a9460f;--accent-ink:#b04a12;--lav:#c9601d;--accent2:#5b45d6; } }
-@media (prefers-color-scheme: dark) { :root[data-style="court"]:not([data-theme]) { --bg:#110f0d;--card:#1b1815;--lav-3:#26211c;--lav-2:#332c25;--line:rgba(246,226,200,.09);--text:#f3ece3;--muted:#a89a8a;--purple-3:#c2541a;--purple-2:#a9460f;--accent-ink:#f0965a;--lav:#f0965a;--accent2:#a596f8; } }
 :root[data-style="arena"][data-theme="light"] { --bg:#e6e9ef;--card:#ffffff;--lav-3:#dde2ea;--lav-2:#c9d0dc;--line:rgba(10,14,24,.14);--text:#0a0e18;--muted:#4f5869;--purple-3:#1f5ae0;--purple-2:#1849b8;--accent-ink:#1c50c8;--lav:#3d73ea;--accent2:#9a5800;--score:#0a0e18; }
 :root[data-style="arena"][data-theme="dark"] { --bg:#000000;--card:#101114;--lav-3:#1b1d22;--lav-2:#272a31;--line:rgba(255,255,255,.10);--text:#f4f5f7;--muted:#9a9ea8;--purple-3:#2a62f0;--purple-2:#2457d6;--accent-ink:#7ea6ff;--lav:#7ea6ff;--accent2:#ffc233;--score:#ffc233; }
 @media (prefers-color-scheme: light) { :root[data-style="arena"]:not([data-theme]) { --bg:#e6e9ef;--card:#ffffff;--lav-3:#dde2ea;--lav-2:#c9d0dc;--line:rgba(10,14,24,.14);--text:#0a0e18;--muted:#4f5869;--purple-3:#1f5ae0;--purple-2:#1849b8;--accent-ink:#1c50c8;--lav:#3d73ea;--accent2:#9a5800;--score:#0a0e18; } }
@@ -742,8 +738,8 @@ html.short .sheet[data-pg="layout"] .cz-top { position: static; }
 @media (prefers-color-scheme: light) { :root[data-style="jersey"]:not([data-theme]) { --bg:#ffffff;--card:#ffffff;--lav-3:#efeafc;--lav-2:#ddd3f7;--line:rgba(59,31,156,.18);--text:#1d0f4e;--muted:#5a4d8c;--purple-3:#4b2bb5;--purple-2:#3b1f9c;--accent-ink:#4b2bb5;--lav:#6e4fe0;--accent2:#4b2bb5; } }
 @media (prefers-color-scheme: dark) { :root[data-style="jersey"]:not([data-theme]) { --bg:#24125c;--card:#32197a;--lav-3:#3f2390;--lav-2:#4c2ea3;--line:rgba(255,255,255,.14);--text:#ffffff;--muted:#d4cbf5;--purple-3:#6a4bf0;--purple-2:#5a3bdc;--accent-ink:#ffffff;--lav:#cbbcff;--accent2:#ffffff; } }
 
-/* --- Courtside: court lines, ball orange, maple light mode --- */
-[data-style="court"] body { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 400'%3E%3Cg fill='none' stroke='%23c2541a' stroke-opacity='.10' stroke-width='1.5'%3E%3Ccircle cx='200' cy='0' r='90'/%3E%3Cpath d='M0 0H400'/%3E%3C/g%3E%3C/svg%3E"); background-repeat: no-repeat; background-size: 100% auto; background-position: 50% 0; }
+/* --- Courtside (default): court lines in her theme colors, a basketball + button --- */
+[data-style="court"] body { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 400'%3E%3Cg fill='none' stroke='%238f7cf0' stroke-opacity='.16' stroke-width='1.5'%3E%3Ccircle cx='200' cy='0' r='90'/%3E%3Cpath d='M0 0H400'/%3E%3C/g%3E%3C/svg%3E"); background-repeat: no-repeat; background-size: 100% auto; background-position: 50% 0; }
 [data-style="court"] .card { position: relative; box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent-ink) 22%, transparent); }
 [data-style="court"] .card::after { content: ""; position: absolute; top: -1px; right: 18px; width: 34px; height: 17px; border: 1.5px solid color-mix(in srgb, var(--accent-ink) 30%, transparent); border-top: 0; border-radius: 0 0 34px 34px; pointer-events: none; }
 [data-style="court"] #nav button.on { background: color-mix(in srgb, var(--accent-ink) 16%, transparent); }
@@ -779,6 +775,17 @@ html.short .sheet[data-pg="layout"] .cz-top { position: static; }
 [data-style="jersey"] #fab { border-radius: 16px; background: #fff; box-shadow: 0 0 0 3px #4b2bb5, 0 8px 20px rgba(36, 18, 92, .35); }
 [data-style="jersey"] #fab svg { stroke: #4b2bb5; }
 [data-style="jersey"] .btn.primary { border-radius: 12px; font-weight: 700; }
+
+/* Customize: style picker */
+.cz-styles { display: grid; gap: 8px; }
+.cz-style { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 12px; border: 0; border-radius: 14px; background: var(--card); color: var(--text); text-align: left; box-shadow: 0 0 0 1px var(--line); font: inherit; }
+.cz-style.on { box-shadow: 0 0 0 2px var(--purple-3); }
+.cz-style b { display: block; font-weight: 600; }
+.cz-st-sw { flex: none; width: 40px; height: 40px; border-radius: 10px; }
+.cz-st-sw.st-court { background: radial-gradient(circle, transparent 9px, #8f7cf0 9px 11px, transparent 11.5px), linear-gradient(#8f7cf0, #8f7cf0) 0 50% / 100% 2px no-repeat, var(--lav-3); }
+.cz-st-sw.st-arena { background: radial-gradient(circle, #ffc233 2px, transparent 2.5px) 0 0 / 8px 8px, #000; }
+.cz-st-sw.st-jersey { background: linear-gradient(#fff 0 4px, transparent 4px 6px, #cbbcff 6px 8px, transparent 8px) 0 6px / 100% 100% no-repeat, #4b2bb5; }
+.cz-st-sw.st-plain { background: var(--lav-3); box-shadow: inset 0 0 0 1px var(--line); }
 
 /* things you press give a little: anything not already set up */
 :where(button, [role="button"], .link):active { transform: scale(.97); }

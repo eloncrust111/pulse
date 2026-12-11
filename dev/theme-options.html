@@ -32,7 +32,7 @@ body.one .all, body:not(.one) .phone, body:not(.one) #what { display: none; }
   <h1>Pulse styles</h1>
   <p class="sub">The real app with sample data. All four side by side. Tap one to open it full size and tap around.</p>
   <div class="row" id="styles">
-    <button data-s="all">All four</button><button data-s="">Current</button><button data-s="court">A · Courtside</button><button data-s="arena">B · Arena</button><button data-s="jersey">C · Jersey</button>
+    <button data-s="all">All four</button><button data-s="plain">Plain</button><button data-s="court">A · Courtside</button><button data-s="arena">B · Arena</button><button data-s="jersey">C · Jersey</button>
   </div>
   <div class="row" id="modes"><button data-m="dark">Dark</button><button data-m="light">Light</button></div>
   <p class="what" id="what"></p>
@@ -40,10 +40,10 @@ body.one .all, body:not(.one) .phone, body:not(.one) #what { display: none; }
   <div class="phone"><iframe id="app" title="Pulse preview"></iframe></div>
 </div>
 <script>
-const NAMES = { '': 'Current', court: 'A · Courtside', arena: 'B · Arena', jersey: 'C · Jersey' };
+const NAMES = { plain: 'Plain', court: 'A · Courtside', arena: 'B · Arena', jersey: 'C · Jersey' };
 const WHAT = {
-  '': 'Today’s look, for comparison.',
-  court: 'Ball orange with court lines: a center-circle arc on each card, a faint half-court line at the top, a basketball + button, and warm maple paper in light mode.',
+  plain: 'The look without court touches.',
+  court: 'The default now: court lines and a center-circle arc on each card, a basketball + button, in her theme colors (purple unless she changes it).',
   arena: 'Scoreboard: pure black with electric blue, amber scoreboard-style numbers, all-caps labels, square cards and underline tabs.',
   jersey: 'Portland purple and white: a purple background at night, a jersey stripe across the top of every card, bold block-letter titles and a solid purple tab bar.',
 };

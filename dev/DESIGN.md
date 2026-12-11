@@ -22,7 +22,8 @@ Character: warm, quick, a little playful. It feels like a teammate who keeps tra
 ## Styles
 A style restyles the whole app: colors, cards, tabs, the + button and the intro. Set with `data-style` on `<html>`.
 - Default: the current Portland purple look.
-- Courtside (`court`), Arena (`arena`), Jersey (`jersey`): in preview at `dev/theme-options.html`.
+- Courtside (`court`) is the default: court touches in her theme colors (purple by default). Arena (`arena`) and Jersey (`jersey`) bring their own colors. Plain (`plain`) has no court touches. Picked in Customize > Theme > Style; compare at `dev/theme-options.html`.
+- The Jersey color theme (Portland purple background, white in light mode) works with Courtside or Plain.
 A new style must cover dark and light, keep 4.5:1 text contrast, and leave category colors alone.
 
 ## Type

@@ -1033,7 +1033,7 @@ button, a, label, input, select, textarea { touch-action: manipulation; }
 .cs-stage { position: absolute; inset: 0; }
 .cs-court { position: absolute; inset: 0; width: 100%; height: 100%; }
 .cs-court * { fill: none; stroke: var(--accent-ink, var(--lav)); stroke-opacity: .6; stroke-width: 2; stroke-dasharray: 700; stroke-dashoffset: 700; animation: csDraw .9s cubic-bezier(.6, 0, .3, 1) forwards; }
-.cs-court .l2 { animation-delay: .1s; } .cs-court .l3 { animation-delay: .2s; }
+.cs-court .l2 { animation-delay: .1s; } .cs-court .l3 { animation-delay: .2s; } .cs-court .l4 { animation-delay: .3s; stroke-dasharray: 900; stroke-dashoffset: 900; }
 .cs-mid { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px; text-align: center; }
 .cs-num { position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%); font-size: min(260px, 70vw); font-weight: 800; letter-spacing: -.06em; line-height: 1;
   color: color-mix(in srgb, var(--accent-ink, var(--lav)) 13%, transparent); pointer-events: none; opacity: 0; animation: csNum .7s .05s ease-out forwards; }
