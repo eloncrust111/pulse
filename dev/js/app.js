@@ -4305,7 +4305,7 @@ function askNewPassword() {
 }
 
 async function afterLogin(user) {
-  fullscreen(`<div class="welcome"><img src="icons/icon-192.png" class="logo pulse" alt=""><p class="muted">Loading your data…</p></div>`);
+  fullscreen(`<div class="welcome"><p class="muted">Loading your data…</p></div>`);
   await db.init(user.id);
   await sync.syncNow();
   applyOwner();
@@ -5140,11 +5140,10 @@ function splash(first) {
     : welcomeLine({ n, preps, todayCal });
   const el = document.createElement('div');
   el.className = 'splash court';
-  // Her greeting and the note are the focus; the number sits faint behind them, the ball drops in above.
+  // Her greeting and the note are the focus; the court draws in and her number sits faint behind them.
   el.innerHTML = `<div class="cs-stage" aria-hidden="true">
-    <svg class="cs-court" viewBox="0 0 300 620" preserveAspectRatio="xMidYMid slice"><circle cx="150" cy="310" r="70"/><line class="l2" x1="-200" y1="310" x2="500" y2="310"/><path class="l3" d="M60 680 V520 H240 V680 M95 520 A55 55 0 0 1 205 520"/></svg></div>
+    <svg class="cs-court" viewBox="0 0 300 620" preserveAspectRatio="xMidYMid slice"><circle cx="150" cy="190" r="62"/><line class="l2" x1="-200" y1="190" x2="500" y2="190"/><path class="l3" d="M60 680 V520 H240 V680 M95 520 A55 55 0 0 1 205 520"/></svg></div>
     <div class="cs-mid">${num ? `<div class="cs-num" aria-hidden="true">${esc(num)}</div>` : ''}
-    <div class="cs-ballwrap" aria-hidden="true"><svg class="cs-ball" viewBox="0 0 64 64"><circle cx="32" cy="32" r="30" fill="#e8823a"/><g fill="none" stroke="#3a1d0c" stroke-width="2.2" opacity=".75"><path d="M2 32h60M32 2v60"/><path d="M12 10c10 8 10 36 0 44M52 10c-10 8-10 36 0 44"/></g></svg><div class="cs-pulse"></div><div class="cs-pulse p2"></div></div>
     <h1 class="cs-rise" style="animation-delay:.15s">${first ? 'Welcome' : 'Welcome back'}${name ? `, ${esc(name)}` : ''}</h1>
     <p class="cs-rise" style="animation-delay:.25s">${greeting()} · ${parseDate(t).toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}</p>
     <div class="cs-note cs-rise" style="animation-delay:.35s">${note}</div></div>`;
