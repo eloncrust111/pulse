@@ -2092,7 +2092,7 @@ function startTour(list = TOUR, onEnd) {
   el.className = 'tour';
   document.body.appendChild(el);
   const end = () => {
-    el.remove(); removeEventListener('resize', place);
+    el.remove(); removeEventListener('resize', place); removeEventListener('scroll', place);
     // The tour scrolled spots into view; she starts back at the top of every screen.
     for (const k in scrollMem) delete scrollMem[k];
     if (ui.tab !== 'today') go('today'); else window.scrollTo(0, 0);
@@ -2104,18 +2104,19 @@ function startTour(list = TOUR, onEnd) {
     if (!t) return;
     const r = t.getBoundingClientRect(), pad = 8, below = r.top + r.height / 2 < innerHeight / 2;
     el.innerHTML = `<div class="tour-hole" style="top:${r.top - pad}px;left:${r.left - pad}px;width:${r.width + pad * 2}px;height:${r.height + pad * 2}px"></div>
-      <div class="tour-tip" style="${below ? `top:${Math.min(r.bottom + pad + 12, innerHeight - 190)}px` : `bottom:${Math.min(innerHeight - r.top + pad + 12, innerHeight - 190)}px`}">
+      <div class="tour-tip" style="${below ? `top:${Math.max(12, Math.min(r.bottom + pad + 12, innerHeight - 190))}px` : `bottom:${Math.max(12, Math.min(innerHeight - r.top + pad + 12, innerHeight - 190))}px`}">
         <div class="tour-n">${i + 1} of ${steps.length}</div><b>${title}</b><p>${text}</p>
         <div class="tour-btns">${i === steps.length - 1 ? '<span></span>' : '<button class="tour-skip" data-t="skip">Skip tour</button>'}<button class="btn primary" data-t="next">${i === steps.length - 1 ? 'Done' : 'Next'}</button></div></div>`;
   }
   function show() {
     const tab = steps[i][3] || 'today';
-    if (ui.tab !== tab) go(tab);
+    // A screen she left scrolled down would jump back there after the card is placed.
+    if (ui.tab !== tab) { delete scrollMem[tab]; go(tab); window.scrollTo(0, 0); }
     const t = document.querySelector(steps[i][0]);
     // Skip a step whose spot isn't on screen today (no game, nothing due…).
     if (!t) { if (i < steps.length - 1) { i++; return show(); } return end(); }
     if (!t.closest('#nav, #fab')) { t.style.scrollMarginTop = '90px'; t.scrollIntoView({ block: t.offsetHeight > innerHeight * 0.3 ? 'start' : 'center' }); }
-    setTimeout(place, 60);
+    setTimeout(place, 60); setTimeout(place, 450);
   }
   el.addEventListener('click', e => {
     const b = e.target.closest('[data-t]');
@@ -2123,7 +2124,7 @@ function startTour(list = TOUR, onEnd) {
     if (b.dataset.t === 'skip' || i === steps.length - 1) return end();
     i++; buzz(); show();
   });
-  addEventListener('resize', place);
+  addEventListener('resize', place); addEventListener('scroll', place, { passive: true });
   if (steps.length) show(); else el.remove();
 }
 const tourDue = () => DEMO ? !localStorage.getItem('pulseTourDemo') : !NEW && !profile()?.toured;
@@ -2139,7 +2140,7 @@ const UPDATES = {
     steps: [
       ['#fab', 'The + button', 'Log anything from here. Hold any tab for its shortcuts too.'],
       ['#nav', 'Your tabs', 'Same tabs as before. Swipe left or right to move between them.'],
-      ['.me-btn', 'Settings', 'Your goals, meds and reminders are still behind your initial up here.'],
+      ['.me-btn', 'Settings', 'Your goals, meds and reminders are still behind the gear up here.'],
       ['.cz-entry', 'Customize', 'Pick a style (Courtside, Arena, Jersey), a color theme or your own colors, and switch dark or light.', 'me'],
     ],
   },
@@ -4912,7 +4913,7 @@ function swatchRow(cur, withAuto = false, list = PICK) {
   return `<div class="swatches">${withAuto ? `<button class="sw auto ${!cur ? 'on' : ''}" data-sw="" aria-label="Default color">${icon('refresh')}</button>` : ''}${list.map(k => `<button class="sw ${cur === k ? 'on' : ''}" data-sw="${k}" style="--sw:${swCat(k)}" aria-label="${SW[k][0]}"></button>`).join('')}</div>`;
 }
 // A swatch that opens the phone's color picker. Picked colors are shaded for readability.
-const ownSwatch = (what, hex, fill) => `<label class="sw own ${hex ? 'on' : ''}" style="${fill ? `--sw:${fill}` : ''}" aria-label="Pick your own color">${hex ? '' : icon('plus')}<input type="color" data-own="${what}" value="${hex || '#7a5cff'}"></label>`;
+const ownSwatch = (what, hex, fill) => `<label class="sw own ${hex ? 'on' : ''}" style="${fill ? `--sw:${fill}` : ''}" role="button" aria-label="Pick your own color">${hex ? '' : icon('plus')}<input type="color" aria-label="Pick your own color" data-own="${what}" value="${hex || '#7a5cff'}"></label>`;
 // Which preset the current colors match; anything else is "Custom".
 function themeNow() {
   const c = custom();
@@ -4964,7 +4965,7 @@ function openCustomize(start = '') {
       <h4 class="sec">Accent</h4><div class="swatches">${ACCENT_PICK.map(k => `<button class="sw ${(c.accent || 'purple') === k ? 'on' : ''}" data-sw="${k}" style="--sw:${accentSet(k, dark).fill}" aria-label="${SW[k][0]}"></button>`).join('')}${ownSwatch('accent', isHex(c.accent) ? c.accent : '', isHex(c.accent) ? accentSet(c.accent, dark).fill : '')}</div>
       <h4 class="sec">${dark ? 'Dark' : 'Light'} background</h4>
       <div class="cz-tones">${Object.entries(dark ? DARK_TONES : LIGHT_TINTS).map(([k, t]) => `<button class="cz-tone ${(dark ? (c.darkTone || 'black') : (c.lightTint || 'lavender')) === k ? 'on' : ''}" data-x="tone" data-k="${k}" style="--t-bg:${t[1]};--t-card:${t[2]}"><span></span>${t[0]}</button>`).join('')}${(() => { const hex = dark ? c.darkBg : c.lightBg, on = (dark ? c.darkTone : c.lightTint) === 'own' && isHex(hex), t = isHex(hex) ? ownTone(hex, dark) : null;
-        return `<label class="cz-tone own ${on ? 'on' : ''}"${t ? ` style="--t-bg:${t[1]};--t-card:${t[2]}"` : ''}><span>${t ? '' : icon('plus')}</span>Your own<input type="color" data-own="bg" value="${isHex(hex) ? hex : (dark ? '#1a1530' : '#f1eefb')}"></label>`; })()}</div>
+        return `<label class="cz-tone own ${on ? 'on' : ''}"${t ? ` style="--t-bg:${t[1]};--t-card:${t[2]}"` : ''} role="button"><span>${t ? '' : icon('plus')}</span>Your own<input type="color" aria-label="Your own background color" data-own="bg" value="${isHex(hex) ? hex : (dark ? '#1a1530' : '#f1eefb')}"></label>`; })()}</div>
       <p class="muted tiny">Your own colors are shaded so text stays easy to read.</p>`}
       <h4 class="sec">Text size</h4>
       <div class="seg">${[['m', 'Default'], ['l', 'Large'], ['xl', 'Larger']].map(([k, l]) => `<button class="${(c.textSize || 'm') === k ? 'on' : ''}" data-x="size" data-k="${k}">${l}</button>`).join('')}</div>
@@ -4989,7 +4990,7 @@ function openCustomize(start = '') {
     if (page === 'layout') {
       const all = QUICK.map(q => q[0]), order = orderOf(all, c.quickOrder), hid = c.quickHidden || [];
       const cards = orderOf(TODAY_CARDS.map(x => x[0]), c.todayOrder), cHid = c.todayHidden || [];
-      const CARD_IC = { rings: 'target', fuel: 'bolt', win: 'trophy', game: 'ball', nextup: 'calendar', quick: 'grip', week: 'chart' };
+      const CARD_IC = { rings: 'target', fuel: 'bolt', win: 'trophy', game: 'ball', nextup: 'calendar', quick: 'plus', week: 'chart' };
       html = `<h4 class="sec">Home buttons</h4><p class="muted tiny">Hold and drag to move. Tap to hide or show.</p>
         <div class="quick cz-edit" id="qg">${order.map(k => { const [, ic, label] = QUICK.find(q => q[0] === k); return `<button class="cz-q ${hid.includes(k) ? 'off' : ''}" data-q="${k}"><span>${ic === 'brick' ? brickIc() : icon(ic)}</span>${label}${hid.includes(k) ? `<i class="cz-hid">${icon('eyeoff')}</i>` : ''}</button>`; }).join('')}</div>
         <h4 class="sec">Today cards</h4><p class="muted tiny">Hold and drag to move. Tap to hide or show.</p>
