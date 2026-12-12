@@ -55,7 +55,7 @@ const OFF_LEVELS = [
 const DEFAULT_GOALS = { cal: 2400, p: 140, c: 300, f: 75, fiber: 30, water: 100 };
 // This copy of Pulse is set up for Carly. Set to null to go back to asking each person.
 const OWNER = { name: 'Carly', number: '11', glutenFree: true };
-const APP_VERSION = '1.5';
+const APP_VERSION = '1.6';
 // Developer mode: the test build lives in /dev/ with its own sample data.
 // The live app sends a phone there once the hidden switch in Me is turned on.
 const DEV = location.pathname.includes('/dev/');
@@ -1560,6 +1560,7 @@ const NOTIFS = [
   ['n_win', '🏆 Wins', 'A congrats right after the Pilots win.', true],
   ['n_game', '🏀 Game days', 'The morning of each game, with who you play and when.', true],
   ['n_prep', '🥡 Meal prep', "Once, when you're down to your last container.", true],
+  ['n_due', '📚 Due tomorrow', "The night before something's due, if it's not checked off yet.", true],
   ['n_meds', '💊 Meds reminder', "Only if they're not checked off yet.", true],
   ['n_period', '🌸 Period heads-up', 'The evening before it might start. The lock screen just says "Heads-up".', false],
 ];
@@ -1582,6 +1583,12 @@ function notifyItems() {
   if (nOn('n_game')) GAMES.filter(g => g.date >= t && !g.postponed).slice(0, 10).forEach(g =>
     items.push({ id: 'game-' + g.date, date: g.date, at: g.time && g.time < '12:00' ? hmMinus(g.time, 180) : '09:00', ttl: 10800, keep: 900, title: '🏀 GAME DAY', body: `${vsAt(g)} ${g.opp} · ${gameTime(g)}${g.venue ? ` · ${g.venue}` : ''}` }));
   if (nOn('n_week')) { const dow = parseDate(t).getDay(), sun = addDays(t, (7 - dow) % 7); items.push({ id: 'week-' + sun, date: sun, at: '18:00', ttl: 10800, keep: 360, open: 'wrapped', title: '📊 Your week', body: 'Sleep, recovery and fueling, all in one card.' }); }
+  if (nOn('n_due')) for (let i = 0; i < 7; i++) {
+    const d = addDays(t, i), due = db.list('todos').filter(x => !x.done && x.due === addDays(d, 1));
+    // 8 PM, or two hours before bed on an early night.
+    const at = [fromMin(toMin(bedGoal(d)) - 120), '20:00'].sort()[0];
+    if (due.length && (d > t || at > timeStr())) items.push({ id: 'due-' + d, date: d, at, ttl: 7200, keep: 720, title: '📚 Due tomorrow', body: due.length === 1 ? due[0].title : `${due[0].title} and ${due.length - 1} more` });
+  }
   const meds = medList();
   if (nOn('n_meds') && meds.length) {
     const taken = db.get('days', t)?.meds || {}, am = meds.filter(m => medWhen(m) !== 'Night'), pm = meds.filter(m => medWhen(m) === 'Night');
@@ -1611,6 +1618,7 @@ function handledNotes() {
   if (meds.filter(m => medWhen(m) !== 'Night').every(m => taken[m.id])) done.push('meds-am');
   if (meds.filter(m => medWhen(m) === 'Night').every(m => taken[m.id])) done.push('meds-pm');
   if (db.get('days', t)?.sleepMin || timeStr() > '05:00') done.push('bed-' + y);
+  if (!db.list('todos').some(x => !x.done && x.due === addDays(t, 1))) done.push('due-' + t);
   return done;
 }
 let notifyTimer;
@@ -2124,6 +2132,17 @@ const tourDue = () => DEMO ? !localStorage.getItem('pulseTourDemo') : !NEW && !p
 // Each release that changes how the app works gets an entry here. The first time
 // she opens the new version she gets a short "what's new" card, then a walk-through.
 const UPDATES = {
+  '1.6': {
+    kicker: 'Pulse 1.6', title: 'A whole new look',
+    sub: 'Same Pulse, same logs, all still here. Everything just got a glow-up.',
+    lines: [['ball', 'Courtside: court lines and a basketball + button, in purple'], ['palette', 'Make it yours in Settings → Customize: styles, themes, even your own colors'], ['sun', 'Dark or light, bigger text, and your own button and tab order'], ['todo', "A reminder the night before something's due"]],
+    steps: [
+      ['#fab', 'The + button', 'Log anything from here. Hold any tab for its shortcuts too.'],
+      ['#nav', 'Your tabs', 'Same tabs as before. Swipe left or right to move between them.'],
+      ['.me-btn', 'Settings', 'Your goals, meds and reminders are still behind your initial up here.'],
+      ['.cz-entry', 'Customize', 'Pick a style (Courtside, Arena, Jersey), a color theme or your own colors, and switch dark or light.', 'me'],
+    ],
+  },
   '1.5': {
     title: 'Pulse got an update',
     lines: ['📱 New layout: a shorter Today, plus Food, Plan and Body tabs', '📅 A week planner for assignments, plus linking your Teamworks or school calendar', '⚡ Caffeine, water in any amount, injuries, Brick time and journal photos', '⚙️ Settings moved to the gear in the top corner'],
@@ -2145,16 +2164,22 @@ const UPDATES = {
 };
 const seenVersion = () => DEMO ? (() => { try { return localStorage.getItem('pulseSeenVer-' + DEMO_KEY); } catch { return null; } })() : profile()?.seenVersion;
 const markSeen = () => { if (DEMO) { try { localStorage.setItem('pulseSeenVer-' + DEMO_KEY, APP_VERSION); } catch {} } else saveProfile({ seenVersion: APP_VERSION }); };
+// Dev test: ?whatsnew forgets that this version was seen, so the next launch is her first open.
+if (DEV && PV.has('whatsnew')) { try { localStorage.removeItem('pulseSeenVer-' + DEMO_KEY); } catch {} history.replaceState(null, '', location.pathname); }
 const updateDue = () => !NEW && UPDATES[APP_VERSION] && seenVersion() !== APP_VERSION;
 function showUpdate(force = false) {
   const u = UPDATES[APP_VERSION];
   if (!u || (!force && !updateDue())) return;
+  const art = `<svg class="upd-court" viewBox="0 0 300 150" aria-hidden="true"><path d="M-20 140 H320 M20 140 V80 A133 133 0 0 1 280 80 V140"/><path d="M114 140 V26 H186 V140 M114 26 A36 36 0 0 0 186 26"/></svg>`;
   const s = openSheet({
     title: '',
-    body: `<div class="nudge"><div class="nudge-e">✨</div><h3>${u.title}</h3><p class="muted">Here's what's new. Take a quick look around?</p></div>
-      <div class="upd-list">${u.lines.map(l => `<div class="upd-line">${esc(l)}</div>`).join('')}</div>`,
+    body: u.kicker && NEWLOOK ? `<div class="upd-hero">${art}<span class="upd-kick">${u.kicker}</span><h3>${u.title}</h3><p class="muted">${u.sub}</p></div>
+      <div class="upd-list new">${u.lines.map(([ic, l]) => `<div class="upd-line"><span class="upd-ic">${icon(ic)}</span><span>${esc(l)}</span></div>`).join('')}</div>`
+      : `<div class="nudge"><div class="nudge-e">✨</div><h3>${u.title}</h3><p class="muted">Here's what's new. Take a quick look around?</p></div>
+      <div class="upd-list">${u.lines.map(l => `<div class="upd-line">${esc(Array.isArray(l) ? l[1] : l)}</div>`).join('')}</div>`,
     footer: `<div class="nudge-btns"><button class="btn primary full" data-x="go">Show me around</button><button class="btn ghost full" data-x="later">Later</button></div>`,
   });
+  if (u.kicker) s.$('.sheet')?.classList.add('upd-sheet');
   markSeen();
   s.on('click', '[data-x="go"]', () => { s.close(); setTimeout(() => startTour(u.steps, () => toast("That's everything new ✓")), 250); });
   s.on('click', '[data-x="later"]', () => { s.close(); toast("Settings → What's new shows this again"); });
@@ -3069,9 +3094,24 @@ const hsl = (h, s2, l) => `hsl(${h} ${s2}% ${l}%)`;
 const swCat = (k, dark = isDark()) => { const x = SW[k]; return x ? hsl(x[1], x[2], dark ? 68 : 38) : null; };
 // Accent: a fill that white text reads on, and an "ink" for purple text and rings.
 function lumOf(h, s2, l) { const a = s2 / 100 * Math.min(l / 100, 1 - l / 100), f = n => { const k = (n + h / 30) % 12, c = l / 100 - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)); return c <= .03928 ? c / 12.92 : Math.pow((c + .055) / 1.055, 2.4); }; return .2126 * f(0) + .7152 * f(8) + .0722 * f(4); }
+const isHex = v => /^#[0-9a-f]{6}$/i.test(v || '');
+// Hue and saturation of a picked color, so it can be shaded like the presets.
+function hexHS(hex) {
+  const n = parseInt(hex.slice(1), 16), r = (n >> 16) / 255, g = (n >> 8 & 255) / 255, b = (n & 255) / 255;
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn, l = (mx + mn) / 2;
+  if (!d) return [250, 0];
+  const s2 = d / (1 - Math.abs(2 * l - 1));
+  const h = mx === r ? ((g - b) / d + 6) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return [Math.round(h * 60), Math.round(s2 * 100)];
+}
+// Her own background: the hue she picked, kept dark (or light) enough for text to read.
+function ownTone(hex, dark) {
+  const [h, s0] = hexHS(hex), s2 = Math.min(s0, dark ? 45 : 50);
+  return dark ? ['Yours', hsl(h, s2, 6), hsl(h, s2, 10), hsl(h, s2, 14), hsl(h, s2, 19)] : ['Yours', hsl(h, s2, 96), hsl(h, s2, 99), hsl(h, s2, 91), hsl(h, s2, 85)];
+}
 function accentSet(k, dark) {
   if (k === 'purple') return dark ? { fill: '#6e58e8', fill2: '#5a45d6', ink: '#a596f8', lav: '#a596f8' } : { fill: '#5b45d6', fill2: '#4a36c0', ink: '#5340c9', lav: '#7464d8' };
-  const [, h, s2] = SW[k];
+  const [h, s2] = isHex(k) ? hexHS(k) : SW[k].slice(1);
   let l = 58; while (l > 20 && 1.05 / (lumOf(h, s2, l) + .05) < 4.6) l -= 2;
   return { fill: hsl(h, s2, l), fill2: hsl(h, s2, l - 8), ink: hsl(h, s2, dark ? 74 : 38), lav: hsl(h, s2, dark ? 72 : 52) };
 }
@@ -3084,8 +3124,8 @@ function applyCustom() {
   if (style && style !== 'plain') document.documentElement.dataset.style = style; else delete document.documentElement.dataset.style;
   if (!NEWLOOK) return;
   const own = ownColors(style);
-  if (!own && c.accent && c.accent !== 'purple' && SW[c.accent]) { const a = accentSet(c.accent, dark); st.setProperty('--purple-3', a.fill); st.setProperty('--purple-2', a.fill2); st.setProperty('--accent-ink', a.ink); st.setProperty('--lav', a.lav); }
-  const tone = dark ? DARK_TONES[c.darkTone] : LIGHT_TINTS[c.lightTint];
+  if (!own && c.accent && c.accent !== 'purple' && (SW[c.accent] || isHex(c.accent))) { const a = accentSet(c.accent, dark); st.setProperty('--purple-3', a.fill); st.setProperty('--purple-2', a.fill2); st.setProperty('--accent-ink', a.ink); st.setProperty('--lav', a.lav); }
+  const tone = dark ? (c.darkTone === 'own' && isHex(c.darkBg) ? ownTone(c.darkBg, true) : DARK_TONES[c.darkTone]) : (c.lightTint === 'own' && isHex(c.lightBg) ? ownTone(c.lightBg, false) : LIGHT_TINTS[c.lightTint]);
   if (tone && !own) { ['--bg', '--card', '--lav-3', '--lav-2'].forEach((v, i) => st.setProperty(v, tone[i + 1])); Object.entries(tone[5] || {}).forEach(([v, x]) => st.setProperty(v, x)); }
   CATS.forEach(([k, , v]) => { const col = c.cats?.[k] && swCat(c.cats[k], dark); if (col) st.setProperty(v, col); });
   EV_KINDS.forEach(([k]) => { const col = c.evColors?.[k] && swCat(c.evColors[k], dark); if (col) st.setProperty('--e-' + k, col); });
@@ -4819,6 +4859,8 @@ async function addJournalPhoto(date, file) {
 
 // ---------- developer mode: what's new, one tap each ----------
 const WHATS_NEW = [
+  ['update', "What's new (1.6)", 'The card and tour she gets on her first open of the new look'],
+  ['firstOpen', 'Her first open, start to finish', 'Reloads: the intro, then the what\'s new card'],
   ['nNotify', 'Notifications pop-up', 'Every 3rd open while they are off'],
   ['nHealth', 'Apple Health suggestion', 'Every 2 weeks if not set up, one at a time'],
   ['nCal', 'Calendar suggestion', 'Every 2 weeks if no calendar is linked'],
@@ -4827,7 +4869,6 @@ const WHATS_NEW = [
   ['caf', 'Caffeine', 'mg box on foods and quick add, daily total, late heads-up'],
   ['cafLog', 'Caffeine log', 'One-tap re-log, plus a list in Food'],
   ['checks', 'Check-offs', 'To-dos burst when checked; rings and calories get a ✓'],
-  ['update', 'Update tour', 'What she sees the first time she opens this version'],
   ['quick', 'Quick log buttons', 'Every log on Today; each jumps to its tab'],
   ['layout', 'New layout', 'Short Today; Food, Plan, Body tabs; Me is her initial'],
   ['sched', 'Plan: week planner', 'Whole week like a planner; tap a day for details'],
@@ -4848,6 +4889,7 @@ function devShow(k) {
     water: () => { ui.date = dateStr(); ui.foodView = 'log'; scrollTo2('food', '.card.water'); setTimeout(openWater, 700); },
     layout: () => { ui.date = dateStr(); go('today'); },
     update: () => showUpdate(true),
+    firstOpen: () => { location.href = location.pathname + '?whatsnew'; },
     quick: () => scrollTo2('today', '.quick'),
     month: () => openCalendar(),
     cafLog: () => { ui.date = dateStr(); ui.foodView = 'log'; scrollTo2('food', '.caf-card'); setTimeout(openCaf, 700); },
@@ -4869,6 +4911,8 @@ const ACCENT_PICK = ['purple', 'indigo', 'blue', 'teal', 'green', 'pink', 'coral
 function swatchRow(cur, withAuto = false, list = PICK) {
   return `<div class="swatches">${withAuto ? `<button class="sw auto ${!cur ? 'on' : ''}" data-sw="" aria-label="Default color">${icon('refresh')}</button>` : ''}${list.map(k => `<button class="sw ${cur === k ? 'on' : ''}" data-sw="${k}" style="--sw:${swCat(k)}" aria-label="${SW[k][0]}"></button>`).join('')}</div>`;
 }
+// A swatch that opens the phone's color picker. Picked colors are shaded for readability.
+const ownSwatch = (what, hex, fill) => `<label class="sw own ${hex ? 'on' : ''}" style="${fill ? `--sw:${fill}` : ''}" aria-label="Pick your own color">${hex ? '' : icon('plus')}<input type="color" data-own="${what}" value="${hex || '#7a5cff'}"></label>`;
 // Which preset the current colors match; anything else is "Custom".
 function themeNow() {
   const c = custom();
@@ -4917,9 +4961,11 @@ function openCustomize(start = '') {
         const tone = dark ? DARK_TONES[dt] : LIGHT_TINTS[lt], a = accentSet(acc, dark);
         return `<button class="cz-theme ${now === k ? 'on' : ''}" data-x="theme" data-k="${k}" style="--t-bg:${tone[1]};--t-card:${tone[2]};--t-acc:${a.fill}"><span class="tp"><i></i><i></i><b></b></span><span>${name}</span></button>`;
       }).join('')}<div class="cz-theme custom ${now === 'custom' ? 'on' : ''}" style="--t-bg:var(--bg);--t-card:var(--card);--t-acc:var(--purple-3)"><span class="tp"><i></i><i></i><b></b></span><span>Custom</span></div></div>
-      <h4 class="sec">Accent</h4><div class="swatches">${ACCENT_PICK.map(k => `<button class="sw ${(c.accent || 'purple') === k ? 'on' : ''}" data-sw="${k}" style="--sw:${accentSet(k, dark).fill}" aria-label="${SW[k][0]}"></button>`).join('')}</div>
+      <h4 class="sec">Accent</h4><div class="swatches">${ACCENT_PICK.map(k => `<button class="sw ${(c.accent || 'purple') === k ? 'on' : ''}" data-sw="${k}" style="--sw:${accentSet(k, dark).fill}" aria-label="${SW[k][0]}"></button>`).join('')}${ownSwatch('accent', isHex(c.accent) ? c.accent : '', isHex(c.accent) ? accentSet(c.accent, dark).fill : '')}</div>
       <h4 class="sec">${dark ? 'Dark' : 'Light'} background</h4>
-      <div class="cz-tones">${Object.entries(dark ? DARK_TONES : LIGHT_TINTS).map(([k, t]) => `<button class="cz-tone ${(dark ? (c.darkTone || 'black') : (c.lightTint || 'lavender')) === k ? 'on' : ''}" data-x="tone" data-k="${k}" style="--t-bg:${t[1]};--t-card:${t[2]}"><span></span>${t[0]}</button>`).join('')}</div>`}
+      <div class="cz-tones">${Object.entries(dark ? DARK_TONES : LIGHT_TINTS).map(([k, t]) => `<button class="cz-tone ${(dark ? (c.darkTone || 'black') : (c.lightTint || 'lavender')) === k ? 'on' : ''}" data-x="tone" data-k="${k}" style="--t-bg:${t[1]};--t-card:${t[2]}"><span></span>${t[0]}</button>`).join('')}${(() => { const hex = dark ? c.darkBg : c.lightBg, on = (dark ? c.darkTone : c.lightTint) === 'own' && isHex(hex), t = isHex(hex) ? ownTone(hex, dark) : null;
+        return `<label class="cz-tone own ${on ? 'on' : ''}"${t ? ` style="--t-bg:${t[1]};--t-card:${t[2]}"` : ''}><span>${t ? '' : icon('plus')}</span>Your own<input type="color" data-own="bg" value="${isHex(hex) ? hex : (dark ? '#1a1530' : '#f1eefb')}"></label>`; })()}</div>
+      <p class="muted tiny">Your own colors are shaded so text stays easy to read.</p>`}
       <h4 class="sec">Text size</h4>
       <div class="seg">${[['m', 'Default'], ['l', 'Large'], ['xl', 'Larger']].map(([k, l]) => `<button class="${(c.textSize || 'm') === k ? 'on' : ''}" data-x="size" data-k="${k}">${l}</button>`).join('')}</div>
       <h4 class="sec">Corners</h4>
@@ -4980,6 +5026,15 @@ function openCustomize(start = '') {
     else if (pick) setCustom({ cats: { ...(c.cats || {}), [pick]: k } });
     buzz(); redraw();
   });
+  const ownPick = (el, done) => {
+    const v = el.value.toLowerCase();
+    if (!isHex(v)) return;
+    if (el.dataset.own === 'accent') setCustom({ accent: v });
+    else setCustom(isDark() ? { darkTone: 'own', darkBg: v } : { lightTint: 'own', lightBg: v });
+    if (done) { buzz(); redraw(); } else { s.$('#czv').innerHTML = czPreview(); queueRender(); }
+  };
+  s.$('#cz').addEventListener('input', e => { if (e.target.dataset?.own) ownPick(e.target, false); });
+  s.$('#cz').addEventListener('change', e => { if (e.target.dataset?.own) ownPick(e.target, true); });
   s.on('click', '[data-x="reset"]', async () => {
     if (!(await confirmSheet('Reset theme, colors and layout to the original Pulse look?', 'Reset', false))) return;
     saveProfile({ custom: {} }); redraw(); toast('Back to the original look');

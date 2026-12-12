@@ -797,3 +797,27 @@ html.short .sheet[data-pg="layout"] .cz-top { position: static; }
 /* Small buttons keep their size but take taps from a few px around them. */
 .pr-tag, .pr-end, .pill-btn.sm, .wk-label { position: relative; }
 .pr-tag::after, .pr-end::after, .pill-btn.sm::after, .wk-label::after { content: ""; position: absolute; inset: -4px; }
+
+/* her own color: a swatch / tone that opens the phone's color picker */
+.sw.own, .cz-tone.own { position: relative; overflow: hidden; cursor: pointer; }
+.sw.own { display: grid; place-items: center; background: var(--sw, var(--lav-3)); color: var(--text-2); }
+.sw.own:not(.on) { background: conic-gradient(from 90deg, #e5484d, #f5a524, #46a758, #0090ff, #8e4ec6, #e5484d); color: #fff; }
+.sw.own .ic { width: 18px; height: 18px; filter: drop-shadow(0 1px 2px rgb(0 0 0 / .4)); }
+.cz-tone.own span { display: grid; place-items: center; color: var(--text-2); }
+.cz-tone.own span .ic { width: 14px; height: 14px; }
+.sw.own input, .cz-tone.own input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; border: 0; padding: 0; cursor: pointer; }
+
+/* what's new (1.6): a court in her accent above the list */
+.upd-hero { position: relative; text-align: center; padding: 4px 4px 0; }
+.upd-court { display: block; width: 180px; height: 90px; margin: 0 auto 10px; fill: none; stroke: var(--accent-ink); stroke-width: 3; stroke-linecap: round; opacity: .85; }
+.upd-court path { stroke-dasharray: 700; stroke-dashoffset: 700; animation: csDraw .9s var(--ease) .15s forwards; }
+.upd-court path + path { animation-delay: .35s; }
+.upd-kick { display: block; font-size: 13px; font-weight: 600; color: var(--accent-ink); margin-bottom: 4px; }
+.upd-hero h3 { font-size: 24px; font-weight: 600; margin: 0 0 8px; }
+.upd-hero p { margin: 0 auto 4px; max-width: 300px; font-size: 15px; }
+.upd-list.new { display: grid; gap: 8px; margin-top: 16px; }
+.upd-list.new .upd-line { display: flex; align-items: center; gap: 12px; text-align: left; padding: 12px 14px; border-radius: 14px; background: var(--lav-3); font-size: 15px; line-height: 1.35; }
+.upd-ic { flex: none; width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; background: color-mix(in srgb, var(--accent-ink) 16%, transparent); color: var(--accent-ink); }
+.upd-ic .ic { width: 18px; height: 18px; }
+@media (prefers-reduced-motion: reduce) { .upd-court path { animation: none; stroke-dashoffset: 0; } }
+.upd-ic .ic[data-i] { color: var(--accent-ink); }
