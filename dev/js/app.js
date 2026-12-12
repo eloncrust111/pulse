@@ -275,7 +275,7 @@ const IC = {
   trophy: '<path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M9 20h6M10 17h4"/>',
   rest: '<path d="M4 18h16M6 18v-5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v5M9 11V8a3 3 0 0 1 6 0v3"/>',
 };
-const EMO_IC = { '💚': 'heart', '🫀': 'heart', '💓': 'heart', '❤️': 'heart', '😴': 'sleep', '🌙': 'sleep', '⚡': 'bolt', '🛏️': 'bed', '☀️': 'sun', '🌅': 'sun',
+const EMO_IC = { '📚': 'todo', '💚': 'heart', '🫀': 'heart', '💓': 'heart', '❤️': 'heart', '😴': 'sleep', '🌙': 'sleep', '⚡': 'bolt', '🛏️': 'bed', '☀️': 'sun', '🌅': 'sun',
   '🎯': 'target', '🔥': 'flame', '✨': 'spark', '🏀': 'ball', '🏋️': 'train', '💪': 'train', '🧘': 'rest', '😌': 'rest', '👟': 'steps', '⚖️': 'scale',
   '🔋': 'battery', '💧': 'water', '📊': 'chart', '📅': 'calendar', '🗓️': 'calendar', '⏰': 'clock', '⏱️': 'clock', '💡': 'bulb', '⚠️': 'alert',
   '✅': 'todo', '🔔': 'bell', '🌸': 'flower', '📓': 'journal', '💊': 'meds', '🩹': 'hurt', '🔍': 'search', '🔎': 'search', '🥡': 'box', '⌚': 'watch',
