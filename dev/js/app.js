@@ -2069,63 +2069,103 @@ function openAsk(q = '') {
 // A quick look around after setup: one spotlight at a time, two lines each.
 const TOUR = [
   ['.hero', "Today's numbers", 'Calories and protein so far, out of your goal. Fills in as you log food.'],
-  ['#fab', 'Log food', 'Search, scan a barcode, use a recipe, or snap a photo of your plate.'],
+  ['#fab', 'The + button', 'Log anything from here: food, water, sleep, meds, training or how you feel.'],
   ['.rings', 'Daily rings', 'Protein, water, sleep and meds. Tap one to jump to it.'],
   ['.game-banner, .next-game', 'Games', 'Your next game shows up here. On game day, tap it to see what to eat next.'],
   ['.nextup, .nextup-empty', 'Up next', "What's left on today's schedule and what's due soon."],
   ['.quick', 'Quick log', 'Water, caffeine, Brick and anything that hurts, in one tap.'],
   ['.ask-pill', 'Ask Pulse', 'Ask about your sleep, food, stomach or games. Answers come from what you log. Tap the mic to talk.'],
+  ['#nav', 'Your tabs', 'Swipe left or right anywhere to move between tabs. Hold a tab for its shortcuts.'],
   ['#nav [data-tab="food"]', 'Food', 'Meals, water and caffeine for the day, plus your saved foods and recipes. Foods show GF, May contain or Gluten, so you can check before you eat.'],
   ['#nav [data-tab="plan"]', 'Plan', 'Your week like a planner: practices, class, games and everything due.'],
   ['#nav [data-tab="body"]', 'Body', 'Sleep, recovery, training, meds, anything that hurts, and your journal.'],
   ['#nav [data-tab="trends"]', 'Trends', 'Your week and month, what helps you recover, and what might bother your stomach.'],
   ['.me-btn', 'Settings', 'Goals, meds, wake-up times, reminders and linked calendars. You can replay this tour here too.'],
+  ['.cz-entry', 'Customize', 'Pick a style, a color theme or your own colors, dark or light, bigger text, and the order of your buttons and tabs.', 'me'],
 ];
 // A step is [selector, title, text] or [selector, title, text, tab] to show it on another tab.
+// The card is built once and glides from spot to spot; only its words change between steps.
 function startTour(list = TOUR, onEnd) {
   if (document.querySelector('.tour')) return;
   ui.date = dateStr(); ui.foodView = 'log'; ui.planWeek = 0;
   if (ui.tab !== 'today') go('today'); else render();
   const steps = list.filter(([sel, , , tab]) => tab || document.querySelector(sel));
-  let i = 0;
+  if (!steps.length) return;
+  let i = 0, first = true, busy = false, closing = false;
+  const calm = calmMotion();
   const el = document.createElement('div');
   el.className = 'tour';
+  el.innerHTML = `<div class="tour-hole"></div><div class="tour-tip" role="dialog" aria-live="polite"><div class="tour-bar"><i></i></div><div class="tour-body"></div></div>`;
   document.body.appendChild(el);
+  const hole = el.querySelector('.tour-hole'), tip = el.querySelector('.tour-tip'), body = el.querySelector('.tour-body'), bar = el.querySelector('.tour-bar i');
+  const timers = [];
+  const later = (f, ms) => timers.push(setTimeout(f, ms));
   const end = () => {
-    el.remove(); removeEventListener('resize', place); removeEventListener('scroll', place);
-    // The tour scrolled spots into view; she starts back at the top of every screen.
-    for (const k in scrollMem) delete scrollMem[k];
-    if (ui.tab !== 'today') go('today'); else window.scrollTo(0, 0);
-    if (onEnd) return onEnd();
-    if (DEMO) { try { localStorage.setItem('pulseTourDemo', '1'); } catch {} } else saveProfile({ toured: true, seenVersion: APP_VERSION });
+    if (closing) return;
+    closing = true; timers.forEach(clearTimeout);
+    removeEventListener('resize', place); removeEventListener('scroll', place); removeEventListener('keydown', key);
+    el.classList.add('out');
+    setTimeout(() => {
+      el.remove();
+      // The tour scrolled spots into view; she starts back at the top of every screen.
+      for (const k in scrollMem) delete scrollMem[k];
+      if (ui.tab !== 'today') go('today'); else window.scrollTo(0, 0);
+      if (onEnd) return onEnd();
+      if (DEMO) { try { localStorage.setItem('pulseTourDemo', '1'); } catch {} } else saveProfile({ toured: true, seenVersion: APP_VERSION });
+    }, calm ? 0 : 240);
   };
+  // Moves the spotlight and the card; never rebuilds them, so nothing pops in twice.
   function place() {
-    const [sel, title, text] = steps[i], t = document.querySelector(sel);
-    if (!t) return;
-    const r = t.getBoundingClientRect(), pad = 8, below = r.top + r.height / 2 < innerHeight / 2;
-    el.innerHTML = `<div class="tour-hole" style="top:${r.top - pad}px;left:${r.left - pad}px;width:${r.width + pad * 2}px;height:${r.height + pad * 2}px"></div>
-      <div class="tour-tip" style="${below ? `top:${Math.max(12, Math.min(r.bottom + pad + 12, innerHeight - 190))}px` : `bottom:${Math.max(12, Math.min(innerHeight - r.top + pad + 12, innerHeight - 190))}px`}">
-        <div class="tour-n">${i + 1} of ${steps.length}</div><b>${title}</b><p>${text}</p>
-        <div class="tour-btns">${i === steps.length - 1 ? '<span></span>' : '<button class="tour-skip" data-t="skip">Skip tour</button>'}<button class="btn primary" data-t="next">${i === steps.length - 1 ? 'Done' : 'Next'}</button></div></div>`;
+    const t = document.querySelector(steps[i][0]);
+    if (!t || closing) return;
+    const r = t.getBoundingClientRect(), pad = 8;
+    const rad = Math.min(28, (parseFloat(getComputedStyle(t).borderTopLeftRadius) || 12) + pad);
+    Object.assign(hole.style, { top: r.top - pad + 'px', left: r.left - pad + 'px', width: r.width + pad * 2 + 'px', height: r.height + pad * 2 + 'px', borderRadius: rad + 'px' });
+    const h = tip.offsetHeight, below = r.top + r.height / 2 < innerHeight / 2;
+    let top = below ? r.bottom + pad + 12 : r.top - pad - 12 - h;
+    top = Math.max(12, Math.min(top, innerHeight - h - 12));
+    tip.style.transform = `translateY(${Math.round(top)}px)`;
   }
-  function show() {
+  function fill() {
+    const [, title, text] = steps[i], last = i === steps.length - 1;
+    body.innerHTML = `<div class="tour-top"><span class="tour-n">${i + 1} of ${steps.length}</span>${last ? '' : '<button class="tour-skip" data-t="skip">Skip</button>'}</div>
+      <b class="tour-t">${title}</b><p>${text}</p>
+      <div class="tour-btns">${i ? '<button class="btn ghost" data-t="back">Back</button>' : ''}<button class="btn primary" data-t="next">${last ? 'Done' : 'Next'}</button></div>`;
+    bar.style.width = ((i + 1) / steps.length * 100) + '%';
+  }
+  function show(dir = 1) {
     const tab = steps[i][3] || 'today';
     // A screen she left scrolled down would jump back there after the card is placed.
     if (ui.tab !== tab) { delete scrollMem[tab]; go(tab); window.scrollTo(0, 0); }
     const t = document.querySelector(steps[i][0]);
     // Skip a step whose spot isn't on screen today (no game, nothing due…).
-    if (!t) { if (i < steps.length - 1) { i++; return show(); } return end(); }
+    if (!t) { const n = i + dir; if (n >= 0 && n < steps.length) { i = n; return show(dir); } return end(); }
     if (!t.closest('#nav, #fab')) { t.style.scrollMarginTop = '90px'; t.scrollIntoView({ block: t.offsetHeight > innerHeight * 0.3 ? 'start' : 'center' }); }
-    setTimeout(place, 60); setTimeout(place, 450);
+    if (first) {
+      first = false; fill(); place();
+      void el.offsetWidth; el.classList.add('in');
+      later(() => el.classList.add('ready'), 40);
+    } else {
+      busy = true; body.classList.add('swap');
+      later(() => { fill(); place(); body.classList.remove('swap'); busy = false; }, calm ? 0 : 150);
+    }
+    // A new tab slides its cards in; follow the spot once it settles.
+    later(place, 420);
   }
+  const step = d => { if (busy || closing) return; i += d; buzz(); show(d); };
   el.addEventListener('click', e => {
     const b = e.target.closest('[data-t]');
     if (!b) return;
-    if (b.dataset.t === 'skip' || i === steps.length - 1) return end();
-    i++; buzz(); show();
+    if (b.dataset.t === 'skip' || (b.dataset.t === 'next' && i === steps.length - 1)) return end();
+    step(b.dataset.t === 'back' ? -1 : 1);
   });
-  addEventListener('resize', place); addEventListener('scroll', place, { passive: true });
-  if (steps.length) show(); else el.remove();
+  function key(e) {
+    if (e.key === 'Escape') end();
+    else if (e.key === 'ArrowRight') i === steps.length - 1 ? end() : step(1);
+    else if (e.key === 'ArrowLeft' && i) step(-1);
+  }
+  addEventListener('resize', place); addEventListener('scroll', place, { passive: true }); addEventListener('keydown', key);
+  show();
 }
 const tourDue = () => DEMO ? !localStorage.getItem('pulseTourDemo') : !NEW && !profile()?.toured;
 
@@ -2135,11 +2175,11 @@ const tourDue = () => DEMO ? !localStorage.getItem('pulseTourDemo') : !NEW && !p
 const UPDATES = {
   '1.6': {
     kicker: 'Pulse 1.6', title: 'A whole new look',
-    sub: 'Same Pulse, same logs, all still here. Everything just got a glow-up.',
+    sub: 'Same Pulse and every log you saved, with a fresh design you can make your own.',
     lines: [['ball', 'Courtside: court lines and a basketball + button, in purple'], ['palette', 'Make it yours in Settings → Customize: styles, themes, even your own colors'], ['sun', 'Dark or light, bigger text, and your own button and tab order'], ['todo', "A reminder the night before something's due"]],
     steps: [
-      ['#fab', 'The + button', 'Log anything from here. Hold any tab for its shortcuts too.'],
-      ['#nav', 'Your tabs', 'Same tabs as before. Swipe left or right to move between them.'],
+      ['#fab', 'The + button', 'Log anything from here: food, water, sleep, meds, training or how you feel.'],
+      ['#nav', 'Your tabs', 'Same tabs as before. Swipe left or right to move between them, and hold one for its shortcuts.'],
       ['.me-btn', 'Settings', 'Your goals, meds and reminders are still behind the gear up here.'],
       ['.cz-entry', 'Customize', 'Pick a style (Courtside, Arena, Jersey), a color theme or your own colors, and switch dark or light.', 'me'],
     ],
