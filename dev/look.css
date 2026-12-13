@@ -741,8 +741,6 @@ html.short .sheet[data-pg="layout"] .cz-top { position: static; }
 /* --- Courtside (default): court lines in her theme colors, a basketball + button --- */
 [data-style="court"] body { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 400'%3E%3Cg fill='none' stroke='%238f7cf0' stroke-opacity='.16' stroke-width='1.5'%3E%3Ccircle cx='200' cy='0' r='90'/%3E%3Cpath d='M0 0H400'/%3E%3C/g%3E%3C/svg%3E"); background-repeat: no-repeat; background-size: 100% auto; background-position: 50% 0; }
 [data-style="court"] .card { position: relative; box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent-ink) 22%, transparent); }
-[data-style="court"] .card::after { content: ""; position: absolute; top: -1px; right: 18px; width: 34px; height: 17px; border: 1.5px solid color-mix(in srgb, var(--accent-ink) 30%, transparent); border-top: 0; border-radius: 0 0 34px 34px; pointer-events: none; }
-[data-style="court"] .card:has(.pr-x)::after { display: none; }
 [data-style="court"] #nav button.on { background: color-mix(in srgb, var(--accent-ink) 16%, transparent); }
 [data-style="court"] #fab { isolation: isolate; background: radial-gradient(circle at 35% 30%, var(--lav), var(--purple-3) 70%); box-shadow: 0 6px 18px color-mix(in srgb, var(--purple-3) 40%, transparent); }
 [data-style="court"] #fab::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
@@ -829,3 +827,48 @@ html.short .sheet[data-pg="layout"] .cz-top { position: static; }
 .upd-list.new .upd-line:nth-child(1) { animation-delay: .18s; } .upd-list.new .upd-line:nth-child(2) { animation-delay: .24s; }
 .upd-list.new .upd-line:nth-child(3) { animation-delay: .3s; } .upd-list.new .upd-line:nth-child(4) { animation-delay: .36s; }
 @media (prefers-reduced-motion: reduce) { .upd-hero *, .upd-list.new .upd-line { animation: none; } }
+/* "Other" on pickers: a quiet chip that opens a small text field in place */
+.other-chip { display: inline-flex; align-items: center; gap: 4px; color: var(--muted); background: none; box-shadow: inset 0 0 0 1px var(--line); }
+.other-chip .ic { width: 14px; height: 14px; }
+.other-in { display: inline-flex; gap: 6px; align-items: center; animation: enterRise .25s var(--ease) both; }
+.other-in input { width: 160px; height: 34px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--accent-ink); background: var(--card); color: var(--text); font: inherit; font-size: 14px; }
+.train-other { color: var(--muted); }
+.train-other .train-e .ic { width: 20px; height: 20px; }
+/* Ask Pulse: a heartbeat draws in when it opens, ideas rise one by one, new messages
+   slide in (only the new ones), and "thinking" is the same heartbeat running */
+.ask-beat { display: block; width: 64px; height: 64px; margin: 4px auto 12px; fill: none; stroke: var(--accent-ink); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.ask-beat circle { opacity: .28; transform-origin: 32px 32px; animation: askRing .6s var(--ease) both, askBreathe 3.2s ease-in-out 1.2s infinite; }
+.ask-beat path { stroke-dasharray: 80; stroke-dashoffset: 80; animation: askDraw .9s var(--ease) .2s forwards; }
+@keyframes askRing { from { opacity: 0; transform: scale(.6); } }
+@keyframes askBreathe { 50% { transform: scale(1.06); opacity: .4; } }
+@keyframes askDraw { to { stroke-dashoffset: 0; } }
+.chat-hi > p { animation: enterRise .4s var(--ease) .25s both; }
+.chat-hi .pr-tag { animation: enterRise .4s var(--ease) both; }
+.chat-hi .pr-tag:nth-child(1) { animation-delay: .32s; } .chat-hi .pr-tag:nth-child(2) { animation-delay: .38s; } .chat-hi .pr-tag:nth-child(3) { animation-delay: .44s; }
+.chat-hi .pr-tag:nth-child(4) { animation-delay: .5s; } .chat-hi .pr-tag:nth-child(5) { animation-delay: .56s; }
+.msg.user.new { transform-origin: 100% 100%; animation: msgIn .32s var(--ease) both; }
+.msg.assistant.new { transform-origin: 0 100%; animation: msgIn .32s var(--ease) both; }
+.msg.assistant.new > * { animation: enterRise .4s var(--ease) both; }
+.msg.assistant.new > :nth-child(2) { animation-delay: .06s; } .msg.assistant.new > :nth-child(3) { animation-delay: .12s; }
+.msg.assistant.new > :nth-child(4) { animation-delay: .18s; } .msg.assistant.new > :nth-child(n+5) { animation-delay: .24s; }
+.msg.assistant.new li { animation: enterRise .4s var(--ease) both; }
+.msg.assistant.new li:nth-child(2) { animation-delay: .08s; } .msg.assistant.new li:nth-child(3) { animation-delay: .16s; } .msg.assistant.new li:nth-child(n+4) { animation-delay: .24s; }
+@keyframes msgIn { from { opacity: 0; transform: translateY(8px) scale(.96); } }
+.msg.thinking { padding: 12px 14px; animation: msgIn .28s var(--ease) both; }
+.think-beat { display: block; width: 48px; height: 16px; fill: none; stroke: var(--accent-ink); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.think-beat path { stroke-dasharray: 60; animation: thinkRun 1.3s linear infinite; }
+@keyframes thinkRun { from { stroke-dashoffset: 60; } to { stroke-dashoffset: -60; } }
+.msg.thinking span { background: var(--accent-ink); }
+@media (prefers-reduced-motion: reduce) {
+  .ask-beat *, .chat-hi > p, .chat-hi .pr-tag, .msg.new, .msg.new > *, .msg.new li, .msg.thinking { animation: none !important; }
+  .ask-beat path { stroke-dashoffset: 0; } .think-beat path { animation: none; stroke-dasharray: none; }
+}
+/* Away-game snack list */
+.pack-card > p { margin: 0 0 12px; }
+.pack-list { display: grid; gap: 4px; }
+.pack-it { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 40px; padding: 6px 4px; border: 0; background: none; color: var(--text); font: inherit; font-size: 15px; text-align: left; border-radius: 10px; }
+.pack-it.on { color: var(--muted); text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--muted) 60%, transparent); }
+.pack-box { flex: none; width: 22px; height: 22px; border-radius: 7px; box-shadow: inset 0 0 0 1.5px var(--line), inset 0 0 0 1.5px color-mix(in srgb, var(--muted) 50%, transparent); display: grid; place-items: center; transition: background-color .2s var(--ease), transform .2s var(--ease); }
+.pack-it.on .pack-box { background: var(--accent-ink); box-shadow: none; color: var(--bg); }
+.pack-box .ic { width: 14px; height: 14px; stroke-width: 2.4; color: inherit; }
+.pack-it:active .pack-box { transform: scale(.88); }
