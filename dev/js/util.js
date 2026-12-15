@@ -23,7 +23,7 @@ export function fmtDay(s) {
   if (s === t) return 'Today';
   if (s === addDays(t, -1)) return 'Yesterday';
   if (s === addDays(t, 1)) return 'Tomorrow';
-  return parseDate(s).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+  return parseDate(s).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
 }
 
 export function fmtTime(t) {
@@ -41,7 +41,7 @@ export const optNum = v => { const n = parseFloat(String(v ?? '').replace(',', '
 // Human-friendly number: whole numbers at 10+, one decimal below that.
 export function fmt(n) {
   if (n == null || !isFinite(n)) return '–';
-  if (Math.abs(n) >= 10) return Math.round(n).toLocaleString();
+  if (Math.abs(n) >= 10) return Math.round(n).toLocaleString('en-US');
   return String(Math.round(n * 10) / 10);
 }
 

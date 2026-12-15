@@ -40,7 +40,7 @@ function iconChip(ctx, paths, x, y, size, color) {
 function text(ctx, s, x, y, { f = font(600, 28), c = C.ink, a = 'left' } = {}) {
   ctx.font = f; ctx.fillStyle = c; ctx.textAlign = a; ctx.fillText(s, x, y);
 }
-const n0 = v => v == null || !isFinite(v) ? '–' : Math.round(v).toLocaleString();
+const n0 = v => v == null || !isFinite(v) ? '–' : Math.round(v).toLocaleString('en-US');
 const hm = m => m == null ? '–' : `${Math.floor(m / 60)}h ${String(Math.round(m % 60)).padStart(2, '0')}m`;
 
 function loadImg(src) {

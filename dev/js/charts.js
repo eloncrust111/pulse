@@ -12,7 +12,7 @@ function xLabels(labels, n, L, bw, H) {
   return idx.map(i => `<text x="${L + i * bw + bw / 2}" y="${H - 6}" class="xlab" text-anchor="middle">${labels[i]}</text>`).join('');
 }
 
-export function barChart({ values, labels, dates, goal = null, color = 'var(--purple-3)', colorFn = null, fmtY = v => Math.round(v), height = 150 }) {
+export function barChart({ values, labels, dates, goal = null, color = 'var(--purple-3)', colorFn = null, fmtY = v => Math.round(v).toLocaleString('en-US'), height = 150 }) {
   const W = 340, H = height, L = 34, R = 8, T = 12, B = 22, n = values.length;
   const vmax = Math.max(goal || 0, ...values.map(v => v || 0));
   if (!values.some(v => v)) return `<div class="chart-empty">Nothing logged in this range yet</div>`;
@@ -36,7 +36,7 @@ export function barChart({ values, labels, dates, goal = null, color = 'var(--pu
   return s;
 }
 
-export function lineChart({ series, labels, height = 150, fmtY = v => Math.round(v), minZero = false }) {
+export function lineChart({ series, labels, height = 150, fmtY = v => Math.round(v).toLocaleString('en-US'), minZero = false }) {
   const W = 340, H = height, L = 34, R = 8, T = 12, B = 22, n = labels.length;
   const all = series.flatMap(s => s.values).filter(v => v != null);
   if (all.length < 1) return `<div class="chart-empty">Nothing logged in this range yet</div>`;

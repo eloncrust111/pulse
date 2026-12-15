@@ -603,7 +603,7 @@ function countUp(el, fromText = null, ms = GROW_MS) {
       let out = '', last = 0;
       for (const x of p.nums) {
         const v = x.from + (x.v - x.from) * e, txt = x.dec ? v.toFixed(x.dec) : String(Math.round(v));
-        out += p.finalText.slice(last, x.at) + (x.comma ? Number(txt).toLocaleString(undefined, { minimumFractionDigits: x.dec, maximumFractionDigits: x.dec }) : txt);
+        out += p.finalText.slice(last, x.at) + (x.comma ? Number(txt).toLocaleString('en-US', { minimumFractionDigits: x.dec, maximumFractionDigits: x.dec }) : txt);
         last = x.at + x.m.length;
       }
       p.n.nodeValue = out + p.finalText.slice(last);
@@ -640,7 +640,7 @@ const meBtn = () => `<button class="me-btn" data-act="tab" data-tab="me" aria-la
 function dateNav(d) {
   return `<div class="datenav">
       <button class="dn-btn" data-act="day" data-n="-1" aria-label="Previous day">‹</button>
-      <button class="datebtn" data-act="calendar" aria-label="Open calendar">${fmtDay(d)}<span class="date-sub">${icon('calendar')}${d === dateStr() ? parseDate(d).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : 'Calendar'}</span></button>
+      <button class="datebtn" data-act="calendar" aria-label="Open calendar">${fmtDay(d)}<span class="date-sub">${icon('calendar')}${d === dateStr() ? parseDate(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : 'Calendar'}</span></button>
       <button class="dn-btn" data-act="day" data-n="1" aria-label="Next day">›</button>
     </div>
     ${d !== dateStr() ? `<button class="pill-btn" data-act="today">Back to today</button>` : ''}`;
@@ -773,7 +773,7 @@ function screenBody() {
 // ===== PLAN =====
 // Like her paper planner: the whole week at once, Monday to Sunday.
 const weekStartOf = d => addDays(d, -((parseDate(d).getDay() + 6) % 7));
-const shortDate = d => parseDate(d).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+const shortDate = d => parseDate(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 function screenPlan() {
   const t = dateStr(), ws = addDays(weekStartOf(t), (ui.planWeek || 0) * 7), days = Array.from({ length: 7 }, (_, i) => addDays(ws, i));
   const over = db.list('todos').filter(x => !x.done && x.due && x.due < t).sort((a, b) => a.due.localeCompare(b.due));
@@ -820,7 +820,7 @@ function planHero(days) {
 function planDay(d) {
   const t = dateStr(), evs = eventsOn(d), tds = todosDue(d), x = parseDate(d), allDone = tds.length && tds.every(z => z.done);
   return `<section class="card pday ${d === t ? 'today' : ''} ${d < t ? 'past' : ''}">
-    <button class="pday-h" data-act="planDay" data-d="${d}"><span class="pday-dow">${x.toLocaleDateString(undefined, { weekday: 'short' })}</span><span class="pday-n">${x.getDate()}</span>
+    <button class="pday-h" data-act="planDay" data-d="${d}"><span class="pday-dow">${x.toLocaleDateString('en-US', { weekday: 'short' })}</span><span class="pday-n">${x.getDate()}</span>
       ${d === t ? '<span class="pday-tag">Today</span>' : ''}${allDone ? '<span class="pday-done">✓ All done</span>' : ''}<span class="grow"></span><span class="chev">›</span></button>
     ${evs.map(e => `<button class="ev ${e.game ? 'game' : ''}" data-act="${e.game ? 'games' : 'eventEdit'}" data-id="${esc(e.id)}"><span class="ev-t">${e.start ? fmtTime(e.start) : 'All day'}</span>${evIc(e)}<span class="grow">${esc(e.title)}${e.where ? `<span class="muted tiny"> · ${esc(e.where)}</span>` : ''}</span></button>`).join('')}
     ${tds.map(todoRow).join('')}
@@ -829,7 +829,7 @@ function planDay(d) {
 }
 // Tap a day (in Plan or the month calendar): everything on it, then "Go to day".
 function openDay(d) {
-  const s = openSheet({ title: `${parseDate(d).toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' })}`, body: '<div id="dy"></div>',
+  const s = openSheet({ title: `${parseDate(d).toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' })}`, body: '<div id="dy"></div>',
     footer: `<button class="btn soft" data-x="td">＋ To-do</button><button class="btn soft" data-x="ev">＋ Event</button><button class="btn primary grow" data-x="go">Go to day ›</button>` });
   const draw = () => {
     const evs = eventsOn(d), tds = todosDue(d), ents = dayEntries(d), tot = sumMacros(ents.map(e => e.macros)), day = db.get('days', d) || {};
@@ -1018,7 +1018,7 @@ function winScreen(g) {
       <div class="ws-team"><img src="${teamLogo(g)}" alt=""><b>${esc(g.opp)}</b><span class="ws-score">${them || ''}</span></div>
     </div>
     <div class="ws-t">Pilots win 🏆</div>
-    <div class="ws-s">${g.home ? 'At home' : esc(g.where || '')} · ${parseDate(g.date).toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' })}</div>
+    <div class="ws-s">${g.home ? 'At home' : esc(g.where || '')} · ${parseDate(g.date).toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' })}</div>
     <div class="ws-tap">Tap to close</div></div>`;
   document.body.appendChild(el);
   requestAnimationFrame(() => el.classList.add('on'));
@@ -1218,7 +1218,7 @@ function gameBanner(date) {
   // In another zone the right side shows the time there; her own time goes on the line below.
   const [there, mine] = gameTime(n).split(' · ');
   return `${ppNote}<button class="next-game" data-act="calendar"><img class="team-logo sm" src="${teamLogo(n)}" alt="">
-    <span class="grow">Next game <b>${days === 1 ? 'tomorrow' : parseDate(n.date).toLocaleDateString(undefined, { weekday: 'long' })}</b> ${vsAt(n)} ${esc(n.opp)}
+    <span class="grow">Next game <b>${days === 1 ? 'tomorrow' : parseDate(n.date).toLocaleDateString('en-US', { weekday: 'long' })}</b> ${vsAt(n)} ${esc(n.opp)}
     ${mine ? `<div class="muted tiny">${mine}</div>` : ''}
     ${days === 1 && date === dateStr() ? `<div class="muted tiny">Tonight: a carb-rich dinner and bed by ${fmtTime(bedGoal(date))}</div>` : ''}</span><span class="muted">${there}</span></button>
     ${days === 1 && date === dateStr() && !n.home ? packCard(n) : ''}`;
@@ -1399,7 +1399,7 @@ function openSleepPlan(date) {
   const s = openSheet({
     title: date === dateStr() ? 'Tonight' : fmtDay(date) + ' night',
     body: `<div class="grid2">
-        <div class="field"><label>Wake up ${parseDate(tom).toLocaleDateString(undefined, { weekday: 'long' })}</label><input type="time" id="pw" value="${wakeOn(tom)}"></div>
+        <div class="field"><label>Wake up ${parseDate(tom).toLocaleDateString('en-US', { weekday: 'long' })}</label><input type="time" id="pw" value="${wakeOn(tom)}"></div>
         <div class="field"><label>Bed by</label><input type="time" id="pb" value="${bedGoal(date)}"></div></div>
       <p class="muted small" id="pinfo"></p>
       <p class="muted tiny">Pulse works back from your wake-up time to get you ${fmtSleep(sleepNeed(date).min)} tonight. That's your ${fmtSleep(sleepGoal())} goal plus extra after hard days, before games or after short nights. Late class, weekend, something came up? Change either one. It only affects this night.</p>
@@ -1665,7 +1665,7 @@ function cycleTrends() {
   const fc = new Map();
   db.list('days').forEach(d => (d.periodFeel || []).forEach(k => fc.set(k, (fc.get(k) || 0) + 1)));
   const feelTop = [...fc.entries()].filter(([k]) => PERIOD_FEELS.some(f => f[0] === k)).sort((a, b) => b[1] - a[1]).slice(0, 3);
-  const short = d => parseDate(d).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+  const short = d => parseDate(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
   return `<section class="card gut-trends">
     <div class="card-head"><h3>${lab('🌸', 'flower')}Cycle</h3></div>
     <div class="big-stats"><div><b>${c.avg ?? '–'}</b><span>avg cycle (days)</span></div><div><b>${c.len ?? '–'}</b><span>avg period (days)</span></div><div><b>${c.day ?? '–'}</b><span>cycle day</span></div></div>
@@ -1887,7 +1887,7 @@ function weekCard(date) {
   if (w.journal >= 3) good.push(`Journaled ${w.journal} days`);
   if (w.brick >= 120) good.push(`${dur(w.brick)} with your phone bricked`);
   if (w.pain != null && lw.pain != null && lw.pain - w.pain >= 1) good.push(`Pain down from ${fmt(lw.pain)} to ${fmt(w.pain)} on average`);
-  const short = d => parseDate(d).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+  const short = d => parseDate(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
   return `<section class="card week-card"><button class="pr-x" data-act="weekDone" data-d="${range[1]}" aria-label="Close">✕</button>
     <div class="card-head"><h3>${lab('📊', 'chart')}Your week</h3><span class="muted small">${short(range[0])} – ${short(range[1])}</span></div>
     <div class="big-stats"><div><b>${w.sleep != null ? fmtSleep(w.sleep) : '–'}</b><span>avg sleep</span></div><div><b>${w.rec != null ? Math.round(w.rec) + '%' : '–'}</b><span>avg recovery</span></div><div><b>${w.cal != null ? fmt(w.cal) : '–'}</b><span>avg cal</span></div></div>
@@ -1911,12 +1911,12 @@ function openWrapped(from, to) {
   const w = weekStats([from, to]), dates = [];
   for (let d = from; d <= to; d = addDays(d, 1)) dates.push(d);
   const days = dates.map(d => ({ ...(db.get('days', d) || {}), date: d }));
-  const wd = d => parseDate(d).toLocaleDateString(undefined, { weekday: 'long' });
+  const wd = d => parseDate(d).toLocaleDateString('en-US', { weekday: 'long' });
   const best = k => days.filter(d => d[k] != null).sort((a, b) => b[k] - a[k])[0];
   const counts = new Map();
   db.list('entries').forEach(e => { if (e.date >= from && e.date <= to && e.kind !== 'quick') counts.set(e.name, (counts.get(e.name) || 0) + 1); });
   const fav = [...counts.entries()].sort((a, b) => b[1] - a[1])[0];
-  const short = d => parseDate(d).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+  const short = d => parseDate(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
   const sleepStr = v => fmtSleep(Math.round(v));
   const lw = lastWeek([from, to]), slides = [], wk = from.replace(/-/g, '');
   const say = (k, list) => rotate('wr-' + k, list);
@@ -1925,7 +1925,7 @@ function openWrapped(from, to) {
   if (w.sleepN) {
     const b = best('sleepMin'), goal = sleepGoal(), max = Math.max(goal, ...days.map(d => d.sleepMin || 0)) + 15, lo = 300;
     const hgt = m => Math.max(0, Math.min(1, (m - lo) / (max - lo)));
-    const bars = days.map((d, i) => `<div class="wr-bar ${d.sleepMin >= goal - 10 ? 'hit' : ''}"><i style="--h:${d.sleepMin ? Math.max(0.04, hgt(d.sleepMin)) : 0};--d:${0.3 + i * 0.08}s"></i><span>${parseDate(addDays(d.date, -1)).toLocaleDateString(undefined, { weekday: 'narrow' })}</span></div>`).join('');
+    const bars = days.map((d, i) => `<div class="wr-bar ${d.sleepMin >= goal - 10 ? 'hit' : ''}"><i style="--h:${d.sleepMin ? Math.max(0.04, hgt(d.sleepMin)) : 0};--d:${0.3 + i * 0.08}s"></i><span>${parseDate(addDays(d.date, -1)).toLocaleDateString('en-US', { weekday: 'narrow' })}</span></div>`).join('');
     const good = w.sleep >= goal - 10;
     pool.push({ score: 9, c: 'w2 wt-sleep', fx: ['💤', '🌙', '⭐'], k: say('sleep', ['😴 Sleep', '😴 How you slept', '🌙 Your nights', '😴 Rest']), count: [w.sleep, sleepStr], sub: 'average a night', stamp: good ? 'Sleep goal ✓' : '',
       art: `<div class="wr-bars7" style="--goal:${hgt(goal)}">${bars}<div class="wr-goal"></div></div>`,
@@ -4194,7 +4194,7 @@ function openCalendar() {
   function draw() {
     const first = parseDate(month + '-01'), y = first.getFullYear(), m = first.getMonth();
     const nDays = new Date(y, m + 1, 0).getDate(), today = dateStr(), g = goals();
-    s.$('#calTitle').textContent = first.toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
+    s.$('#calTitle').textContent = first.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
     const by = {};
     db.list('entries').forEach(e => { if (e.date.startsWith(month)) (by[e.date] ||= []).push(e.macros); });
     const eps = {};
@@ -4223,7 +4223,7 @@ function openCalendar() {
     const gms = GAMES.filter(g => g.date.startsWith(month));
     s.$('#calGames').innerHTML = gms.length ? `<h4 class="sec">${lab('🏀', 'ball')}Games this month</h4>${gms.map(g => `<button class="row" data-x="day" data-d="${g.date}">
       <img class="team-logo sm" src="${teamLogo(g)}" alt=""><div class="row-main"><div class="row-name">${vsAt(g)} ${esc(g.opp)}</div>
-      <div class="row-sub">${parseDate(g.date).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })} · ${g.result ? esc(g.result) : g.postponed ? 'Postponed' : gameTime(g)}${g.home ? ' · Home' : ' · ' + esc(g.where)}</div></div><span class="chev">›</span></button>`).join('')}` : '';
+      <div class="row-sub">${parseDate(g.date).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })} · ${g.result ? esc(g.result) : g.postponed ? 'Postponed' : gameTime(g)}${g.home ? ' · Home' : ' · ' + esc(g.where)}</div></div><span class="chev">›</span></button>`).join('')}` : '';
   }
   const shift = n => { const d = parseDate(month + '-01'); d.setMonth(d.getMonth() + n); month = dateStr(d).slice(0, 7); draw(); };
   s.on('click', '[data-x="prev"]', () => shift(-1));
@@ -4290,7 +4290,7 @@ function summaryData(range) {
   const r1 = x => Math.round(x * 10) / 10;
   const dw = w.length >= 2 ? weekAvg(allW, w[w.length - 1].id) - weekAvg(allW, w[0].id) : 0;
   const weight = w.length >= 2 ? `${r1(w[w.length - 1].weight)} (${dw >= 0 ? '+' : ''}${r1(dw)})` : w.length ? String(r1(w[0].weight)) : '';
-  const fmtD = d => parseDate(d).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+  const fmtD = d => parseDate(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
   const name = (profile()?.name || '').trim().split(/\s+/)[0];
   return {
     kicker: 'Pulse',
@@ -4298,7 +4298,7 @@ function summaryData(range) {
     rangeLabel: `${fmtD(dates[0])} – ${fmtD(today)}`,
     badge: streak() >= 3 ? `${streak()}-day logging streak` : '',
     theme: imageTheme(), icons: Object.fromEntries(['flame', 'food', 'calendar', 'sleep', 'scale', 'gut', 'feel', 'bed'].map(k => [k, icPaths(k)])),
-    days: dates.map((d, i) => ({ label: n === 7 ? parseDate(d).toLocaleDateString(undefined, { weekday: 'short' }) : `${parseDate(d).getMonth() + 1}/${parseDate(d).getDate()}`, cal: totals[i]?.cal || 0 })),
+    days: dates.map((d, i) => ({ label: n === 7 ? parseDate(d).toLocaleDateString('en-US', { weekday: 'short' }) : `${parseDate(d).getMonth() + 1}/${parseDate(d).getDate()}`, cal: totals[i]?.cal || 0 })),
     n, logged: logged.length, goalCal: g.cal, goalP: g.p,
     onTarget: logged.filter(t => Math.abs(t.cal - g.cal) <= g.cal * 0.1).length,
     avgCal: logged.length ? avg('cal') : null, avgP: avg('p'), avgC: avg('c'), avgF: avg('f'),
@@ -4594,7 +4594,7 @@ function openGames() {
   const draw = () => {
     s.$('#gl').innerHTML = GAMES.map(g => `<button class="row ${g.date < t ? 'past' : ''}" data-x="g" data-k="${esc(g.key)}"><img class="team-logo sm" src="${teamLogo(g)}" alt="">
       <div class="row-main"><div class="row-name">${vsAt(g)} ${esc(g.opp)}${g.edited ? ' <span class="muted tiny">· edited</span>' : ''}</div>
-      <div class="row-sub">${parseDate(g.date).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })} · ${g.result ? esc(g.result) : g.postponed ? '<b class="warn-t">Postponed</b>' : gameTime(g)}</div></div><span class="chev">›</span></button>`).join('');
+      <div class="row-sub">${parseDate(g.date).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })} · ${g.result ? esc(g.result) : g.postponed ? '<b class="warn-t">Postponed</b>' : gameTime(g)}</div></div><span class="chev">›</span></button>`).join('');
   };
   s.on('click', '[data-x="g"]', el => openGameEdit(el.dataset.k, draw));
   draw();
@@ -4703,7 +4703,7 @@ function eventsOn(date) {
 const todosDue = date => db.list('todos').filter(t => t.due === date).sort((a, b) => (a.done - b.done) || (a.time || '99').localeCompare(b.time || '99'));
 const todosSoon = () => db.list('todos').filter(t => !t.done && t.due && t.due <= addDays(dateStr(), 3)).sort((a, b) => a.due.localeCompare(b.due) || (a.time || '99').localeCompare(b.time || '99'));
 const evTime = e => e.start ? fmtTime(e.start) + (e.end ? `<small>to ${fmtTime(e.end)}</small>` : '') : 'All day';
-const dueTxt = t => { const d = Math.round((parseDate(t.due) - parseDate(dateStr())) / 864e5); return (d < 0 && !t.done ? 'Overdue' : d === 0 ? 'Today' : d === 1 ? 'Tomorrow' : parseDate(t.due).toLocaleDateString(undefined, { weekday: 'short' })) + (t.time ? ' ' + fmtTime(t.time) : ''); };
+const dueTxt = t => { const d = Math.round((parseDate(t.due) - parseDate(dateStr())) / 864e5); return (d < 0 && !t.done ? 'Overdue' : d === 0 ? 'Today' : d === 1 ? 'Tomorrow' : parseDate(t.due).toLocaleDateString('en-US', { weekday: 'short' })) + (t.time ? ' ' + fmtTime(t.time) : ''); };
 function todoRow(t) {
   const sw = NEWLOOK && (t.color || (t.cls && classSwatch(t.cls))), col = sw && swCat(sw);
   return `<div class="todo ${t.done ? 'done' : ''}"${col ? ` style="--tc:${col}"` : ''}><button class="todo-box${col ? ' tinted' : ''}" data-act="todoDone" data-id="${t.id}" aria-label="Done">${t.done ? '✓' : ''}</button>
@@ -4837,7 +4837,7 @@ function openCalLinks() {
     s.$('#paste').hidden = false;
   });
   const draw = () => {
-    s.$('#ll').innerHTML = calLinks().map(l => { const c = calCache(l.id); return `<div class="kv-row"><span><b>${esc(l.name)}</b><div class="muted tiny">${c ? `${c.events.length} events · updated ${new Date(c.at).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}` : 'Not loaded yet'}</div></span>
+    s.$('#ll').innerHTML = calLinks().map(l => { const c = calCache(l.id); return `<div class="kv-row"><span><b>${esc(l.name)}</b><div class="muted tiny">${c ? `${c.events.length} events · updated ${new Date(c.at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}` : 'Not loaded yet'}</div></span>
       <span><button class="link" data-x="sync" data-id="${l.id}">Refresh</button> <button class="link danger-t" data-x="rm" data-id="${l.id}">Remove</button></span></div>`; }).join('');
   };
   s.on('click', '[data-x="add"]', async () => {
@@ -5194,7 +5194,13 @@ function openCustomize(start = '') {
       dragOrder(s.$('#tg'), keys => setCustom({ tabOrder: keys }), null);
     }
   };
-  const redraw = () => { const b = s.$('.sheet-body'), y = b.scrollTop; if (mode) showMode(mode); draw(); b.scrollTop = y; queueRender(); };
+  // Keeps the tapped control where her finger was: bigger text grows everything above it.
+  const redraw = el => {
+    const b = s.$('.sheet-body'), y = b.scrollTop, sel = el?.dataset.x && el.dataset.k ? `[data-x="${el.dataset.x}"][data-k="${el.dataset.k}"]` : '', top = sel && el.getBoundingClientRect().top;
+    if (mode) showMode(mode); draw(); b.scrollTop = y;
+    const pin = () => { const n = sel && s.$(sel); for (let k = 0; n && k < 4; k++) { const d = n.getBoundingClientRect().top - top; if (Math.abs(d) < 1) break; b.scrollTop += d; } };
+    pin(); setTimeout(pin, 60); queueRender();
+  };
   ui.czRedraw = redraw;
   s.on('click', '[data-x="page"]', el => { page = el.dataset.k; pick = ''; draw(); });
   s.on('click', '[data-x="mode"]', el => { showMode(el.dataset.m); draw(); });
@@ -5206,8 +5212,8 @@ function openCustomize(start = '') {
   s.on('click', '[data-x="theme"]', el => { const [, acc, dt, lt] = THEMES[el.dataset.k]; setCustom({ accent: acc, darkTone: dt, lightTint: lt, cats: {}, evColors: {} }); buzz(); redraw(); });
   s.on('click', '[data-x="style"]', el => { setCustom({ style: el.dataset.k }); buzz(); redraw(); });
   s.on('click', '[data-x="tone"]', el => { setCustom(isDark() ? { darkTone: el.dataset.k } : { lightTint: el.dataset.k }); redraw(); });
-  s.on('click', '[data-x="radius"]', el => { setCustom({ radius: el.dataset.k }); redraw(); });
-  s.on('click', '[data-x="size"]', el => { setCustom({ textSize: el.dataset.k }); redraw(); });
+  s.on('click', '[data-x="radius"]', el => { setCustom({ radius: el.dataset.k }); redraw(el); });
+  s.on('click', '[data-x="size"]', el => { setCustom({ textSize: el.dataset.k }); redraw(el); });
   s.on('click', '[data-sw]', el => {
     const k = el.dataset.sw || undefined, c = custom();
     if (page === 'theme') setCustom({ accent: k || 'purple' });
@@ -5360,7 +5366,7 @@ function welcomeLine({ n, preps, todayCal }) {
     day.sleepMin && sleeps.length >= 3 && day.sleepMin > Math.max(...sleeps) && '😴 Best sleep in a week last night',
     day.recovery != null && `💚 ${fmt(day.recovery)}% recovery today`,
     day.recovery >= 80 && '💚 Recovery is in the green today',
-    ngDays <= 6 && `🏀 Next game: ${ngDays === 1 ? 'tomorrow' : parseDate(ng.date).toLocaleDateString(undefined, { weekday: 'long' })} ${vsAt(ng)} ${esc(ng.opp)}`,
+    ngDays <= 6 && `🏀 Next game: ${ngDays === 1 ? 'tomorrow' : parseDate(ng.date).toLocaleDateString('en-US', { weekday: 'long' })} ${vsAt(ng)} ${esc(ng.opp)}`,
     ngDays >= 2 && ngDays <= 6 && `🏀 ${ngDays} days until ${esc(ng.opp)}`,
     yEnts.length && yEat.p >= g.p && '✓ Hit your protein goal yesterday',
     yEnts.length && yEat.cal >= g.cal * 0.9 && '✓ Fueled well yesterday',
@@ -5403,7 +5409,7 @@ function splash(first) {
     <svg class="cs-court" viewBox="0 0 300 620" preserveAspectRatio="xMidYMid slice"><circle cx="150" cy="190" r="36"/><line class="l2" x1="-200" y1="190" x2="500" y2="190"/><path class="l3" d="M114 600 V461 H186 V600 M114 461 A36 36 0 0 1 186 461"/><path class="l4" d="M-20 575 H320 M20 575 V515 A133 133 0 0 1 280 515 V575"/></svg></div>
     <div class="cs-mid">${num ? `<div class="cs-num" aria-hidden="true">${esc(num)}</div>` : ''}
     <h1 class="cs-rise" style="animation-delay:.15s">${first ? 'Welcome' : 'Welcome back'}${name ? `, ${esc(name)}` : ''}</h1>
-    <p class="cs-rise" style="animation-delay:.25s">${greeting()} · ${parseDate(t).toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}</p>
+    <p class="cs-rise" style="animation-delay:.25s">${greeting()} · ${parseDate(t).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}</p>
     <div class="cs-note cs-rise" style="animation-delay:.35s">${note}</div></div>`;
   document.body.appendChild(el);
   const done = () => { if (el.classList.contains('out')) return; el.classList.add('out'); setTimeout(() => el.remove(), 450); growIn(main); };
