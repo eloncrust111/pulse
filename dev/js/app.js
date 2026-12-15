@@ -511,7 +511,7 @@ function render() {
   if (before) glideFrom(before);
   $$('#nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === ui.tab));
   syncChrome();
-  $('#fab').hidden = !(ui.tab === 'today' || (ui.tab === 'food' && (ui.foodView || 'log') === 'log'));
+  $('#fab').hidden = ui.tab === 'me' || (ui.tab === 'food' && (ui.foodView || 'log') !== 'log');
   checkRings();
 }
 const queueRender = () => { if (!renderQueued) { renderQueued = true; queueMicrotask(render); } };
@@ -2052,7 +2052,7 @@ function askContext() {
   // Things she typed in herself with "Other", so the model treats them as hers and not as typos.
   { const mine = Object.entries(profile()?.myOpts || {}).filter(([, v]) => v.length), names = { feel: 'feelings', sym: 'stomach symptoms', ctx: 'what was going on', where: 'stomach spots', duration: 'how long', hurt: 'kinds of hurt', spot: 'body spots', tags: 'food tags', train: 'training' };
     if (mine.length) lines.push(`Options she added herself: ${mine.map(([k, v]) => `${names[k] || k}: ${v.join(', ')}`).join('; ')}.`); }
-  lines.push('About the app, if she asks how to do something: tabs are Today, Food, Plan, Body and Trends, plus Settings behind the gear. The + button (on Today and Food) opens the log menu: Food, Water, Caffeine, Sleep, Meds, Training, Brick, Hurt, Stomach, Feeling off, Journal and To-do; the same buttons sit on Today. Swipe between tabs; hold a tab for its shortcuts. Inside each log, the lists (symptoms, feelings, what was going on, where it hurts, kind of hurt, training, food tags) end with an Other chip: tap it, type her own, and it stays in that list. Only describe app steps listed here; do not invent menus. Settings > Customize has styles (Courtside, Arena, Jersey), color themes, her own colors, dark or light, bigger text and button and tab order. Settings has Show me around and What\'s new. Reminders include bedtime, meds, game day, the night before something is due, and water on game day.');
+  lines.push('About the app, if she asks how to do something: tabs are Today, Food, Plan, Body and Trends, plus Settings behind the gear. The + button (on every tab except Settings) opens the log menu: Food, Water, Caffeine, Sleep, Meds, Training, Brick, Hurt, Stomach, Feeling off, Journal and To-do; the same buttons sit on Today. Swipe between tabs; hold a tab for its shortcuts. Inside each log, the lists (symptoms, feelings, what was going on, where it hurts, kind of hurt, training, food tags) end with an Other chip: tap it, type her own, and it stays in that list. Only describe app steps listed here; do not invent menus. Settings > Customize has styles (Courtside, Arena, Jersey), color themes, her own colors, dark or light, bigger text and button and tab order. Settings has Show me around and What\'s new. Reminders include bedtime, meds, game day, the night before something is due, and water on game day.');
   const opt = OPTIONAL_MACROS.filter(([k]) => tracks(k)).map(([k, l]) => `${g[k]} g ${l.toLowerCase()}`), off = OPTIONAL_MACROS.filter(([k]) => !tracks(k)).map(([, l]) => l.toLowerCase());
   lines.push(`Daily goals: ${[`${g.cal} cal`, `${g.p} g protein`, ...opt, `${g.water} oz water`].join(', ')}. Sleep goal ${fmtSleep(sleepGoal())}.${p.goalsGuess ? " These goals are Pulse's generic starting point, NOT from her dietitian." : ''}${off.length ? ` She chose not to track ${off.join(' or ')}, so don't coach on those goals.` : ''}`);
   if (meds) lines.push(`Meds & vitamins: ${meds}.`);
@@ -4360,6 +4360,7 @@ function exportReport() {
 function fullscreen(html) {
   appEl.classList.remove('ready');
   main.innerHTML = html;
+  ui.renderHtml = null; // the next real render must redraw
   $('#fab').hidden = true;
 }
 

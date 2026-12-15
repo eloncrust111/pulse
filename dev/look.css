@@ -228,6 +228,8 @@ body.noscroll .mini-top { opacity: 0; }
 #nav svg.tap { animation: tabTap .32s var(--ease); }
 @keyframes tabTap { 0% { transform: scale(1); } 40% { transform: scale(.82); } 100% { transform: scale(1); } }
 #main { padding-bottom: calc(112px + env(safe-area-inset-bottom)); }
+/* With the + showing, the last card can scroll up clear of it */
+body:has(#fab:not([hidden])) #main { padding-bottom: calc(168px + env(safe-area-inset-bottom)); }
 main.slide-l { animation: slideL .3s var(--ease); }
 main.slide-r { animation: slideR .3s var(--ease); }
 @keyframes slideL { from { opacity: 0; transform: translateX(16px); } }
