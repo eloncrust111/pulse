@@ -2348,7 +2348,7 @@ const UPDATES = {
   '1.6': {
     kicker: 'Pulse 1.6', title: 'A whole new look',
     sub: 'Same Pulse and every log you saved, with a fresh design you can make your own.',
-    lines: [['ball', 'Courtside: court lines and a basketball + button, in purple'], ['palette', 'Make it yours in Settings → Customize: styles, themes, even your own colors'], ['sun', 'Dark or light, bigger text, and your own button and tab order'], ['plus', 'An Other option on every list for your own entries'], ['todo', 'Reminders the night before something is due and for water on game day']],
+    lines: [['ball', 'Courtside: court lines and a basketball + button, in purple'], ['palette', 'Make it yours in Settings → Customize: styles, themes, even your own colors'], ['sun', 'Dark or light, bigger text, and your own button and tab order'], ['plus', 'An Other option on every list for your own entries'], ['todo', 'Reminders the night before something is due, for water on game day, and to refuel after games']],
     steps: [
       ['#fab', 'The + button', 'Log anything from here: food, water, sleep, meds, training or how you feel.'],
       ['#nav', 'Your tabs', 'Same tabs as before. Swipe left or right to move between them, and hold one for its shortcuts.'],
