@@ -643,6 +643,7 @@ main.enter > *:nth-child(n+6) { animation-delay: 200ms; }
 .cz-cards { display: flex; flex-direction: column; gap: 6px; }
 .cz-card { display: flex; align-items: center; gap: 10px; padding: 12px; border: 0; border-radius: 12px; background: var(--card); box-shadow: var(--shadow); color: var(--text); font: inherit; font-size: 14px; text-align: left; touch-action: manipulation; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; position: relative; }
 .cz-card .ic { width: 18px; height: 18px; color: var(--text-2); }
+.cz-card.cz-pinned { margin-bottom: 6px; box-shadow: none; background: transparent; border: 1px dashed color-mix(in srgb, var(--text) 14%, transparent); }
 .cz-card.off { opacity: .4; } .cz-card.off .grow { text-decoration: line-through; }
 .cz-tabsbar { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; padding: 6px; border-radius: 22px; background: var(--card); box-shadow: var(--shadow); }
 .cz-tabsbar button { border: 0; background: none; border-radius: 16px; padding: 8px 0; display: flex; flex-direction: column; align-items: center; gap: 3px; font: inherit; font-size: 11px; color: var(--text-2); touch-action: manipulation; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; position: relative; }

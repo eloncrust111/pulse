@@ -2628,7 +2628,7 @@ function foodListHTML() {
     <button class="btn primary" data-act="newFood">＋ Add your first food</button></div>`;
   if (!list.length) return `<p class="muted center">No foods match “${esc(ui.foodQ)}”.</p>`;
   return list.map(f => `<button class="row" data-act="food" data-id="${f.id}">${thumb(f.photo, foodEmoji(f.name, '🥣'))}
-    <div class="row-main"><div class="row-name">${esc(f.name)}${f.fav ? ' <span class="star">★</span>' : ''}${gfBadge('food', f)}</div><div class="row-sub">${foodSub(f)}</div></div><span class="chev">›</span></button>`).join('');
+    <div class="row-main"><div class="row-name"><span class="rn">${esc(f.name)}</span>${f.fav ? ' <span class="star">★</span>' : ''}${gfBadge('food', f)}</div><div class="row-sub">${foodSub(f)}</div></div><span class="chev">›</span></button>`).join('');
 }
 function screenFoods() {
   return `${header('My Foods', `${db.list('foods').length} saved`)}
@@ -2655,7 +2655,7 @@ function recipeListHTML() {
     const info = recipeInfo(r, getFood);
     const per = info.servings ? scale(info.total, 1 / info.servings) : scale(info.per, 100);
     return `<button class="row" data-act="recipe" data-id="${r.id}">${thumb(r.photo, foodEmoji(r.name, '🍲'))}
-      <div class="row-main"><div class="row-name">${esc(r.name)}${gfBadge(r.ingredients ? 'recipe' : 'food', r)}</div>
+      <div class="row-main"><div class="row-name"><span class="rn">${esc(r.name)}</span>${gfBadge(r.ingredients ? 'recipe' : 'food', r)}</div>
       <div class="row-sub">${fmt(per.cal)} cal ${info.servings ? '/ serving' : '/ 100 g'} · ${macroLine(per)}</div></div><span class="chev">›</span></button>`;
   }).join('') || `<p class="muted center">No recipes match.</p>`;
 }
@@ -3427,7 +3427,7 @@ function openPicker({ meal, date, mode = 'log', onPick }) {
     s.$('#plist').innerHTML = (preps.length ? `<h4 class="sec">${lab('🥡', 'box')}From your meal prep</h4>${preps.map(p => `<button class="row" data-x="prep" data-id="${p.id}">
         ${thumb(p.photo, foodEmoji(p.name, '🥡'))}<div class="row-main"><div class="row-name">${esc(p.name)}</div><div class="row-sub">1 container · ${fmt(prepMacros(p).cal)} cal · ${fmt(p.left)} left</div></div><span class="row-plus">＋</span></button>`).join('')}<h4 class="sec">Recent</h4>` : '')
       + (rows.length ? rows.map(([k, o, sub]) => `<button class="row" data-x="pick" data-k="${k}" data-id="${o.id}">
-        ${thumb(o.photo, foodEmoji(o.name, k === 'recipe' ? '🍲' : '🥣'))}<div class="row-main"><div class="row-name">${esc(o.name)}${o.fav ? ' <span class="star">★</span>' : ''}${gfBadge(k, o)}</div><div class="row-sub">${sub}</div></div><span class="row-plus">＋</span></button>`).join('')
+        ${thumb(o.photo, foodEmoji(o.name, k === 'recipe' ? '🍲' : '🥣'))}<div class="row-main"><div class="row-name"><span class="rn">${esc(o.name)}</span>${o.fav ? ' <span class="star">★</span>' : ''}${gfBadge(k, o)}</div><div class="row-sub">${sub}</div></div><span class="row-plus">＋</span></button>`).join('')
       : `<div class="empty small"><p>${q ? `Nothing saved called “${esc(q)}”.` : tab === 'recipes' ? 'No recipes yet.' : 'No saved foods yet.'}</p>
          <button class="btn primary" data-x="new">📷 Add it from the label</button>${q ? `<button class="btn soft" data-x="online">🔎 Search online for “${esc(q)}”</button>` : ''}</div>`);
   }
@@ -3840,7 +3840,7 @@ function openOnline({ q = '', onSaved }) {
     try {
       results = await offSearch(term);
       s.$('#ores').innerHTML = results.length ? results.map((r, i) => `<button class="row" data-x="r" data-i="${i}"><span class="thumb ph">🌐</span>
-        <div class="row-main"><div class="row-name">${esc(r.name)}${gfBadge(r.ingredients ? 'recipe' : 'food', r)}</div><div class="row-sub">${esc(r.brand)}${r.brand ? ' · ' : ''}${fmt(num(r.cal))} cal / ${fmt(num(r.servingG))} g</div></div><span class="row-plus">＋</span></button>`).join('')
+        <div class="row-main"><div class="row-name"><span class="rn">${esc(r.name)}</span>${gfBadge(r.ingredients ? 'recipe' : 'food', r)}</div><div class="row-sub">${esc(r.brand)}${r.brand ? ' · ' : ''}${fmt(num(r.cal))} cal / ${fmt(num(r.servingG))} g</div></div><span class="row-plus">＋</span></button>`).join('')
         : `<p class="muted center">No results. Try fewer words, or snap the label instead.</p>`;
     } catch (e) {
       s.$('#ores').innerHTML = `<p class="muted center">${esc(e.message || 'Search failed — check your connection.')}</p>`;
@@ -5183,6 +5183,7 @@ function openCustomize(start = '') {
       html = `<h4 class="sec">Home buttons</h4><p class="muted tiny">Hold and drag to move. Tap to hide or show.</p>
         <div class="quick cz-edit" id="qg">${order.map(k => { const [, ic, label] = QUICK.find(q => q[0] === k); return `<button class="cz-q ${hid.includes(k) ? 'off' : ''}" data-q="${k}"><span>${ic === 'brick' ? brickIc() : icon(ic)}</span>${label}${hid.includes(k) ? `<i class="cz-hid">${icon('eyeoff')}</i>` : ''}</button>`; }).join('')}</div>
         <h4 class="sec">Today cards</h4><p class="muted tiny">Hold and drag to move. Tap to hide or show.</p>
+        <div class="cz-card cz-pinned" aria-label="Calories, always first">${icon('food')}<span class="grow">Calories</span><span class="muted tiny">Always first</span></div>
         <div class="cz-cards" id="cg">${cards.map(k => `<button class="cz-card ${cHid.includes(k) ? 'off' : ''}" data-q="${k}">${icon(CARD_IC[k])}<span class="grow">${TODAY_CARDS.find(x => x[0] === k)[1]}</span>${icon('grip')}</button>`).join('')}</div>
         <h4 class="sec">Tabs</h4><p class="muted tiny">Hold and drag to reorder.</p>
         <div class="cz-tabsbar" id="tg">${navOrder().map(t => `<button data-q="${t}">${$(`#nav [data-tab="${t}"] svg`)?.outerHTML || ''}<span>${({ today: 'Today', food: 'Food', plan: 'Plan', body: 'Body', trends: 'Trends' })[t]}</span></button>`).join('')}</div>`;

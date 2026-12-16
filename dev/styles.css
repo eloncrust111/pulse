@@ -201,6 +201,10 @@ h3 { font-size: 17px; }
 .thumb.ph { display: flex; align-items: center; justify-content: center; background: var(--lav-3); font-size: 22px; }
 .row-main { flex: 1; min-width: 0; }
 .row-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* A long food name shortens itself; the GF badge always stays in view. */
+.row-name:has(> .rn) { display: flex; align-items: center; min-width: 0; }
+.row-name > .rn { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.row-name:has(> .rn) > .gf, .row-name:has(> .rn) > .star { flex: none; margin-left: 6px; }
 .row-sub { font-size: 13px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .row-plus { width: 32px; height: 32px; border-radius: 50%; background: var(--lav-3); color: var(--purple-3); display: flex; align-items: center; justify-content: center; font-weight: 800; flex: none; }
 .star { color: #F2B630; }
@@ -620,6 +624,8 @@ textarea { resize: vertical; }
 .ask-open { display: flex; align-items: center; gap: 10px; width: 100%; border: 1.5px solid var(--line); border-radius: 14px; padding: 12px 14px; background: var(--bg); color: var(--muted); font: inherit; font-size: 15px; text-align: left; }
 .ask-ideas { display: flex; gap: 6px; margin-top: 10px; overflow-x: auto; scrollbar-width: none; }
 .ask-ideas .pr-tag { white-space: nowrap; }
+/* The row scrolls sideways: fade the right edge so it reads as more, not cut off. */
+.ask-ideas:not(.col) { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); padding-right: 24px; }
 .ask-ideas.col { flex-direction: column; align-items: stretch; overflow: visible; }
 .ask-ideas.col .pr-tag { white-space: normal; text-align: left; padding: 10px 12px; }
 .chat { display: flex; flex-direction: column; gap: 10px; padding-bottom: 8px; }
