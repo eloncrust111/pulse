@@ -23,7 +23,7 @@ async function subscription(create) {
 export async function turnOn() {
   if (!supported()) throw new Error(installed() ? "This phone can't do notifications" : 'Add Pulse to your Home Screen first');
   if (!pushReady()) throw new Error("Notifications aren't set up yet");
-  if (await Notification.requestPermission() !== 'granted') throw new Error('Allow notifications for Pulse in Settings');
+  if (await Notification.requestPermission() !== 'granted') throw new Error('Notifications are blocked. Turn them on in iPhone Settings → Notifications → Pulse.');
   await subscription(true);
   localStorage.removeItem('pulseNotifySent');
 }

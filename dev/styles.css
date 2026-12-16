@@ -1105,3 +1105,7 @@ button.gt-row { cursor: pointer; -webkit-tap-highlight-color: transparent; }
 /* confetti: plain pieces moved by the animation engine */
 .confetti { overflow: hidden; contain: strict; }
 .confetti i { position: absolute; left: 0; top: 0; border-radius: 1px; will-change: transform, opacity; }
+
+/* Today, Food and Body: gear and Ask Pulse on their own row, like the other tabs */
+.today-top { padding-top: calc(max(env(safe-area-inset-top), 20px) + 56px); }
+.ask-pill { top: calc(max(env(safe-area-inset-top), 20px) + 6px); height: 36px; padding: 0 14px; }

@@ -96,7 +96,7 @@ const isStandalone = () => window.navigator.standalone || matchMedia('(display-m
 const main = $('#main');
 const appEl = $('#app');
 
-function toast(msg) {
+function toast(msg, ms = 2200) {
   const t = $('#toast');
   t.textContent = msg;
   glyphize(t);
@@ -109,7 +109,7 @@ function toast(msg) {
   }
   t.classList.add('show');
   clearTimeout(toast._t);
-  toast._t = setTimeout(() => t.classList.remove('show'), 2200);
+  toast._t = setTimeout(() => t.classList.remove('show'), ms);
 }
 
 const sheets = [];
@@ -967,17 +967,18 @@ function confetti(big) {
   }
   setTimeout(() => box.remove(), F * 16.7 + 100);
 }
-// Game day: confetti each time she opens the app from the Home Screen (a fresh
-// launch, or coming back after a while), never on pull-to-refresh. Not once the game is on.
+// Game day: confetti the first time she opens the app that day (a fresh launch, or
+// coming back to it after a while), never on pull-to-refresh. Not once the game is on.
 function gameCheer(ms) {
-  const g = gameOn(dateStr());
+  const g = gameOn(dateStr()), key = 'pulseCheer-' + (DEMO ? DEMO_KEY : 'me');
   if (!g || g.result || !g.time || dayMin(timeStr()) >= dayMin(g.time)) return;
+  try { if (localStorage.getItem(key) === dateStr()) return; localStorage.setItem(key, dateStr()); } catch {}
   setTimeout(() => celebrate(`Game day 🏀 ${vsAt(g)} ${g.opp}`), ms);
 }
 let hiddenAt = 0;
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { hiddenAt = Date.now(); return; }
-  if (hiddenAt && Date.now() - hiddenAt > 15 * 60e3 && appEl.classList.contains('ready')) gameCheer(400);
+  if (hiddenAt && Date.now() - hiddenAt > 5 * 60e3 && appEl.classList.contains('ready')) gameCheer(400);
 });
 // A small tap of haptics: vibrate() on Android, and on iPhone (Safari 18+)
 // toggling a hidden switch makes the phone tick.
@@ -1187,19 +1188,18 @@ function gameNudge(date, g) {
     { k: 'meal', at: tip - 240, t: 'Game meal', b: (usual ? `${esc(meal)}, same as before your other games.` : `${esc(meal)}. Big on carbs, easy on fat.`) + nap, auto: ateIn(tip - 300, tip - 120, 40) },
     { k: 'water', at: tip - 180, t: 'Water', b: water != null && water < gl.water * 0.85 ? `You've averaged ${fmt(water)} oz lately (goal ${fmt(gl.water)}). Finish a full bottle before you leave.` : 'Sip through the afternoon and finish a bottle before you leave.', auto: (day.water || 0) >= gl.water * 0.5 },
     { k: 'snack', at: tip - 75, t: 'Quick snack', b: `${esc(snack)} for fast energy before warmups.`, auto: ateIn(tip - 100, tip - 15) },
-    { k: 'tip', at: tip, t: `Tip-off ${vsAt(g)} ${esc(g.opp)}`, b: `Go get it, #${esc(profile()?.number || '11')}.`, ev: true },
+    { k: 'tip', at: tip, t: `Tip-off ${vsAt(g)} ${esc(g.opp)}`, b: `${g.venue || g.where ? `${esc(g.venue || g.where)}. ` : ''}Warmups around ${fmtTime(dayClock(Math.max(0, tip - 60)))}.` },
   ];
   const rf = tip + 150;
   if (rf < Math.min(bed - 30, 1425)) steps.push({ k: 'refuel', at: rf, span: 90, t: 'Refuel', b: lowP ? `${esc(refuel)} within the hour. Your protein's been under goal this week, so go big on it.` : `${esc(refuel)} within the hour: carbs and protein.`, auto: ateIn(tip + 90, 2880) });
-  steps.push({ k: 'bed', at: bed, span: 30, t: 'Bed', b: 'Sleep is the best recovery tonight.', ev: true });
+  steps.push({ k: 'bed', at: bed, span: 30, t: 'Bed', b: 'Sleep is the best recovery tonight.' });
   // A step fades once its time has passed, done or not; the dot sits on the next thing still to do.
-  steps.forEach((x, i) => { x.end = Math.min(steps[i + 1]?.at ?? x.at + 30, x.at + (x.span || 1e4)); x.done = !x.ev && (x.auto || ticked.has(x.k)); x.past = now >= x.end; });
+  steps.forEach((x, i) => { x.end = Math.min(steps[i + 1]?.at ?? x.at + 30, x.at + (x.span || 1e4)); x.done = !!x.auto || ticked.has(x.k); x.past = now >= x.end; });
   const cur = now < 0 ? -1 : steps.findIndex(x => !x.past && !x.done);
   return `<ol class="gtl" data-act="gtl">${steps.map((x, i) => {
     const cls = `gt ${i === cur ? 'cur' : x.past ? 'past' : x.done ? 'done' : 'later'}${x.done ? ' ok' : ''}`;
     const inner = `<span class="gt-dot">${x.done ? icon('check') : ''}</span><span class="gt-main"><span class="gt-h"><span class="gt-time">${fmtTime(dayClock(x.at % 1440))}</span><b>${x.t}</b>${i === cur ? `<span class="gp-now">${now >= x.at ? 'Now' : 'Next'}</span>` : ''}</span><span class="gt-b">${x.b}</span></span>`;
-    return x.ev ? `<li class="${cls}"><div class="gt-row">${inner}</div></li>`
-      : `<li class="${cls}"><button class="gt-row" data-act="gtTick" data-d="${date}" data-k="${x.k}" data-auto="${x.auto ? 1 : ''}" aria-pressed="${x.done}">${inner}</button></li>`;
+    return `<li class="${cls}"><button class="gt-row" data-act="gtTick" data-d="${date}" data-k="${x.k}" data-auto="${x.auto ? 1 : ''}" aria-pressed="${x.done}">${inner}</button></li>`;
   }).join('')}</ol>`;
 }
 function tipIn(g) {
@@ -1822,7 +1822,7 @@ function scheduleNotify(ms = 1500) {
 async function turnOnNotify() {
   if (NEW || (DEMO && !DEV)) return toast("This is a test version. Notifications are off here.");
   try { await notify.turnOn(); ui.notifyOn = true; toast('🔔 Notifications on'); scheduleNotify(0); queueRender(); }
-  catch (e) { toast(e.message); }
+  catch (e) { toast(e.message, 6000); }
 }
 function notifyCard() {
   const intro = ui.notifyOn ? 'On. Never more than a few a day, and nothing after bedtime.'
