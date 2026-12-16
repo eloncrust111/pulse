@@ -1391,7 +1391,10 @@ function tonightRow(date, p) {
   const short = p.sleep < p.need.min - 15;
   return `<button class="tonight" data-act="sleepPlan" data-d="${date}">
     <span class="grow">${date === dateStr() ? 'Tonight' : fmtDay(date)}: bed by <b>${fmtTime(p.bed)}</b> · up at ${fmtTime(p.wake)}
-    <div class="muted tiny">${p.why === 'game' ? `🏀 Game night, so a bit later. ` : ''}Sleep need ${fmtSleep(p.need.min)}${p.need.why.length ? ` (${p.need.why.join(', ')})` : ''}${short ? `, you'll get ${fmtSleep(p.sleep)}` : ''}</div></span>
+    <div class="muted tiny">${p.why === 'game' && short && p.sleep < 420
+      // A late tip-off means a short night no matter what; say so plainly instead of a scary gap.
+      ? `🏀 Late game, so a short night (${fmtSleep(p.sleep)}). Sleep in or nap tomorrow if you can, to make up the ${fmtSleep(p.need.min - p.sleep)}.`
+      : `${p.why === 'game' ? '🏀 Game night, so a bit later. ' : ''}Sleep need ${fmtSleep(p.need.min)}${p.need.why.length ? ` (${p.need.why.join(', ')})` : ''}${short ? `, you'll get ${fmtSleep(p.sleep)}` : ''}`}</div></span>
     <span class="link">Change</span></button>`;
 }
 function openSleepPlan(date) {
