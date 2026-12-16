@@ -278,7 +278,7 @@ const IC = {
 const EMO_IC = { '📚': 'todo', '💜': 'heart', '💚': 'heart', '🫀': 'heart', '💓': 'heart', '❤️': 'heart', '😴': 'sleep', '🌙': 'sleep', '⚡': 'bolt', '🛏️': 'bed', '☀️': 'sun', '🌅': 'sun',
   '🎯': 'target', '🔥': 'flame', '✨': 'spark', '🏀': 'ball', '🏋️': 'train', '💪': 'train', '🧘': 'rest', '😌': 'rest', '👟': 'steps', '⚖️': 'scale',
   '🔋': 'battery', '💧': 'water', '📊': 'chart', '📅': 'calendar', '🗓️': 'calendar', '⏰': 'clock', '⏱️': 'clock', '💡': 'bulb', '⚠️': 'alert',
-  '✅': 'todo', '🔔': 'bell', '🌸': 'flower', '📓': 'journal', '💊': 'meds', '🩹': 'hurt', '🔍': 'search', '🔎': 'search', '🥡': 'box', '⌚': 'watch',
+  '✅': 'todo', '🔔': 'bell', '🌸': 'flower', '📓': 'journal', '💊': 'meds', '🩹': 'hurt', '🔍': 'search', '🔎': 'search', '🥡': 'box', '🥛': 'food', '⌚': 'watch',
   '🌾': 'wheat', '🛠️': 'tool', '📈': 'chart', '📉': 'chart', '🧭': 'target', '⚙️': 'gear', '🔗': 'calendar', '📸': 'camera', '📷': 'camera',
   '🧪': 'meds', '😵‍💫': 'feel', '🤢': 'gut', '🍽️': 'food', '🏆': 'trophy', '🍳': 'sun', '🥗': 'bowl', '🍝': 'utensils', '🍎': 'food', '📷': 'camera', '🥫': 'cup', '▦': 'barcode', '🔒': 'lock', '🎨': 'palette', '🎙': 'mic', '📄': 'doc', '🕒': 'clock', '📝': 'pencil' };
 // Symbols Geist doesn't draw (the phone would fall back to its own font): drawn
@@ -1688,6 +1688,7 @@ const NOTIFS = [
   ['n_game', '🏀 Game days', 'The morning of each game, with who you play and when.', true],
   ['n_prep', '🥡 Meal prep', "Once, when you're down to your last container.", true],
   ['n_gwater', '💧 Game-day water', "Two and a half hours before tip-off, if you're not near your water goal yet.", true],
+  ['n_refuel', '🥛 Post-game refuel', "About half an hour after the final buzzer, if you haven't eaten yet.", true],
   ['n_due', '📚 Due tomorrow', "The night before something's due, if it's not checked off yet.", true],
   ['n_meds', '💊 Meds reminder', "Only if they're not checked off yet.", true],
   ['n_period', '🌸 Period heads-up', 'The evening before it might start. The lock screen just says "Heads-up".', false],
@@ -1715,6 +1716,12 @@ function notifyItems() {
   if (nOn('n_gwater')) GAMES.filter(g => g.date >= t && g.time && !g.postponed && !g.result).slice(0, 10).forEach(g => {
     const at = hmMinus(g.time, 150), wet = g.date === t && (db.get('days', t)?.water || 0) >= goals().water * 0.6;
     if (at >= '06:00' && (g.date > t || at > timeStr())) items.push({ id: 'gwater-' + g.date, date: g.date, at, ttl: 5400, keep: 180, skip: wet ? [t] : [], title: '💧 Water before tip-off', body: `${vsAt(g)} ${g.opp} at ${gameTime(g, true)}. Get some water in now.` });
+  });
+  // Post-game refuel: ~30 min after the final buzzer (tip-off + 2.5 h), never past bedtime.
+  if (nOn('n_refuel')) GAMES.filter(g => g.date >= t && g.time && !g.postponed && !g.result).slice(0, 10).forEach(g => {
+    const at = refuelAt(g);
+    if (!at || (g.date === t && at <= timeStr())) return;
+    items.push({ id: 'refuel-' + g.date, date: g.date, at, ttl: 3600, keep: 90, skip: g.date === t && ateAfter(t, at) ? [t] : [], title: '🥛 Refuel now', body: `Carbs and protein in the next hour help you recover. Easy one: ${refuelIdea(g)}.` });
   });
   if (nOn('n_due')) for (let i = 0; i < 7; i++) {
     const d = addDays(t, i), due = db.list('todos').filter(x => !x.done && x.due === addDays(d, 1));
@@ -1744,6 +1751,22 @@ function notifyItems() {
   }
   return items;
 }
+// Tip-off + 2.5 h in her phone's time, or null when that lands after bedtime or past midnight.
+const refuelAt = g => {
+  const m = dayMin(g.time) + 150;
+  if (m >= 24 * 60 - 15) return null;
+  const at = dayClock(m), bed = bedGoal(g.date);
+  return bed > '12:00' && at >= bed ? null : at;
+};
+// She already ate something after the game: no need to ping.
+const ateAfter = (d, at) => db.list('entries').some(e => e.date === d && e.time && e.time >= hmMinus(at, 30));
+// Same pick as the game-day card: her own high-protein, high-carb foods first.
+const refuelIdea = g => {
+  const bad = new Set([...gutSuspects().values()].map(f => f.name));
+  const list = [...herFoods(m => m.p >= 25 && m.c >= 30, bad).filter(n => !/\b(dinner|lunch|breakfast|meal|buffet)\b/i.test(n)), 'chocolate milk', 'a GF turkey wrap', 'a rice bowl with chicken'];
+  const seed = [...g.date].reduce((a, c) => a + c.charCodeAt(0), 0);
+  return list[(seed + 3) % list.length];
+};
 // Notifications she's already taken care of: meds checked off, or the night's sleep logged.
 function handledNotes() {
   const t = dateStr(), y = addDays(t, -1), taken = db.get('days', t)?.meds || {}, meds = medList();
@@ -1753,6 +1776,7 @@ function handledNotes() {
   if (db.get('days', t)?.sleepMin || timeStr() > '05:00') done.push('bed-' + y);
   if (!db.list('todos').some(x => !x.done && x.due === addDays(t, 1))) done.push('due-' + t);
   if ((db.get('days', t)?.water || 0) >= goals().water * 0.6) done.push('gwater-' + t);
+  { const g = GAMES.find(x => x.date === t && x.time), at = g && refuelAt(g); if (at && ateAfter(t, at)) done.push('refuel-' + t); }
   return done;
 }
 let notifyTimer;
@@ -2052,7 +2076,7 @@ function askContext() {
   // Things she typed in herself with "Other", so the model treats them as hers and not as typos.
   { const mine = Object.entries(profile()?.myOpts || {}).filter(([, v]) => v.length), names = { feel: 'feelings', sym: 'stomach symptoms', ctx: 'what was going on', where: 'stomach spots', duration: 'how long', hurt: 'kinds of hurt', spot: 'body spots', tags: 'food tags', train: 'training' };
     if (mine.length) lines.push(`Options she added herself: ${mine.map(([k, v]) => `${names[k] || k}: ${v.join(', ')}`).join('; ')}.`); }
-  lines.push('About the app, if she asks how to do something: tabs are Today, Food, Plan, Body and Trends, plus Settings behind the gear. The + button (on every tab except Settings) opens the log menu: Food, Water, Caffeine, Sleep, Meds, Training, Brick, Hurt, Stomach, Feeling off, Journal and To-do; the same buttons sit on Today. Swipe between tabs; hold a tab for its shortcuts. Inside each log, the lists (symptoms, feelings, what was going on, where it hurts, kind of hurt, training, food tags) end with an Other chip: tap it, type her own, and it stays in that list. Only describe app steps listed here; do not invent menus. Settings > Customize has styles (Courtside, Arena, Jersey), color themes, her own colors, dark or light, bigger text and button and tab order. Settings has Show me around and What\'s new. Reminders include bedtime, meds, game day, the night before something is due, and water on game day.');
+  lines.push('About the app, if she asks how to do something: tabs are Today, Food, Plan, Body and Trends, plus Settings behind the gear. The + button (on every tab except Settings) opens the log menu: Food, Water, Caffeine, Sleep, Meds, Training, Brick, Hurt, Stomach, Feeling off, Journal and To-do; the same buttons sit on Today. Swipe between tabs; hold a tab for its shortcuts. Inside each log, the lists (symptoms, feelings, what was going on, where it hurts, kind of hurt, training, food tags) end with an Other chip: tap it, type her own, and it stays in that list. Only describe app steps listed here; do not invent menus. Settings > Customize has styles (Courtside, Arena, Jersey), color themes, her own colors, dark or light, bigger text and button and tab order. Settings has Show me around and What\'s new. Reminders include bedtime, meds, game day, the night before something is due, water on game day, and a refuel nudge about 30 minutes after a game ends.');
   const opt = OPTIONAL_MACROS.filter(([k]) => tracks(k)).map(([k, l]) => `${g[k]} g ${l.toLowerCase()}`), off = OPTIONAL_MACROS.filter(([k]) => !tracks(k)).map(([, l]) => l.toLowerCase());
   lines.push(`Daily goals: ${[`${g.cal} cal`, `${g.p} g protein`, ...opt, `${g.water} oz water`].join(', ')}. Sleep goal ${fmtSleep(sleepGoal())}.${p.goalsGuess ? " These goals are Pulse's generic starting point, NOT from her dietitian." : ''}${off.length ? ` She chose not to track ${off.join(' or ')}, so don't coach on those goals.` : ''}`);
   if (meds) lines.push(`Meds & vitamins: ${meds}.`);
