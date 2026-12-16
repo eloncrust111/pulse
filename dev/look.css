@@ -878,3 +878,17 @@ html.short .sheet[data-pg="layout"] .cz-top { position: static; }
 .pack-it.on .pack-box { background: var(--accent-ink); box-shadow: none; color: var(--bg); }
 .pack-box .ic { width: 14px; height: 14px; stroke-width: 2.4; color: inherit; }
 .pack-it:active .pack-box { transform: scale(.88); }
+
+/* top buttons: same spot on every tab; the gear shows as pressed on Settings */
+.top .me-btn.on { background: var(--accent); box-shadow: none; }
+.top .me-btn.on svg { stroke: var(--on-accent, #fff); color: var(--on-accent, #fff); }
+.ask-pill .ic { color: var(--accent-ink); stroke: var(--accent-ink); stroke-width: 1.8; }
+.ask-logo .ic { color: var(--accent-ink); stroke: var(--accent-ink); }
+
+/* game-day timeline in the new look */
+.gt-h b { font-weight: 600; }
+.gt-dot { color: var(--k-game); }
+.gt.ok .gt-dot, .gt.cur .gt-dot { background: var(--k-game); }
+.gt.cur .gt-dot { box-shadow: 0 0 0 4px color-mix(in srgb, var(--k-game) 25%, transparent); }
+.gt-dot .ic { stroke: #fff; }
+.gt:not(:last-child)::before { background: var(--k-game); opacity: .3; }

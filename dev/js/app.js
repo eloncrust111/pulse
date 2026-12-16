@@ -271,6 +271,7 @@ const IC = {
   steps: '<path d="M8 14c-2 0-3-2-3-5s1.5-5 3-5 3 2 3 5-1 5-3 5zM16 20c-2 0-3-2-3-5s1-5 3-5 3 2 3 5-1 5-3 5zM6 17h4M14 23h4"/>',
   clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
   alert: '<path d="M12 3 2 20h20zM12 10v4M12 17h.01"/>',
+  askp: '<path d="M2.5 14h3.5l2-4.5 3.5 9 2.5-6.5 1.5 2H18"/><path d="M19 2.8c.3 1.7 1.2 2.6 2.9 2.9-1.7.3-2.6 1.2-2.9 2.9-.3-1.7-1.2-2.6-2.9-2.9 1.7-.3 2.6-1.2 2.9-2.9z"/>',
   spark: '<path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6"/>',
   trophy: '<path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M9 20h6M10 17h4"/>',
   rest: '<path d="M4 18h16M6 18v-5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v5M9 11V8a3 3 0 0 1 6 0v3"/>',
@@ -633,10 +634,10 @@ function syncChrome() {
 addEventListener('scroll', () => { if (!document.body.classList.contains('noscroll')) { syncChrome(); rememberScroll(); } }, { passive: true });
 
 function header(title, sub = '', extra = '') {
-  return `<header class="top"><div class="top-row"><div><h1>${title}</h1>${sub ? `<div class="top-sub">${sub}</div>` : ''}</div><div class="top-r">${extra}${title === 'Settings' ? '' : meBtn()}</div></div></header>`;
+  return `<header class="top std-top">${meBtn(title === 'Settings')}${askPill()}<div class="top-row"><div><h1>${title}</h1>${sub ? `<div class="top-sub">${sub}</div>` : ''}</div>${extra ? `<div class="top-r">${extra}</div>` : ''}</div></header>`;
 }
 // Her initial in the corner opens Me (settings, goals, reminders).
-const meBtn = () => `<button class="me-btn" data-act="tab" data-tab="me" aria-label="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7"/><circle cx="12" cy="12" r="6.6"/></svg></button>`;
+const meBtn = (on = false) => `<button class="me-btn${on ? ' on' : ''}" data-act="tab" data-tab="${on ? 'today' : 'me'}" aria-label="${on ? 'Close settings' : 'Settings'}" aria-pressed="${on}"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7"/><circle cx="12" cy="12" r="6.6"/></svg></button>`;
 function dateNav(d) {
   return `<div class="datenav">
       <button class="dn-btn" data-act="day" data-n="-1" aria-label="Previous day">‹</button>
@@ -645,8 +646,10 @@ function dateNav(d) {
     </div>
     ${d !== dateStr() ? `<button class="pill-btn" data-act="today">Back to today</button>` : ''}`;
 }
+// Gear top left and Ask Pulse top right, in the same spot on every tab.
+const askPill = () => `<button class="ask-pill" data-act="ask" aria-label="Ask Pulse">${icon('askp')}Ask Pulse</button>`;
 // Food and Body follow the same day as Today, with the same day switcher.
-const dayTop = (title, d, extra = '') => `<header class="top today-top day-top">${meBtn()}<button class="ask-pill" data-act="ask" aria-label="Ask Pulse">${NEWLOOK ? '' : '✨ '}Ask</button>
+const dayTop = (title, d, extra = '') => `<header class="top today-top day-top">${meBtn()}${askPill()}
     <div class="hello">${title}</div>${dateNav(d)}${extra}</header>`;
 
 // ===== TODAY =====
@@ -662,7 +665,7 @@ function screenToday() {
   return `
   <header class="top today-top">
     ${meBtn()}
-    <button class="ask-pill" data-act="ask" aria-label="Ask Pulse">${NEWLOOK ? '' : '✨ '}Ask</button>
+    ${askPill()}
     <div class="hello">${greeting()}, ${esc(firstName())}</div>
     ${dateNav(d)}
   </header>
@@ -937,29 +940,45 @@ function checkRings() {
 function celebrate(msg, big = false) {
   if (msg) toast(msg);
   buzz();
-  if (calmMotion() || document.querySelector('canvas.confetti')) return;
-  const cv = document.createElement('canvas');
-  cv.className = 'confetti';
-  const k = Math.min(devicePixelRatio || 1, 2), W = innerWidth, H = innerHeight;
-  cv.width = W * k; cv.height = H * k;
-  const x = cv.getContext('2d');
-  document.body.appendChild(cv);
-  const cols = ['#7b5cd6', '#b9a4f5', '#ffd166', '#06d6a0', '#ef476f', '#ffffff'];
-  const ps = Array.from({ length: big ? 110 : 55 }, () => ({ x: W / 2 + (Math.random() - 0.5) * W * 0.3, y: H * 0.35, vx: (Math.random() - 0.5) * 14, vy: -Math.random() * 17 - 5,
-    s: 5 + Math.random() * 5, r: Math.random() * 6, vr: (Math.random() - 0.5) * 0.4, c: cols[Math.random() * cols.length | 0] }));
-  let t0 = 0, last = 0;
-  // Starts on the next frame so it doesn't fight the screen redraw.
-  requestAnimationFrame(function step(ts) {
-    t0 ||= ts; const dt = Math.min(2, (ts - (last || ts)) / 16.7 || 1); last = ts;
-    x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, cv.width, cv.height);
-    for (const p of ps) {
-      p.vy += 0.55 * dt; p.vx *= 0.985; p.x += p.vx * dt; p.y += p.vy * dt; p.r += p.vr * dt;
-      const c = Math.cos(p.r) * k, s = Math.sin(p.r) * k;
-      x.setTransform(c, s, -s, c, p.x * k, p.y * k); x.fillStyle = p.c; x.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2);
-    }
-    if (ts - t0 < 1900) requestAnimationFrame(step); else cv.remove();
-  });
+  confetti(big);
 }
+// Each piece is its own element with a precomputed path, played by the browser's
+// animation engine. It stays smooth even while the app is busy drawing a screen.
+function confetti(big) {
+  if (calmMotion() || document.querySelector('.confetti')) return;
+  const W = innerWidth, H = innerHeight, F = 114, cols = ['#7b5cd6', '#b9a4f5', '#ffd166', '#06d6a0', '#ef476f', '#ffffff'];
+  const box = document.createElement('div');
+  box.className = 'confetti'; box.setAttribute('aria-hidden', 'true');
+  for (let i = 0; i < (big ? 90 : 50); i++) {
+    const p = document.createElement('i'), s = 5 + Math.random() * 5;
+    p.style.cssText = `width:${s.toFixed(1)}px;height:${(s / 2).toFixed(1)}px;background:${cols[Math.random() * cols.length | 0]}`;
+    box.appendChild(p);
+  }
+  document.body.appendChild(box);
+  for (const p of box.children) {
+    let x = W / 2 + (Math.random() - 0.5) * W * 0.3, y = H * 0.35, vx = (Math.random() - 0.5) * 14, vy = -Math.random() * 17 - 5, r = Math.random() * 6;
+    const vr = (Math.random() - 0.5) * 0.4, flip = 0.12 + Math.random() * 0.18, kf = [];
+    for (let f = 0; f <= F; f++) {
+      if (f % 3 === 0 || f === F) kf.push({ offset: f / F, opacity: f > F * 0.8 ? +(1 - (f - F * 0.8) / (F * 0.2)).toFixed(2) : 1,
+        transform: `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0) rotate(${r.toFixed(2)}rad) scaleY(${Math.cos(f * flip).toFixed(2)})` });
+      vy += 0.55; vx *= 0.985; x += vx; y += vy; r += vr;
+    }
+    p.animate(kf, { duration: F * 16.7, easing: 'linear', fill: 'forwards' });
+  }
+  setTimeout(() => box.remove(), F * 16.7 + 100);
+}
+// Game day: confetti each time she opens the app from the Home Screen (a fresh
+// launch, or coming back after a while), never on pull-to-refresh. Not once the game is on.
+function gameCheer(ms) {
+  const g = gameOn(dateStr());
+  if (!g || g.result || !g.time || dayMin(timeStr()) >= dayMin(g.time)) return;
+  setTimeout(() => celebrate(`Game day 🏀 ${vsAt(g)} ${g.opp}`), ms);
+}
+let hiddenAt = 0;
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { hiddenAt = Date.now(); return; }
+  if (hiddenAt && Date.now() - hiddenAt > 15 * 60e3 && appEl.classList.contains('ready')) gameCheer(400);
+});
 // A small tap of haptics: vibrate() on Android, and on iPhone (Safari 18+)
 // toggling a hidden switch makes the phone tick.
 function buzz() {
@@ -1138,7 +1157,7 @@ function herFoods(test, bad) {
   return [...by.entries()].filter(([, x]) => x.n >= 2 && test(x.m)).sort((a, b) => b[1].n - a[1].n).map(([n]) => n).slice(0, 4);
 }
 function gameNudge(date, g) {
-  const t = dateStr(), tip = dayMin(g.time), now = date === t ? dayMin(timeStr()) : -1;
+  const t = dateStr(), tip = dayMin(g.time), now = date === t ? dayMin(timeStr()) : date < t ? 1e4 : -1;
   const seed = [...g.date].reduce((a, c) => a + c.charCodeAt(0), 0);
   const pick = (list, k = 0) => list[(seed + k) % list.length];
   const at = m => fmtTime(dayClock(Math.max(0, m)));
@@ -1151,27 +1170,37 @@ function gameNudge(date, g) {
   // What she ate 2.5-5 h before earlier tip-offs this season, best first.
   const before = new Map();
   GAMES.filter(x => x.time && x.date < t).forEach(x => db.list('entries').filter(e => e.date === x.date && e.time && !bad.has(e.name)
-    && dayMin(x.time) - dayMin(e.time) >= 150 && dayMin(x.time) - dayMin(e.time) <= 300 && (e.macros?.c || 0) >= 40)
+    && dayMin(x.time) - dayMin(e.time) >= 150 && dayMin(x.time) - dayMin(e.time) <= 300 && (e.macros?.c || 0) >= 40 && (e.macros?.cal || 0) >= 300)
     .forEach(e => before.set(e.name, (before.get(e.name) || 0) + 1)));
   const usual = [...before.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];
   const meal = usual || pick([...herFoods(m => m.c >= 45 && m.f <= 22 && m.cal >= 350, bad), 'GF pasta with chicken', 'a big rice bowl', 'a baked potato with turkey'], 1);
   const snack = pick([...herFoods(m => m.c >= 15 && m.f <= 6 && m.cal <= 300, bad), 'a banana', 'GF pretzels', 'applesauce', 'a rice cake with honey'], 2);
   const lowP = prot != null && prot < gl.p * 0.9;
   const refuel = pick([...herFoods(m => m.p >= 25 && m.c >= 30, bad), 'chocolate milk', 'a GF turkey wrap', 'a rice bowl with chicken'], 3);
-  // Already ate in the meal window today? Then skip ahead.
-  const ateMeal = date === t && db.list('entries').some(e => e.date === t && e.time && dayMin(e.time) >= tip - 300 && dayMin(e.time) <= tip - 120 && (e.macros?.c || 0) >= 40);
+  // What she already logged today checks steps off on its own; she can tick the rest.
+  const ents = db.list('entries').filter(e => e.date === date && e.time);
+  const ateIn = (a, b, c = 0) => ents.some(e => dayMin(e.time) >= a && dayMin(e.time) < b && (e.macros?.cal || 0) >= 50 && (e.macros?.c || 0) >= c);
+  const day = db.get('days', date) || {}, ticked = new Set(profile()?.['gt-' + date] || []);
+  const bedS = bedGoal(date), bed = dayMin(bedS) + (bedS < '12:00' ? 1440 : 0);
+  const nap = lastNight && lastNight < sleepGoal() - 45 ? ` Short night (${fmtSleep(lastNight)}), so a 20-min nap early afternoon can help.` : '';
   const steps = [
-    [-1e4, tip - 240, 'next', '🍝', usual ? `Game meal around ${at(tip - 240)}. You had ${esc(meal)} before past games, so stick with it.` : pick([`Game meal around ${at(tip - 240)}. ${esc(meal)} would be perfect.`, `Plan your game meal for ~${at(tip - 240)}: ${esc(meal)}, heavy on the carbs.`, `${at(tip - 240)}-ish: fuel up with ${esc(meal)}.`])
-      + (lastNight && lastNight < sleepGoal() - 45 ? ` Short night (${fmtSleep(lastNight)}), so a 20-min nap early afternoon can help.` : '')],
-    [tip - 240, tip - 180, 'now', '🍝', ateMeal ? 'Game meal logged ✓ Next: water this afternoon.' : usual ? `Game meal time: ${esc(meal)}, like before your other games.` : pick([`Game meal time! ${esc(meal)}: big on carbs, easy on fat.`, `Eat now so it's digested by tip-off. ${esc(meal)} 👌`, `Fuel window is open: ${esc(meal)}.`], 4)],
-    [tip - 180, tip - 75, 'now', '💧', water != null && water < gl.water * 0.85 ? `You've averaged ${fmt(water)} oz lately (goal ${fmt(gl.water)}). Finish a full bottle before you leave.` : pick(['Keep a water bottle on you this afternoon.', "Sip, don't chug: a few cups before warmups.", 'Hydration check 💧 Finish a bottle before you leave.'], 5)],
-    [tip - 75, tip - 30, 'now', '🍌', pick([`Quick snack: ${esc(snack)}.`, `Little top-off before warmups: ${esc(snack)}.`, `Grab ${esc(snack)} now for fast energy.`], 6)],
-    [tip - 30, tip + 120, 'now', '🔥', `Go get it, #${esc(profile()?.number || '11')}.`],
-    [tip + 120, tip + 180, 'now', '🥛', lowP ? `Refuel within the hour: ${esc(refuel)}. Your protein's been under goal this week, so go big on it.` : pick([`Refuel within the hour: ${esc(refuel)}.`, `Recovery starts now: ${esc(refuel)} (carbs + protein).`, `Post-game fuel: ${esc(refuel)}.`], 8)],
+    { k: 'meal', at: tip - 240, t: 'Game meal', b: (usual ? `${esc(meal)}, same as before your other games.` : `${esc(meal)}. Big on carbs, easy on fat.`) + nap, auto: ateIn(tip - 300, tip - 120, 40) },
+    { k: 'water', at: tip - 180, t: 'Water', b: water != null && water < gl.water * 0.85 ? `You've averaged ${fmt(water)} oz lately (goal ${fmt(gl.water)}). Finish a full bottle before you leave.` : 'Sip through the afternoon and finish a bottle before you leave.', auto: (day.water || 0) >= gl.water * 0.5 },
+    { k: 'snack', at: tip - 75, t: 'Quick snack', b: `${esc(snack)} for fast energy before warmups.`, auto: ateIn(tip - 100, tip - 15) },
+    { k: 'tip', at: tip, t: `Tip-off ${vsAt(g)} ${esc(g.opp)}`, b: `Go get it, #${esc(profile()?.number || '11')}.`, ev: true },
   ];
-  const st = now < 0 ? steps[0] : steps.find(([a, b]) => now >= a && now < b);
-  if (!st) return '<div class="gn"><span class="gn-e">✅</span><span class="grow">That\'s game day done. Sleep is the best recovery tonight.</span></div>';
-  return `<div class="gn"><span class="gn-e">${st[3]}</span><span class="grow">${st[4]}</span>${st[2] === 'now' && now >= 0 ? '<span class="gp-now">Now</span>' : ''}</div>`;
+  const rf = tip + 150;
+  if (rf < Math.min(bed - 30, 1425)) steps.push({ k: 'refuel', at: rf, span: 90, t: 'Refuel', b: lowP ? `${esc(refuel)} within the hour. Your protein's been under goal this week, so go big on it.` : `${esc(refuel)} within the hour: carbs and protein.`, auto: ateIn(tip + 90, 2880) });
+  steps.push({ k: 'bed', at: bed, span: 30, t: 'Bed', b: 'Sleep is the best recovery tonight.', ev: true });
+  // A step fades once its time has passed, done or not; the dot sits on the next thing still to do.
+  steps.forEach((x, i) => { x.end = Math.min(steps[i + 1]?.at ?? x.at + 30, x.at + (x.span || 1e4)); x.done = !x.ev && (x.auto || ticked.has(x.k)); x.past = now >= x.end; });
+  const cur = now < 0 ? -1 : steps.findIndex(x => !x.past && !x.done);
+  return `<ol class="gtl" data-act="gtl">${steps.map((x, i) => {
+    const cls = `gt ${i === cur ? 'cur' : x.past ? 'past' : x.done ? 'done' : 'later'}${x.done ? ' ok' : ''}`;
+    const inner = `<span class="gt-dot">${x.done ? icon('check') : ''}</span><span class="gt-main"><span class="gt-h"><span class="gt-time">${fmtTime(dayClock(x.at % 1440))}</span><b>${x.t}</b>${i === cur ? `<span class="gp-now">${now >= x.at ? 'Now' : 'Next'}</span>` : ''}</span><span class="gt-b">${x.b}</span></span>`;
+    return x.ev ? `<li class="${cls}"><div class="gt-row">${inner}</div></li>`
+      : `<li class="${cls}"><button class="gt-row" data-act="gtTick" data-d="${date}" data-k="${x.k}" data-auto="${x.auto ? 1 : ''}" aria-pressed="${x.done}">${inner}</button></li>`;
+  }).join('')}</ol>`;
 }
 function tipIn(g) {
   const m = dayMin(g.time) - dayMin(timeStr());
@@ -1201,7 +1230,6 @@ function gameBanner(date) {
   // After a loss the card just moves on to the next game.
   if (g && !g.result?.startsWith('L')) {
     const plan = !g.result && g.time && date >= dateStr();
-    if (plan && date === dateStr() && !ui.gameSeen) { ui.gameSeen = true; setTimeout(() => celebrate(`Game day 🏀 ${vsAt(g)} ${g.opp}`), 600); }
     return `<section class="game-banner ${plan ? 'gd' : ''}" ${plan ? 'data-act="gameTip" role="button"' : ''}><div class="gb-head">
     <img class="team-logo" src="${teamLogo(g)}" alt="">
     <div class="grow"><div class="gb-k">${lab('🏀', 'ball')}Game day${plan && date === dateStr() && tipIn(g) ? ` · ${tipIn(g)}` : ''}</div><div class="gb-t">${vsAt(g)} ${esc(g.opp)}</div>
@@ -1784,7 +1812,7 @@ function handledNotes() {
 }
 let notifyTimer;
 function scheduleNotify(ms = 1500) {
-  if (DEMO || NEW) return;
+  if (NEW || (DEMO && !DEV)) return;
   clearTimeout(notifyTimer);
   notifyTimer = setTimeout(() => {
     notify.clearStale(handledNotes());
@@ -1792,7 +1820,7 @@ function scheduleNotify(ms = 1500) {
   }, ms);
 }
 async function turnOnNotify() {
-  if (DEMO || NEW) return toast("This is a test version. Notifications are off here.");
+  if (NEW || (DEMO && !DEV)) return toast("This is a test version. Notifications are off here.");
   try { await notify.turnOn(); ui.notifyOn = true; toast('🔔 Notifications on'); scheduleNotify(0); queueRender(); }
   catch (e) { toast(e.message); }
 }
@@ -1804,6 +1832,7 @@ function notifyCard() {
     <h3>${lab('🔔', 'bell')}Notifications</h3>
     <p class="muted small">${intro}</p>
     ${ui.notifyOn ? '' : `<button class="btn primary full" data-act="notifyOn">Turn on notifications</button>`}
+    ${DEV ? `<button class="btn soft full mt" data-act="testNote">Send a test notification</button><p class="muted tiny center">Dev only. Reminders here come from the sample data.</p>` : ''}
     <button class="switch-row all-row" data-act="toggleAll"><span class="grow"><b>All reminders</b><div class="muted tiny">Turn every one below on or off at once.</div></span><span class="tick ${allNotifsOn() ? 'on' : ''}">${allNotifsOn() ? '✓' : ''}</span></button>
     ${NOTIFS.filter(n => n[0] !== 'n_period' || periodOn()).map(([k, l, sub, def]) => switchRow(k, l, sub, def) + (k === 'n_meds' && nOn('n_meds') ? medsTimeRow() : '')).join('')}
   </section>`;
@@ -1927,7 +1956,7 @@ function weekCard(date) {
       ${w.sleep != null && lw.sleep != null ? `<p class="muted small wk-vs">Sleep ${vsLast(w.sleep, lw.sleep, v => fmtSleep(Math.round(v)))} · Protein days ${vsLast(w.protein, lw.protein)}</p>` : ''}
     </div>
     ${DEMO || parseDate(date).getDay() === 0 ? `<button class="btn primary full" data-act="wrapped" data-from="${range[0]}" data-to="${range[1]}">▶ Watch your week</button>` : ''}
-    <button class="btn soft full mt" data-act="ask" data-q="How did my week go? What should I focus on this week?">✨ Ask Pulse about my week</button>
+    <button class="btn soft full mt" data-act="ask" data-q="How did my week go? What should I focus on this week?">${icon('askp')} Ask Pulse about my week</button>
   </section>`;
 }
 
@@ -2079,7 +2108,7 @@ function askContext() {
   // Things she typed in herself with "Other", so the model treats them as hers and not as typos.
   { const mine = Object.entries(profile()?.myOpts || {}).filter(([, v]) => v.length), names = { feel: 'feelings', sym: 'stomach symptoms', ctx: 'what was going on', where: 'stomach spots', duration: 'how long', hurt: 'kinds of hurt', spot: 'body spots', tags: 'food tags', train: 'training' };
     if (mine.length) lines.push(`Options she added herself: ${mine.map(([k, v]) => `${names[k] || k}: ${v.join(', ')}`).join('; ')}.`); }
-  lines.push('About the app, if she asks how to do something: tabs are Today, Food, Plan, Body and Trends, plus Settings behind the gear. The + button (on every tab except Settings) opens the log menu: Food, Water, Caffeine, Sleep, Meds, Training, Brick, Hurt, Stomach, Feeling off, Journal and To-do; the same buttons sit on Today. Swipe between tabs; hold a tab for its shortcuts. Inside each log, the lists (symptoms, feelings, what was going on, where it hurts, kind of hurt, training, food tags) end with an Other chip: tap it, type her own, and it stays in that list. Only describe app steps listed here; do not invent menus. Settings > Customize has styles (Courtside, Arena, Jersey), color themes, her own colors, dark or light, bigger text and button and tab order. Settings has Show me around and What\'s new. Reminders include bedtime, meds, game day, the night before something is due, water on game day, and a refuel nudge about 30 minutes after a game ends.');
+  lines.push('About the app, if she asks how to do something: tabs are Today, Food, Plan, Body and Trends, plus Settings behind the gear (top left on every tab; Ask Pulse is top right). On game day, What\'s next on the game card opens a timeline of her day that checks off from her logs, and she can tap a step to check it. The + button (on every tab except Settings) opens the log menu: Food, Water, Caffeine, Sleep, Meds, Training, Brick, Hurt, Stomach, Feeling off, Journal and To-do; the same buttons sit on Today. Swipe between tabs; hold a tab for its shortcuts. Inside each log, the lists (symptoms, feelings, what was going on, where it hurts, kind of hurt, training, food tags) end with an Other chip: tap it, type her own, and it stays in that list. Only describe app steps listed here; do not invent menus. Settings > Customize has styles (Courtside, Arena, Jersey), color themes, her own colors, dark or light, bigger text and button and tab order. Settings has Show me around and What\'s new. Reminders include bedtime, meds, game day, the night before something is due, water on game day, and a refuel nudge about 30 minutes after a game ends.');
   const opt = OPTIONAL_MACROS.filter(([k]) => tracks(k)).map(([k, l]) => `${g[k]} g ${l.toLowerCase()}`), off = OPTIONAL_MACROS.filter(([k]) => !tracks(k)).map(([, l]) => l.toLowerCase());
   lines.push(`Daily goals: ${[`${g.cal} cal`, `${g.p} g protein`, ...opt, `${g.water} oz water`].join(', ')}. Sleep goal ${fmtSleep(sleepGoal())}.${p.goalsGuess ? " These goals are Pulse's generic starting point, NOT from her dietitian." : ''}${off.length ? ` She chose not to track ${off.join(' or ')}, so don't coach on those goals.` : ''}`);
   if (meds) lines.push(`Meds & vitamins: ${meds}.`);
@@ -2163,7 +2192,7 @@ function askContext() {
 }
 const ASK_IDEAS = ['Why was I tired this week?', "What's been upsetting my stomach?", 'How has my sleep been?', 'Am I eating enough on practice days?', 'What should I eat before the next game?'];
 function askBar() {
-  return `<section class="card ask-bar"><button class="ask-open" data-act="ask"><span>✨</span><span class="grow">Ask Pulse anything about you</span></button>
+  return `<section class="card ask-bar"><button class="ask-open" data-act="ask"><span class="ask-logo">${icon('askp')}</span><span class="grow">Ask Pulse anything about you</span></button>
     <div class="ask-ideas">${ASK_IDEAS.slice(0, 3).map(q => `<button class="pr-tag" data-act="ask" data-q="${esc(q)}">${esc(q)}</button>`).join('')}</div></section>`;
 }
 // Bold headline, then bullets, so answers read at a glance.
@@ -2243,7 +2272,7 @@ const TOUR = [
   ['.hero', "Today's numbers", 'Calories and protein so far, out of your goal. Fills in as you log food.'],
   ['#fab', 'The + button', 'Log anything from here: food, water, sleep, meds, training or how you feel.'],
   ['.rings', 'Daily rings', 'Protein, water, sleep and meds. Tap one to jump to it.'],
-  ['.game-banner, .next-game', 'Games', 'Your next game shows up here. On game day, tap What\'s next to see what to eat and when.'],
+  ['.game-banner, .next-game', 'Games', 'Your next game shows up here. On game day, tap What\'s next for a timeline of your day.'],
   ['.nextup, .nextup-empty', 'Up next', "What's left on today's schedule and what's due soon."],
   ['.quick', 'Quick log', 'Water, caffeine, Brick and anything that hurts, in one tap.'],
   ['.ask-pill', 'Ask Pulse', 'Ask about your sleep, food, stomach or games. Answers come from what you log. Tap the mic to talk.'],
@@ -2348,11 +2377,13 @@ const UPDATES = {
   '1.6': {
     kicker: 'Pulse 1.6', title: 'A whole new look',
     sub: 'Same Pulse and every log you saved, with a fresh design you can make your own.',
-    lines: [['ball', 'Courtside: court lines and a basketball + button, in purple'], ['palette', 'Make it yours in Settings → Customize: styles, themes, even your own colors'], ['sun', 'Dark or light, bigger text, and your own button and tab order'], ['plus', 'An Other option on every list for your own entries'], ['todo', 'Reminders the night before something is due, for water on game day, and to refuel after games']],
+    lines: [['ball', 'Courtside: court lines and a basketball + button, in purple'], ['palette', 'Make it yours in Settings → Customize: styles, themes, even your own colors'], ['sun', 'Dark or light, bigger text, and your own button and tab order'], ['plus', 'An Other option on every list for your own entries'], ['todo', 'Reminders the night before something is due, for water on game day, and to refuel after games'], ['ball', "Game day: tap What's next for a timeline of your day, and check things off as you go"], ['askp', 'Ask Pulse sits in the same top corner on every tab']],
     steps: [
       ['#fab', 'The + button', 'Log anything from here: food, water, sleep, meds, training or how you feel.'],
       ['#nav', 'Your tabs', 'Same tabs as before. Swipe left or right to move between them, and hold one for its shortcuts.'],
-      ['.me-btn', 'Settings', 'Your goals, meds and reminders are still behind the gear up here.'],
+      ['.me-btn', 'Settings', 'Your goals, meds and reminders are behind the gear, in this corner on every tab.'],
+      ['.ask-pill', 'Ask Pulse', 'Ask about your food, sleep, stomach or games. It sits in this corner on every tab now.'],
+      ['.game-banner.gd', 'Game-day timeline', "Tap What's next to see your whole game day. Things you log check off on their own, and you can tap the rest."],
       ['.cz-entry', 'Customize', 'Pick a style (Courtside, Arena, Jersey), a color theme or your own colors, and switch dark or light.', 'me'],
     ],
   },
@@ -3131,6 +3162,23 @@ const acts = {
   tour: () => startTour(),
   weekDone: d => saveProfile({ ['weekSeen-' + d.d]: true }),
   getIdeas: () => getIdeas(),
+  gtTick: d => {
+    if (d.auto) return toast('Already checked from what you logged ✓');
+    const k = 'gt-' + d.d, got = new Set(profile()?.[k] || []);
+    if (got.has(d.k)) got.delete(d.k); else { got.add(d.k); buzz(); }
+    saveProfile({ [k]: [...got] }); queueRender();
+  },
+  // Dev only: show the next reminder right now, to see how it looks on the lock screen.
+  testNote: async () => {
+    try {
+      const reg = await navigator.serviceWorker?.getRegistration();
+      if (!reg || notify.permission() !== 'granted') return toast('Turn on notifications first');
+      const now = timeStr(), list = notifyItems().filter(i => !i.date || i.date === dateStr());
+      const i = list.find(x => x.at >= now) || list[0] || { title: 'Pulse', body: 'Test notification' };
+      await reg.showNotification(i.title, { body: i.body, tag: 'test', icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', data: { at: Date.now(), until: Date.now() + 600e3 } });
+      toast('Sent. Check your notifications');
+    } catch (e) { toast(e.message || "Couldn't send it"); }
+  },
   gameTip: () => { ui.gameTip = !ui.gameTip; buzz(); queueRender(); },
   wrapped: d => openWrapped(d.from || addDays(dateStr(), -7), d.to || addDays(dateStr(), -1)),
   jump: d => {
@@ -3194,7 +3242,7 @@ const TAB_SHORTCUTS = {
   food: [['food', 'food', 'Food'], ['water', 'water', 'Water'], ['caf', 'bolt', 'Caffeine']],
   plan: [['todo', 'todo', 'To-do'], ['event', 'calendar', 'Event'], ['month', 'calendar', 'Month']],
   body: [['sleep', 'sleep', 'Sleep'], ['hurt', 'hurt', 'Hurt'], ['journal', 'journal', 'Journal']],
-  trends: [['calendar', 'calendar', 'Calendar'], ['ask', 'chart', 'Ask Pulse']],
+  trends: [['calendar', 'calendar', 'Calendar'], ['ask', 'askp', 'Ask Pulse']],
 };
 function runShortcut(k) {
   if (k === 'event') return (go('plan'), openEvent(null, dateStr()));
@@ -4590,6 +4638,7 @@ function startApp({ first = false } = {}) {
   let quiet = false;
   try { quiet = !!sessionStorage.getItem('pulseQuiet'); sessionStorage.removeItem('pulseQuiet'); } catch {}
   if (!quiet || first) splash(first);
+  if (!quiet) gameCheer(first ? 2900 : 2200);
   if (DEMO) document.body.insertAdjacentHTML('beforeend', `<div class="demo-tag${DEV ? ' dev' : ''}">${DEV ? 'DEV · sample data' : 'Sample data'}</div>`);
   // Temporary, while comparing designs: flip between the old and new look.
   if (DEV) document.body.insertAdjacentHTML('beforeend', `<button class="look-swap" data-act="lookSwap">${NEWLOOK ? 'New look' : 'Old look'} · switch</button>`);
@@ -5510,7 +5559,8 @@ async function boot() {
       }
     } catch {}
   }
-  if ('serviceWorker' in navigator && !DEV) navigator.serviceWorker.register('sw.js').catch(() => {});
+  // Dev gets its own worker that only shows reminders (no offline copy, so edits show right away).
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register(DEV ? 'sw-dev.js' : 'sw.js').catch(() => {});
   try {
     if (DEMO) {
       // Fresh sample data each day so "today" always looks lived-in.

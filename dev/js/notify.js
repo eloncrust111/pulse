@@ -4,7 +4,8 @@
 // times. Nothing personal leaves the phone.
 import { CONFIG } from '../config.js';
 
-const CACHE = 'pulse-notify', FILE = 'notify.json';
+// Dev keeps its own copy so it never mixes with the real app's schedule.
+const CACHE = location.pathname.includes('/dev/') ? 'pulse-notify-dev' : 'pulse-notify', FILE = 'notify.json';
 export const pushReady = () => !!(CONFIG.PUSH_URL && CONFIG.VAPID_PUBLIC);
 export const supported = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
 export const installed = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
