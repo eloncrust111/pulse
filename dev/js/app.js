@@ -5224,7 +5224,7 @@ function openCustomize(start = '') {
   };
   // Keeps the tapped control where her finger was: bigger text grows everything above it.
   const redraw = el => {
-    const b = s.$('.sheet-body'), y = b.scrollTop, sel = el?.dataset.x && el.dataset.k ? `[data-x="${el.dataset.x}"][data-k="${el.dataset.k}"]` : '', top = sel && el.getBoundingClientRect().top;
+    const b = s.$('.sheet-body'), y = b.scrollTop, sel = el?.dataset.x && el.dataset.k ? `[data-x="${el.dataset.x}"][data-k="${el.dataset.k}"]` : el?.dataset.sw != null ? `[data-sw="${el.dataset.sw}"]` : '', top = sel && el.getBoundingClientRect().top;
     if (mode) showMode(mode); draw(); b.scrollTop = y;
     const pin = () => { const n = sel && s.$(sel); for (let k = 0; n && k < 4; k++) { const d = n.getBoundingClientRect().top - top; if (Math.abs(d) < 1) break; b.scrollTop += d; } };
     pin(); setTimeout(pin, 60); queueRender();
@@ -5237,9 +5237,9 @@ function openCustomize(start = '') {
     const p = pick && s.$('.cz-picker');
     if (p) { p.style.scrollMarginTop = (s.$('.cz-top').offsetHeight + 8) + 'px'; p.style.scrollMarginBottom = '12px'; p.scrollIntoView({ block: 'nearest' }); }
   });
-  s.on('click', '[data-x="theme"]', el => { const [, acc, dt, lt] = THEMES[el.dataset.k]; setCustom({ accent: acc, darkTone: dt, lightTint: lt, cats: {}, evColors: {} }); buzz(); redraw(); });
-  s.on('click', '[data-x="style"]', el => { setCustom({ style: el.dataset.k }); buzz(); redraw(); });
-  s.on('click', '[data-x="tone"]', el => { setCustom(isDark() ? { darkTone: el.dataset.k } : { lightTint: el.dataset.k }); redraw(); });
+  s.on('click', '[data-x="theme"]', el => { const [, acc, dt, lt] = THEMES[el.dataset.k]; setCustom({ accent: acc, darkTone: dt, lightTint: lt, cats: {}, evColors: {} }); buzz(); redraw(el); });
+  s.on('click', '[data-x="style"]', el => { setCustom({ style: el.dataset.k }); buzz(); redraw(el); });
+  s.on('click', '[data-x="tone"]', el => { setCustom(isDark() ? { darkTone: el.dataset.k } : { lightTint: el.dataset.k }); redraw(el); });
   s.on('click', '[data-x="radius"]', el => { setCustom({ radius: el.dataset.k }); redraw(el); });
   s.on('click', '[data-x="size"]', el => { setCustom({ textSize: el.dataset.k }); redraw(el); });
   s.on('click', '[data-sw]', el => {
@@ -5248,7 +5248,7 @@ function openCustomize(start = '') {
     else if (pick.startsWith('ev-')) setCustom({ evColors: { ...(c.evColors || {}), [pick.slice(3)]: k } });
     else if (pick.startsWith('cl-')) setCustom({ classColors: { ...(c.classColors || {}), [pick.slice(3)]: k } });
     else if (pick) setCustom({ cats: { ...(c.cats || {}), [pick]: k } });
-    buzz(); redraw();
+    buzz(); redraw(el);
   });
   const ownPick = (el, done) => {
     const v = el.value.toLowerCase();
