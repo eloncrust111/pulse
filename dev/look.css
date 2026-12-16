@@ -325,7 +325,9 @@ main.enter > *:nth-child(n+6) { animation-delay: 200ms; }
 .ic[data-i="gut"] { color: var(--k-gut); }
 .ic[data-i="feel"] { color: var(--k-feel); }
 .ic[data-i="journal"], .ic[data-i="box"], .ic[data-i="bulb"] { color: var(--k-journal); }
-.ic[data-i="todo"], .ic[data-i="calendar"], .ic[data-i="chart"], .ic[data-i="bell"], .ic[data-i="spark"] { color: var(--k-todo); }
+.ic[data-i="todo"] { color: var(--k-todo); }
+/* General icons follow the theme accent, not a log color */
+.ic[data-i="calendar"], .ic[data-i="chart"], .ic[data-i="bell"], .ic[data-i="spark"] { color: var(--accent-ink); }
 .ic[data-i="heart"], .ic[data-i="watch"], .ic[data-i="steps"], .ic[data-i="battery"] { color: var(--k-heart); }
 .ic[data-i="flower"] { color: var(--k-cycle); }
 .ic[data-i="flame"] { color: var(--k-flame); }
@@ -557,7 +559,11 @@ main.enter > *:nth-child(n+6) { animation-delay: 200ms; }
 .todo.done .todo-box.tinted { background: var(--tc); border-color: var(--tc); }
 /* corners and text size */
 .card, .quick button, .game-banner, .next-game, .nextup-empty, .pp-note { border-radius: var(--r-card, 16px); }
-#main, .sheet-body { zoom: var(--zoom, 1); }
+/* Text size zooms what's inside a sheet, not the scroll area itself: iPhone Safari
+   sizes a zoomed flex area wrong and leaves a band of empty sheet under the footer. */
+#main, .sheet-body > * { zoom: var(--zoom, 1); }
+.sheet-body { min-height: 0; }
+.sheet-foot { margin-top: auto; }
 .btn.soft, .btn.soft .ic { color: var(--accent-ink); }
 
 /* =====================================================================
@@ -614,8 +620,6 @@ main.enter > *:nth-child(n+6) { animation-delay: 200ms; }
 .cz-modes button.on { background: var(--card); color: var(--text); box-shadow: 0 0 0 1px var(--line); }
 .cz-modes .ic { width: 14px; height: 14px; color: inherit; }
 .cz-tabs { margin-bottom: 8px; }
-.cz-theme.custom { cursor: default; }
-.cz-theme.custom:not(.on) { opacity: .45; }
 .cz-themes { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
 .cz-theme { padding: 8px; font-size: 12px; }
 .cz-theme .tp { height: 40px; }
@@ -892,3 +896,22 @@ html.short .sheet[data-pg="layout"] .cz-top { position: static; }
 .gt.cur .gt-dot { box-shadow: 0 0 0 4px color-mix(in srgb, var(--k-game) 25%, transparent); }
 .gt-dot .ic { stroke: #fff; }
 .gt:not(:last-child)::before { background: var(--k-game); opacity: .3; }
+
+/* Background chips show both halves of the pair: dark and light */
+.cz-tone span { background: linear-gradient(135deg, var(--t-card) 0 50%, var(--t-card2, var(--t-card)) 50% 100%); box-shadow: 0 0 0 1px var(--line); }
+.cz-tone.own:not([style]) span { background: var(--lav-3); }
+.cz-theme.custom { cursor: pointer; }
+/* Calorie card: a small pencil says it opens, and the back holds the goals */
+.hero[data-act] { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.hero-edit { position: absolute; top: 12px; right: 12px; color: var(--text-2); opacity: .7; line-height: 0; }
+.hero-edit .ic { width: 16px; height: 16px; }
+.hero-back .card-head { margin-bottom: 8px; }
+.hero-back .chip-row { margin-top: 10px; }
+.hero, .hero-back { backface-visibility: hidden; transform-origin: 50% 50%; }
+/* Ask Pulse: how-to answers end with a Show me button */
+.msg .show-me { display: inline-flex; align-items: center; gap: 6px; margin-top: 10px; }
+.msg .show-me .ic { width: 16px; height: 16px; }
+.sheet-head h2 .ic[data-i="askp"] { width: 20px; height: 20px; vertical-align: -3px; color: var(--accent-ink); }
+.hero-back .field select.time-in { width: 100%; height: 49px; }
+.diff-ico .ic { width: 22px; height: 22px; color: var(--accent-ink); }
+.msg .ans-h .ic { width: 16px; height: 16px; margin-right: 6px; vertical-align: -3px; color: var(--accent-ink); }

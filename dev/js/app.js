@@ -96,9 +96,12 @@ const isStandalone = () => window.navigator.standalone || matchMedia('(display-m
 const main = $('#main');
 const appEl = $('#app');
 
-function toast(msg, ms = 2200) {
+function toast(msg, ms = 2200, keep = false) {
   const t = $('#toast');
   t.textContent = msg;
+  t.classList.toggle('keep-emo', keep);
+  // Plain notes get line icons; anything left that has no icon is dropped.
+  if (NEWLOOK && !keep) { iconize(t); const n = t.lastChild; if (n?.nodeType === 3) n.nodeValue = n.nodeValue.replace(/^\s*\p{Extended_Pictographic}\uFE0F?\s*/u, ''); }
   glyphize(t);
   if (NEWLOOK) {
     const vis = el => el && el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden';
@@ -271,6 +274,7 @@ const IC = {
   steps: '<path d="M8 14c-2 0-3-2-3-5s1.5-5 3-5 3 2 3 5-1 5-3 5zM16 20c-2 0-3-2-3-5s1-5 3-5 3 2 3 5-1 5-3 5zM6 17h4M14 23h4"/>',
   clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
   alert: '<path d="M12 3 2 20h20zM12 10v4M12 17h.01"/>',
+  phone: '<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/>',
   askp: '<path d="M2.5 14h3.5l2-4.5 3.5 9 2.5-6.5 1.5 2H18"/><path d="M19 2.8c.3 1.7 1.2 2.6 2.9 2.9-1.7.3-2.6 1.2-2.9 2.9-.3-1.7-1.2-2.6-2.9-2.9 1.7-.3 2.6-1.2 2.9-2.9z"/>',
   spark: '<path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6"/>',
   trophy: '<path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M9 20h6M10 17h4"/>',
@@ -281,7 +285,7 @@ const EMO_IC = { '📚': 'todo', '💜': 'heart', '💚': 'heart', '🫀': 'hear
   '🔋': 'battery', '💧': 'water', '📊': 'chart', '📅': 'calendar', '🗓️': 'calendar', '⏰': 'clock', '⏱️': 'clock', '💡': 'bulb', '⚠️': 'alert',
   '✅': 'todo', '🔔': 'bell', '🌸': 'flower', '📓': 'journal', '💊': 'meds', '🩹': 'hurt', '🔍': 'search', '🔎': 'search', '🥡': 'box', '🥛': 'food', '⌚': 'watch',
   '🌾': 'wheat', '🛠️': 'tool', '📈': 'chart', '📉': 'chart', '🧭': 'target', '⚙️': 'gear', '🔗': 'calendar', '📸': 'camera', '📷': 'camera',
-  '🧪': 'meds', '😵‍💫': 'feel', '🤢': 'gut', '🍽️': 'food', '🏆': 'trophy', '🍳': 'sun', '🥗': 'bowl', '🍝': 'utensils', '🍎': 'food', '📷': 'camera', '🥫': 'cup', '▦': 'barcode', '🔒': 'lock', '🎨': 'palette', '🎙': 'mic', '📄': 'doc', '🕒': 'clock', '📝': 'pencil' };
+  '🧪': 'meds', '😵‍💫': 'feel', '🤢': 'gut', '🍽️': 'food', '🏆': 'trophy', '🍳': 'sun', '🥗': 'bowl', '🍝': 'utensils', '🍎': 'food', '📷': 'camera', '🥫': 'cup', '▦': 'barcode', '🔒': 'lock', '🎨': 'palette', '🔔': 'bell', '🔕': 'bell', '🍞': 'wheat', '🥩': 'drumstick', '🍗': 'drumstick', '🥛': 'milk', '🎯': 'target', '✨': 'spark', '💊': 'meds', '📓': 'journal', '🎒': 'box', '🧠': 'spark', '🥦': 'leaf', '🧈': 'nut', '🎙': 'mic', '📄': 'doc', '🕒': 'clock', '📝': 'pencil' };
 // Symbols Geist doesn't draw (the phone would fall back to its own font): drawn
 // icons or plain characters instead, everywhere, toasts and the story included.
 const GLYPH = { '✓': 'check', '✔': 'check', '✕': 'x', '✖': 'x', '★': 'star', '⭐': 'star', '▶': 'play', '▲': 'up', '▼': 'down', '↺': 'refresh', '↻': 'refresh',
@@ -307,7 +311,7 @@ function glyphize(root) {
   }
 }
 const EMO_RE = new RegExp('^(\\s*)(' + Object.keys(EMO_IC).sort((a, b) => b.length - a.length).map(e => e.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')\uFE0F?\\s*');
-const EMO_SKIP = '.thumb, .meal-ico, .wrapped, .winscreen, .splash, .e-name, .row-name, .amt-name, .msg, textarea, input, .journal-txt, .tour, .demo-tag, .look-swap, #toast, .cal-c, .pr-tag, .ob, .welcome';
+const EMO_SKIP = '.thumb, .meal-ico, .wrapped, .winscreen, .splash, .e-name, .row-name, .amt-name, .msg, textarea, input, .journal-txt, .tour, .demo-tag, .look-swap, .keep-emo, .cal-c, .pr-tag, .ob, .welcome';
 function iconize(root) {
   if (!NEWLOOK || !root || root.nodeType !== 1 || root.closest?.(EMO_SKIP)) return;
   const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), hits = [];
@@ -653,6 +657,18 @@ const dayTop = (title, d, extra = '') => `<header class="top today-top day-top">
     <div class="hello">${title}</div>${dateNav(d)}${extra}</header>`;
 
 // ===== TODAY =====
+// The back of the calorie card: every goal, saved as she types.
+function heroBack() {
+  const g = goals(), gi = (k, label, unit) => `<div class="field"><label>${label}</label><div class="unit-in"><input inputmode="decimal" value="${g[k]}" data-change="goal" data-k="${k}"><span>${unit}</span></div></div>`;
+  return `<section class="card hero hero-back"><div class="card-head"><h3>Your goals</h3><button class="link" data-act="heroFlip">Done</button></div>
+    <div class="grid2">${gi('cal', 'Calories', 'cal')}${gi('p', 'Protein', 'g')}${OPTIONAL_MACROS.filter(([k]) => tracks(k)).map(([k, l]) => gi(k, l, 'g')).join('')}${gi('water', 'Water', 'oz')}
+      <div class="field"><label>Caffeine limit</label><div class="unit-in"><input inputmode="numeric" value="${cafMax()}" data-change="cafMax"><span>mg</span></div></div>
+      <div class="field"><label>Sleep</label><select class="time-in" data-change="sleepGoal" aria-label="Sleep goal">${[420, 450, 480, 510, 540, 570, 600].map(m => `<option value="${m}" ${m === sleepGoal() ? 'selected' : ''}>${fmtSleep(m)}</option>`).join('')}</select></div></div>
+    <div class="chip-row">${OPTIONAL_MACROS.map(([k, l]) => `<button class="chip ${tracks(k) ? 'on' : ''}" data-act="trackTog" data-k="${k}">${NEWLOOK ? icon(tracks(k) ? 'check' : 'plus') : tracks(k) ? '✓ ' : '＋ '}${l}</button>`).join('')}</div>
+    <p class="muted tiny">${profile()?.goalsGuess ? "These are Pulse's starting point. Swap in your dietitian's numbers when you have them." : 'Use targets from your dietitian or coach.'}</p>
+  </section>`;
+}
+const cafMax = () => profile()?.cafMax || 400;
 function greeting() {
   const h = new Date().getHours();
   return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
@@ -669,7 +685,7 @@ function screenToday() {
     <div class="hello">${greeting()}, ${esc(firstName())}</div>
     ${dateNav(d)}
   </header>
-  <section class="card hero">
+  ${ui.heroFlip ? heroBack() : `<section class="card hero" data-act="heroFlip" role="button" aria-label="Edit your goals"><span class="hero-edit" aria-hidden="true">${icon('pencil')}</span>
     <div class="hero-row">
       <div class="hero-ring ${t.cal >= g.cal * 0.9 ? 'hit' : ''}">${ring(t.cal, g.cal)}<div class="ring-center"><div class="big">${fmt(t.cal)}</div><div class="small">of ${fmt(g.cal)} cal</div></div>${t.cal >= g.cal * 0.9 ? '<span class="hero-check">✓</span>' : ''}</div>
       <div class="hero-side">
@@ -680,7 +696,7 @@ function screenToday() {
       </div>
     </div>
     <div class="mbs">${macroBar('Protein', 'p', t.p, g.p)}${tracks('c') ? macroBar('Carbs', 'c', t.c, g.c) : ''}${tracks('f') ? macroBar('Fat', 'f', t.f, g.f) : ''}</div>
-  </section>
+  </section>`}
   ${todayOrder().map(k => ({ rings: () => goalRings(d, day, t, g), fuel: () => fuelCard(d, day, t, g, ents), win: () => winCard(d), game: () => gameBanner(d),
     nextup: () => nextUpCard(d), quick: () => quickRow(d), week: () => weekCard(d) })[k]?.() || '').join('')}
   <div class="spacer"></div>`;
@@ -857,7 +873,7 @@ db.onChange(() => live.forEach(f => f()));
 // ---------- caffeine log ----------
 function cafCard(d) {
   const list = dayEntries(d).filter(hasCaf), total = list.reduce((s, e) => s + cafOf(e), 0);
-  return `<section class="card caf-card"><div class="card-head"><h3>${lab('⚡', 'bolt')}Caffeine</h3><span class="muted">${total ? `<b class="tx">${fmt(total)}</b> mg` : ''}</span></div>
+  return `<section class="card caf-card"><div class="card-head"><h3>${lab('⚡', 'bolt')}Caffeine</h3><span class="muted">${total ? `<b class="tx">${fmt(total)}</b> of ${fmt(cafMax())} mg` : ''}</span></div>
     ${list.length ? list.map(e => `<button class="ev" data-act="editEntry" data-id="${e.id}"><span class="ev-t">${e.time ? fmtTime(e.time) : ''}</span><span class="grow">${esc(e.name)}</span><span class="muted small">${cafOf(e) ? fmt(cafOf(e)) + ' mg' : ''}</span></button>`).join('') : '<p class="muted small">None logged.</p>'}
     <button class="btn soft full mt" data-act="cafLog">⚡ Log caffeine</button></section>`;
 }
@@ -938,7 +954,7 @@ function checkRings() {
   celebrate(typeof msg === 'function' ? msg() : msg, all);
 }
 function celebrate(msg, big = false) {
-  if (msg) toast(msg);
+  if (msg) toast(msg, 2600, true);
   buzz();
   confetti(big);
 }
@@ -1828,7 +1844,7 @@ function notifyCard() {
   const intro = ui.notifyOn ? 'On. Never more than a few a day, and nothing after bedtime.'
     : !notify.installed() ? 'Add Pulse to your Home Screen first, then turn these on here.'
     : 'A few quiet reminders. Never more than a few a day.';
-  return `<section class="card">
+  return `<section class="card notify-card">
     <h3>${lab('🔔', 'bell')}Notifications</h3>
     <p class="muted small">${intro}</p>
     ${ui.notifyOn ? '' : `<button class="btn primary full" data-act="notifyOn">Turn on notifications</button>`}
@@ -2108,7 +2124,9 @@ function askContext() {
   // Things she typed in herself with "Other", so the model treats them as hers and not as typos.
   { const mine = Object.entries(profile()?.myOpts || {}).filter(([, v]) => v.length), names = { feel: 'feelings', sym: 'stomach symptoms', ctx: 'what was going on', where: 'stomach spots', duration: 'how long', hurt: 'kinds of hurt', spot: 'body spots', tags: 'food tags', train: 'training' };
     if (mine.length) lines.push(`Options she added herself: ${mine.map(([k, v]) => `${names[k] || k}: ${v.join(', ')}`).join('; ')}.`); }
-  lines.push('About the app, if she asks how to do something: tabs are Today, Food, Plan, Body and Trends, plus Settings behind the gear (top left on every tab; Ask Pulse is top right). On game day, What\'s next on the game card opens a timeline of her day that checks off from her logs, and she can tap a step to check it. The + button (on every tab except Settings) opens the log menu: Food, Water, Caffeine, Sleep, Meds, Training, Brick, Hurt, Stomach, Feeling off, Journal and To-do; the same buttons sit on Today. Swipe between tabs; hold a tab for its shortcuts. Inside each log, the lists (symptoms, feelings, what was going on, where it hurts, kind of hurt, training, food tags) end with an Other chip: tap it, type her own, and it stays in that list. Only describe app steps listed here; do not invent menus. Settings > Customize has styles (Courtside, Arena, Jersey), color themes, her own colors, dark or light, bigger text and button and tab order. Settings has Show me around and What\'s new. Reminders include bedtime, meds, game day, the night before something is due, water on game day, and a refuel nudge about 30 minutes after a game ends.');
+  lines.push('About the app, if she asks how to do something: tabs are Today, Food, Plan, Body and Trends, plus Settings behind the gear (top left on every tab; Ask Pulse is top right). On game day, What\'s next on the game card opens a timeline of her day that checks off from her logs, and she can tap a step to check it. The + button (on every tab except Settings) opens the log menu: Food, Water, Caffeine, Sleep, Meds, Training, Brick, Hurt, Stomach, Feeling off, Journal and To-do; the same buttons sit on Today. Swipe between tabs; hold a tab for its shortcuts. Inside each log, the lists (symptoms, feelings, what was going on, where it hurts, kind of hurt, training, food tags) end with an Other chip: tap it, type her own, and it stays in that list. Only describe app steps listed here; do not invent menus. Settings > Customize has Match phone, Light or Dark at the top, then tabs Theme (styles Courtside, Arena, Jersey; color themes; Custom; accent; background), Icons (colors for each kind of log and calendar event) and Layout (button, card and tab order). Tap the calorie card on Today to flip it and change goals (calories, macros, water, caffeine limit, sleep); they save as she types, then Done flips it back. Goals are also in Settings.')
+  lines.push(`App how-to questions ("how do I...", "where is..."): skip the usual What I'm seeing / Try this sections. Reply with 2 to 4 short numbered steps and nothing else, then put the single most direct place on its own last line as [[show:KEY]]. Pick the place where she actually does it, not Settings when the thing lives elsewhere. Where things are, as KEY = place, tab: what it does: ${Object.entries(SHOW_ME).map(([k, [, t, n, tab]]) => `${k} = ${t}, ${TAB_NAME[tab] || tab} tab: ${n}`).join('; ')}. Base the steps on this map; for example linking a calendar is the Link calendar button on the Plan tab. Only use those keys, never put [[show:KEY]] inside a sentence, and leave it off if none fit.`);
+  lines.push(' Settings has Show me around and What\'s new. Reminders include bedtime, meds, game day, the night before something is due, water on game day, and a refuel nudge about 30 minutes after a game ends.');
   const opt = OPTIONAL_MACROS.filter(([k]) => tracks(k)).map(([k, l]) => `${g[k]} g ${l.toLowerCase()}`), off = OPTIONAL_MACROS.filter(([k]) => !tracks(k)).map(([, l]) => l.toLowerCase());
   lines.push(`Daily goals: ${[`${g.cal} cal`, `${g.p} g protein`, ...opt, `${g.water} oz water`].join(', ')}. Sleep goal ${fmtSleep(sleepGoal())}.${p.goalsGuess ? " These goals are Pulse's generic starting point, NOT from her dietitian." : ''}${off.length ? ` She chose not to track ${off.join(' or ')}, so don't coach on those goals.` : ''}`);
   if (meds) lines.push(`Meds & vitamins: ${meds}.`);
@@ -2190,7 +2208,43 @@ function askContext() {
   }
   return lines.join('\n');
 }
-const ASK_IDEAS = ['Why was I tired this week?', "What's been upsetting my stomach?", 'How has my sleep been?', 'Am I eating enough on practice days?', 'What should I eat before the next game?'];
+const ASK_IDEAS = ['Why was I tired this week?', "What's been upsetting my stomach?", 'How has my sleep been?', 'Am I eating enough on practice days?', 'What should I eat before the next game?', 'How do I change my goals?', 'How do I link my calendar?'];
+// Places Ask Pulse can point to when she asks how to do something: [spot, title, note, tab].
+const SHOW_ME = {
+  goals: ['.hero', 'Your goals', 'Tap this card to flip it over and change any goal.', 'today'],
+  log: ['#fab', 'Log anything', 'Tap + to log food, water, sleep, meds, training and more.', 'today'],
+  quick: ['.quick', 'Quick log', 'Each of these logs in one tap.', 'today'],
+  games: ['.game-banner, .next-game', 'Games', "Your next game. On game day, tap What's next for your timeline.", 'today'],
+  water: ['.water-card, [data-act="water"]', 'Water', 'Log water here, any amount.', 'food'],
+  caffeine: ['.caf-card', 'Caffeine', 'Log drinks with their mg here.', 'food'],
+  foods: ['.food-seg, .seg', 'My foods and Recipes', 'Your saved foods and recipes are up here.', 'food'],
+  plan: ['.pday.today', 'Your week', "Tap a day to see everything on it and what's due.", 'plan'],
+  calendar: ['.cal-link-btn', 'Link a calendar', 'Tap this under your week and paste your Teamworks, Google, iPhone or Canvas calendar link.', 'plan'],
+  sleep: ['.sleep-card', 'Sleep', 'Log last night and see tonight\'s bedtime here.', 'body'],
+  journal: ['.journal-card', 'Journal', 'Write or talk, and add photos. Just for you.', 'body'],
+  brick: ['.brick-card', 'Brick', 'Add how long your phone was bricked.', 'body'],
+  hurt: ['.inj-card', 'Injuries', 'Log where it hurts and how bad.', 'body'],
+  trends: ['#nav [data-tab="trends"]', 'Trends', 'Your weeks and months, and what lines up with good and bad days.', 'today'],
+  customize: ['.cz-entry', 'Customize', 'Styles, colors, light or dark, and your layout.', 'me'],
+  notifications: ['.notify-card', 'Notifications', 'Turn reminders on and pick which ones you get.', 'me'],
+  meds: ['[data-act="editMeds"]', 'Meds', 'Add or change your meds and vitamins.', 'me'],
+  settings: ['.me-btn', 'Settings', 'Goals, meds, reminders and more are behind the gear.', 'today'],
+};
+// "[[show:key]]" at the end of an answer becomes a Show me button.
+const showKeys = t => [...String(t).matchAll(/\[\[show:([a-z]+)\]\]/g)].map(m => m[1]).filter(k => SHOW_ME[k]);
+const noShow = t => String(t).split('\n').map(l => {
+  if (!l.includes('[[show:')) return l;
+  const r = l.replace(/\s*\[\[show:[a-z]+\]\]\s*/g, ' ').trim();
+  return /^[\s.,:;!-]*$/.test(r) || /\b(in|at|on|to|under|here|below|from|tap|see|find it)\s*[:.,]?$/i.test(r) ? null : r;
+}).filter(l => l !== null).join('\n').replace(/\n{3,}/g, '\n\n').trim();
+const SHOW_GUESS = [[/goal|target/, 'goals'], [/calendar|teamworks|canvas|schedule/, 'calendar'], [/caffeine|coffee|energy drink/, 'caffeine'], [/water|hydrat/, 'water'],
+  [/notif|remind/, 'notifications'], [/theme|colou?r|dark mode|light mode|customi|background|accent/, 'customize'], [/\bmeds?\b|vitamin|medic|supplement/, 'meds'],
+  [/journal/, 'journal'], [/brick/, 'brick'], [/injur|hurt|pain|sore/, 'hurt'], [/sleep|bedtime|nap/, 'sleep'], [/trend|pattern/, 'trends'],
+  [/recipe|my foods|saved food|favorite/, 'foods'], [/game|tip.?off/, 'games'], [/\blog\b|add (a )?food|track/, 'log'], [/setting/, 'settings']];
+const guessShow = q => /^\s*(how|where|can i|is there a way|help me|what's the way|show me)\b/i.test(q || '') ? SHOW_GUESS.find(([re]) => re.test(q.toLowerCase()))?.[1] : null;
+// The model's pick wins, unless it just said "settings" and her question names something more exact.
+const pickShow = (answer, q) => { const k = showKeys(answer)[0], g = guessShow(q); return [k && !(k === 'settings' && g) ? k : g].filter(Boolean); };
+const TAB_NAME = { today: 'Today', food: 'Food', plan: 'Plan', body: 'Body', trends: 'Trends', me: 'Settings (gear, top left)' };
 function askBar() {
   return `<section class="card ask-bar"><button class="ask-open" data-act="ask"><span class="ask-logo">${icon('askp')}</span><span class="grow">Ask Pulse anything about you</span></button>
     <div class="ask-ideas">${ASK_IDEAS.slice(0, 3).map(q => `<button class="pr-tag" data-act="ask" data-q="${esc(q)}">${esc(q)}</button>`).join('')}</div></section>`;
@@ -2200,13 +2254,15 @@ function fmtAnswer(t) {
   const bold = x => esc(x).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
   let out = '', list = [];
   const flush = () => { if (list.length) out += `<ul>${list.map(l => `<li>${bold(l)}</li>`).join('')}</ul>`; list = []; };
+  const head = x => { const m = NEWLOOK && x.match(/^(\p{Extended_Pictographic})\uFE0F?\s*/u), ic = m && EMO_IC[m[1]];
+    return m ? (ic ? icon(ic) : '') + bold(x.slice(m[0].length)) : bold(x); };
   String(t).split(/\n+/).map(l => l.trim()).filter(Boolean).forEach(l => {
     const b = l.match(/^(?:[-*•]|\d+[.)])\s+(.*)/);
     // "💡 Try this: text…" on one line becomes a label plus a bullet per sentence.
     const h = !b && l.match(/^(\p{Extended_Pictographic}️?\s*[^:]{2,30}):\s*(.+)$/u);
-    if (h) { flush(); out += `<p class="ans-h">${bold(h[1])}</p>`; list.push(...h[2].split(/(?<=[.!?])\s+(?=[A-Z*])/)); }
+    if (h) { flush(); out += `<p class="ans-h">${head(h[1])}</p>`; list.push(...h[2].split(/(?<=[.!?])\s+(?=[A-Z*])/)); }
     else if (b) list.push(b[1]);
-    else { flush(); out += `<p class="${!out ? 'ans-top' : l.length < 32 && !/[.!?]$/.test(l) ? 'ans-h' : ''}">${bold(l)}</p>`; }
+    else { flush(); const cls = !out ? 'ans-top' : l.length < 32 && !/[.!?]$/.test(l) ? 'ans-h' : ''; out += `<p class="${cls}">${cls === 'ans-h' ? head(l) : bold(l)}</p>`; }
   });
   flush();
   return out;
@@ -2214,7 +2270,7 @@ function fmtAnswer(t) {
 function openAsk(q = '') {
   ui.chat ||= [];
   const s = openSheet({
-    title: '✨ Ask Pulse', full: true,
+    title: NEWLOOK ? `${icon('askp')} Ask Pulse` : '✨ Ask Pulse', full: true,
     body: `<div id="chat" class="chat"></div>`,
     footer: `<form class="ask-form" id="af"><button type="button" class="btn ghost mic" data-x="mic" aria-label="Talk"><svg class="mic-ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/></svg></button><input id="aq" placeholder="Ask about your sleep, food, stomach…" autocomplete="off" enterkeyhint="send"><button class="btn primary" aria-label="Send">↑</button></form>`,
   });
@@ -2235,6 +2291,7 @@ function openAsk(q = '') {
     try { rec.start(); s.$('[data-x="mic"]').classList.add('on'); buzz(); } catch { stopMic(); }
   });
   s.onClose = stopMic;
+  s.on('click', '[data-x="show"]', el => { const p = SHOW_ME[el.dataset.k]; if (!p) return; s.close(); setTimeout(() => startTour([p]), 320); });
   const box = s.$('#chat');
   // Only messages that weren't on screen yet animate in; older ones stay still.
   let shown = ui.chat.length;
@@ -2242,7 +2299,7 @@ function openAsk(q = '') {
   const draw = (thinking = false) => {
     box.innerHTML = (ui.chat.length ? '' : `<div class="chat-hi">${NEWLOOK ? beat : '<div class="chat-big">✨</div>'}<p>Ask anything about how you've been. Pulse reads everything you've logged to answer.</p>
         <div class="ask-ideas col">${ASK_IDEAS.map(x => `<button class="pr-tag" data-x="idea" data-q="${esc(x)}">${esc(x)}</button>`).join('')}</div></div>`)
-      + ui.chat.map((m, i) => `<div class="msg ${m.role}${i >= shown ? ' new' : ''}">${m.role === 'user' ? esc(m.content) : fmtAnswer(m.content)}</div>`).join('')
+      + ui.chat.map((m, i) => `<div class="msg ${m.role}${i >= shown ? ' new' : ''}">${m.role === 'user' ? esc(m.content) : fmtAnswer(noShow(m.content)) + (m.err ? [] : pickShow(m.content, ui.chat[i - 1]?.content)).map(k => `<button class="btn soft show-me" data-x="show" data-k="${k}">${NEWLOOK ? icon('target') : ''} Show me</button>`).join('')}</div>`).join('')
       + (thinking ? `<div class="msg assistant thinking">${NEWLOOK ? '<svg class="think-beat" viewBox="0 0 48 16" aria-hidden="true"><path d="M1 9 H13 L16 3 L21 14 L25 6 L28 9 H47"/></svg>' : '<span></span><span></span><span></span>'}</div>` : '');
     shown = ui.chat.length;
     box.parentElement.scrollTop = box.parentElement.scrollHeight;
@@ -2254,10 +2311,10 @@ function openAsk(q = '') {
     s.busy = true; s.$('#aq').value = '';
     ui.chat.push({ role: 'user', content: text }); draw(true);
     try {
-      const r = await fetch(CONFIG_PUSH() + '/ask', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ context: askContext(), messages: ui.chat.slice(-10) }) });
+      const r = await fetch(CONFIG_PUSH() + '/ask', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ context: askContext(), messages: ui.chat.slice(-10).map(({ role, content }) => ({ role, content })) }) });
       const j = await r.json();
-      ui.chat.push({ role: 'assistant', content: j.answer || "Couldn't answer that one right now. Try again in a minute." });
-    } catch { ui.chat.push({ role: 'assistant', content: "Can't reach Pulse right now. Check your connection and try again." }); }
+      ui.chat.push(j.answer ? { role: 'assistant', content: j.answer } : { role: 'assistant', content: "Couldn't answer that one right now. Try again in a minute.", err: true });
+    } catch { ui.chat.push({ role: 'assistant', err: true, content: "Can't reach Pulse right now. Check your connection and try again." }); }
     s.busy = false; draw();
   }
   s.on('submit', '#af', (el, e) => { e.preventDefault(); send(s.$('#aq').value); });
@@ -2377,12 +2434,13 @@ const UPDATES = {
   '1.6': {
     kicker: 'Pulse 1.6', title: 'A whole new look',
     sub: 'Same Pulse and every log you saved, with a fresh design you can make your own.',
-    lines: [['ball', 'Courtside: court lines and a basketball + button, in purple'], ['palette', 'Make it yours in Settings → Customize: styles, themes, even your own colors'], ['sun', 'Dark or light, bigger text, and your own button and tab order'], ['plus', 'An Other option on every list for your own entries'], ['todo', 'Reminders the night before something is due, for water on game day, and to refuel after games'], ['ball', "Game day: tap What's next for a timeline of your day, and check things off as you go"], ['askp', 'Ask Pulse sits in the same top corner on every tab']],
+    lines: [['ball', 'Courtside: court lines and a basketball + button, in purple'], ['palette', 'Make it yours in Settings → Customize: styles, themes, your own colors, and light, dark or match your phone'], ['target', 'Tap the calorie card to flip it over and change your goals'], ['sun', 'Bigger text, and your own button and tab order'], ['plus', 'An Other option on every list for your own entries'], ['todo', 'Reminders the night before something is due, for water on game day, and to refuel after games'], ['ball', "Game day: tap What's next for a timeline of your day, and check things off as you go"], ['askp', 'Ask Pulse sits in the same corner on every tab, and can show you how to do things in the app']],
     steps: [
       ['#fab', 'The + button', 'Log anything from here: food, water, sleep, meds, training or how you feel.'],
+      ['.hero', 'Your goals', 'Tap this card to flip it over and change any goal.'],
       ['#nav', 'Your tabs', 'Same tabs as before. Swipe left or right to move between them, and hold one for its shortcuts.'],
       ['.me-btn', 'Settings', 'Your goals, meds and reminders are behind the gear, in this corner on every tab.'],
-      ['.ask-pill', 'Ask Pulse', 'Ask about your food, sleep, stomach or games. It sits in this corner on every tab now.'],
+      ['.ask-pill', 'Ask Pulse', 'Ask about your food, sleep, stomach or games, or how to do something in the app. It sits in this corner on every tab now.'],
       ['.game-banner.gd', 'Game-day timeline', "Tap What's next to see your whole game day. Things you log check off on their own, and you can tap the rest."],
       ['.cz-entry', 'Customize', 'Pick a style (Courtside, Arena, Jersey), a color theme or your own colors, and switch dark or light.', 'me'],
     ],
@@ -3032,7 +3090,7 @@ function screenMe() {
 
     <section class="card">
       <h3>Appearance</h3>
-      <div class="seg">${['system', 'light', 'dark'].map(t => `<button class="${(p.theme || 'system') === t ? 'on' : ''}" data-act="theme" data-t="${t}">${t[0].toUpperCase() + t.slice(1)}</button>`).join('')}</div>
+      <div class="seg">${['system', 'light', 'dark'].map(t => `<button class="${(p.theme || 'system') === t ? 'on' : ''}" data-act="theme" data-t="${t}">${{ system: 'Match phone', light: 'Light', dark: 'Dark' }[t]}</button>`).join('')}</div>
 
     </section>
 
@@ -3162,6 +3220,20 @@ const acts = {
   tour: () => startTour(),
   weekDone: d => saveProfile({ ['weekSeen-' + d.d]: true }),
   getIdeas: () => getIdeas(),
+  // Half a turn, swap sides, half a turn back: a card flip that also handles the back being taller.
+  heroFlip: () => {
+    const el = $('.hero'), swap = () => { ui.heroFlip = !ui.heroFlip; render(); };
+    if (!el || calmMotion() || !el.animate) return swap();
+    buzz();
+    let half = false;
+    const turn = () => {
+      if (half) return; half = true;
+      swap();
+      $('.hero')?.animate([{ transform: 'perspective(1000px) rotateY(-90deg)' }, { transform: 'perspective(1000px) rotateY(0deg)' }], { duration: 260, easing: 'cubic-bezier(.2,.9,.3,1)' });
+    };
+    el.animate([{ transform: 'perspective(1000px) rotateY(0deg)' }, { transform: 'perspective(1000px) rotateY(90deg)' }], { duration: 160, easing: 'cubic-bezier(.5,0,1,1)', fill: 'forwards' }).onfinish = turn;
+    setTimeout(turn, 240);
+  },
   gtTick: d => {
     if (d.auto) return toast('Already checked from what you logged ✓');
     const k = 'gt-' + d.d, got = new Set(profile()?.[k] || []);
@@ -3195,6 +3267,7 @@ const changes = {
   goal: el => { const g = goals(); g[el.dataset.k] = num(el.value); saveProfile({ goals: g, goalsGuess: false }); },
   name: el => saveProfile({ name: el.value.trim() }),
   sleepGoal: el => saveProfile({ sleepGoal: +el.value }),
+  cafMax: el => { const v = Math.round(num(el.value)); if (v > 0) saveProfile({ cafMax: v }); },
   medsAm: el => saveProfile({ medsAm: el.value }),
   medsPm: el => saveProfile({ medsPm: el.value }),
   restore: el => restoreBackup(el.files[0]),
@@ -3328,15 +3401,18 @@ const SW = {
 };
 const ACCENTS = ['purple', 'indigo', 'blue', 'teal', 'green', 'pink', 'rose', 'red', 'coral', 'slate'];
 const THEMES = {
-  pulse: ['Pulse', 'purple', 'black', 'lavender'], midnight: ['Midnight', 'indigo', 'navy', 'cool'], ocean: ['Ocean', 'teal', 'charcoal', 'cool'],
-  rose: ['Rose', 'rose', 'plum', 'paper'], forest: ['Forest', 'green', 'charcoal', 'paper'], sunset: ['Sunset', 'coral', 'plum', 'paper'],
+  pulse: ['Pulse', 'purple', 'black', 'lavender'], midnight: ['Midnight', 'indigo', 'navy', 'ice'], ocean: ['Ocean', 'teal', 'charcoal', 'cool'],
+  rose: ['Rose', 'pink', 'plum', 'blush'], forest: ['Forest', 'green', 'cocoa', 'paper'], sunset: ['Sunset', 'amber', 'cocoa', 'paper'],
   jersey: ['Jersey', 'purple', 'portland', 'white'],
 };
 const DARK_TONES = { black: ['True black', '#0e0d12', '#17161d', '#211f2a', '#2c2938'], charcoal: ['Charcoal', '#141416', '#1d1d21', '#27272c', '#323238'],
-  navy: ['Navy', '#0b1020', '#131a2e', '#1c2440', '#26304f'], plum: ['Plum', '#140c1c', '#1e1429', '#2a1d38', '#362648'],
+  navy: ['Navy', '#0b1020', '#131a2e', '#1c2440', '#26304f'], plum: ['Plum', '#140c1c', '#1e1429', '#2a1d38', '#362648'], cocoa: ['Cocoa', '#15110e', '#1f1915', '#2a221c', '#352b24'],
   portland: ['Portland purple', '#24125c', '#32197a', '#3f2390', '#4c2ea3', { '--muted': '#d4cbf5', '--accent-ink': '#cbbfff', '--lav': '#cbbfff' }] };
 const LIGHT_TINTS = { lavender: ['Lavender', '#f3f1f8', '#fcfbfe', '#ebe7f5', '#ddd7ee'], paper: ['Warm paper', '#f6f3ee', '#fdfbf8', '#ede8df', '#e0d9cc'],
-  cool: ['Cool gray', '#f1f3f6', '#fcfdfe', '#e6eaf0', '#d7dde6'], white: ['White', '#ffffff', '#ffffff', '#efeafc', '#ddd3f7'] };
+  cool: ['Cool gray', '#f1f3f6', '#fcfdfe', '#e6eaf0', '#d7dde6'], white: ['White', '#ffffff', '#ffffff', '#efeafc', '#ddd3f7'],
+  ice: ['Ice blue', '#eef3fa', '#fbfdff', '#e1e9f5', '#d0dcef'], blush: ['Blush', '#f8f0f3', '#fffbfc', '#f0e2e8', '#e5d0d9'] };
+// One pick sets both modes, so every dark background has a light match.
+const BG_PAIRS = [['black', 'lavender'], ['charcoal', 'cool'], ['navy', 'ice'], ['plum', 'blush'], ['cocoa', 'paper'], ['portland', 'white']];
 const CATS = [['food', 'Food', '--k-food'], ['water', 'Water', '--k-water'], ['caf', 'Caffeine', '--k-caf'], ['sleep', 'Sleep', '--k-sleep'], ['meds', 'Meds', '--k-meds'],
   ['train', 'Training', '--k-train'], ['game', 'Games', '--k-game'], ['brick', 'Brick', '--k-brick'], ['hurt', 'Hurt', '--k-hurt'], ['gut', 'Stomach', '--k-gut'],
   ['feel', 'Feeling off', '--k-feel'], ['journal', 'Journal', '--k-journal'], ['todo', 'To-dos', '--k-todo'], ['heart', 'Recovery', '--k-heart'], ['cycle', 'Cycle', '--k-cycle'],
@@ -5172,8 +5248,8 @@ function devShow(k) {
 
 // ---------- Customize ----------
 // Ten colors per picker, chosen to work in both modes.
-const PICK = ['purple', 'blue', 'sky', 'teal', 'green', 'yellow', 'orange', 'coral', 'pink', 'slate'];
-const ACCENT_PICK = ['purple', 'indigo', 'blue', 'teal', 'green', 'pink', 'coral', 'slate'];
+const PICK = ['purple', 'indigo', 'blue', 'sky', 'teal', 'green', 'yellow', 'orange', 'pink', 'slate'];
+const ACCENT_PICK = ['purple', 'indigo', 'blue', 'teal', 'green', 'amber', 'pink', 'slate'];
 function swatchRow(cur, withAuto = false, list = PICK) {
   return `<div class="swatches">${withAuto ? `<button class="sw auto ${!cur ? 'on' : ''}" data-sw="" aria-label="Default color">${icon('refresh')}</button>` : ''}${list.map(k => `<button class="sw ${cur === k ? 'on' : ''}" data-sw="${k}" style="--sw:${swCat(k)}" aria-label="${SW[k][0]}"></button>`).join('')}</div>`;
 }
@@ -5182,7 +5258,7 @@ const ownSwatch = (what, hex, fill) => `<label class="sw own ${hex ? 'on' : ''}"
 // Which preset the current colors match; anything else is "Custom".
 function themeNow() {
   const c = custom();
-  if (Object.values(c.cats || {}).some(Boolean) || Object.values(c.evColors || {}).some(Boolean)) return 'custom';
+  if (c.themeCustom || Object.values(c.cats || {}).some(Boolean) || Object.values(c.evColors || {}).some(Boolean)) return 'custom';
   return Object.keys(THEMES).find(k => { const [, acc, dt, lt] = THEMES[k]; return (c.accent || 'purple') === acc && (c.darkTone || 'black') === dt && (c.lightTint || 'lavender') === lt; }) || 'custom';
 }
 // A small, real Today: her accent, her colors, her first four buttons, her tabs.
@@ -5201,8 +5277,8 @@ function czPreview() {
 function openCustomize(start = '') {
   let page = start === 'quick' || start === 'layout' ? 'layout' : start === 'colors' ? 'colors' : 'theme', pick = '', mode = '';
   const s = openSheet({ title: 'Customize', full: true,
-    body: `<div class="cz-top"><div id="czv"></div><div class="cz-modes"><button data-x="mode" data-m="dark">${icon('sleep')} Dark</button><button data-x="mode" data-m="light">${icon('sun')} Light</button></div>
-      <div class="seg cz-tabs">${[['theme', 'Theme'], ['colors', 'Colors'], ['layout', 'Layout']].map(([k, l]) => `<button data-x="page" data-k="${k}">${l}</button>`).join('')}</div></div><div id="cz"></div>`,
+    body: `<div class="cz-top"><div id="czv"></div><div class="cz-modes">${[['system', 'phone', 'Match phone'], ['light', 'sun', 'Light'], ['dark', 'sleep', 'Dark']].map(([m, ic, l]) => `<button data-x="mode" data-m="${m}">${icon(ic)} ${l}</button>`).join('')}</div>
+      <div class="seg cz-tabs">${[['theme', 'Theme'], ['colors', 'Icons'], ['layout', 'Layout']].map(([k, l]) => `<button data-x="page" data-k="${k}">${l}</button>`).join('')}</div></div><div id="cz"></div>`,
     footer: `<button class="btn ghost" data-x="reset">${icon('refresh')} Reset to default</button><button class="btn primary grow" data-x="close">Done</button>` });
   // Preview the other mode while she's in here; her real setting comes back on close.
   const showMode = m => { mode = m; if (m) document.documentElement.dataset.theme = m; applyCustom(); };
@@ -5215,7 +5291,7 @@ function openCustomize(start = '') {
     const c = custom(), dark = isDark(), now = themeNow();
     s.$('.sheet').dataset.pg = page;
     s.$('#czv').innerHTML = czPreview();
-    s.$$('[data-x="mode"]').forEach(b => b.classList.toggle('on', b.dataset.m === (dark ? 'dark' : 'light')));
+    s.$$('[data-x="mode"]').forEach(b => b.classList.toggle('on', b.dataset.m === (profile()?.theme || 'system')));
     s.$$('[data-x="page"]').forEach(b => b.classList.toggle('on', b.dataset.k === page));
     let html = '';
     const st = styleOf(c), own = ownColors(st);
@@ -5226,11 +5302,12 @@ function openCustomize(start = '') {
       <div class="cz-themes">${Object.entries(THEMES).map(([k, [name, acc, dt, lt]]) => {
         const tone = dark ? DARK_TONES[dt] : LIGHT_TINTS[lt], a = accentSet(acc, dark);
         return `<button class="cz-theme ${now === k ? 'on' : ''}" data-x="theme" data-k="${k}" style="--t-bg:${tone[1]};--t-card:${tone[2]};--t-acc:${a.fill}"><span class="tp"><i></i><i></i><b></b></span><span>${name}</span></button>`;
-      }).join('')}<div class="cz-theme custom ${now === 'custom' ? 'on' : ''}" style="--t-bg:var(--bg);--t-card:var(--card);--t-acc:var(--purple-3)"><span class="tp"><i></i><i></i><b></b></span><span>Custom</span></div></div>
-      <h4 class="sec">Accent</h4><div class="swatches">${ACCENT_PICK.map(k => `<button class="sw ${(c.accent || 'purple') === k ? 'on' : ''}" data-sw="${k}" style="--sw:${accentSet(k, dark).fill}" aria-label="${SW[k][0]}"></button>`).join('')}${ownSwatch('accent', isHex(c.accent) ? c.accent : '', isHex(c.accent) ? accentSet(c.accent, dark).fill : '')}</div>
-      <h4 class="sec">${dark ? 'Dark' : 'Light'} background</h4>
-      <div class="cz-tones">${Object.entries(dark ? DARK_TONES : LIGHT_TINTS).map(([k, t]) => `<button class="cz-tone ${(dark ? (c.darkTone || 'black') : (c.lightTint || 'lavender')) === k ? 'on' : ''}" data-x="tone" data-k="${k}" style="--t-bg:${t[1]};--t-card:${t[2]}"><span></span>${t[0]}</button>`).join('')}${(() => { const hex = dark ? c.darkBg : c.lightBg, on = (dark ? c.darkTone : c.lightTint) === 'own' && isHex(hex), t = isHex(hex) ? ownTone(hex, dark) : null;
-        return `<label class="cz-tone own ${on ? 'on' : ''}"${t ? ` style="--t-bg:${t[1]};--t-card:${t[2]}"` : ''} role="button"><span>${t ? '' : icon('plus')}</span>Your own<input type="color" aria-label="Your own background color" data-own="bg" value="${isHex(hex) ? hex : (dark ? '#1a1530' : '#f1eefb')}"></label>`; })()}</div>
+      }).join('')}<button class="cz-theme custom ${now === 'custom' ? 'on' : ''}" data-x="custom" style="--t-bg:var(--bg);--t-card:var(--card);--t-acc:var(--purple-3)"><span class="tp"><i></i><i></i><b></b></span><span>Custom</span></button></div>
+      <h4 class="sec" id="czAccent">Accent</h4><div class="swatches">${ACCENT_PICK.map(k => `<button class="sw ${(c.accent || 'purple') === k ? 'on' : ''}" data-sw="${k}" style="--sw:${accentSet(k, dark).fill}" aria-label="${SW[k][0]}"></button>`).join('')}${ownSwatch('accent', isHex(c.accent) ? c.accent : '', isHex(c.accent) ? accentSet(c.accent, dark).fill : '')}</div>
+      <h4 class="sec">Background</h4><p class="muted tiny">Each one has a dark and a light version.</p>
+      <div class="cz-tones">${BG_PAIRS.map(([d, l]) => { const dt = DARK_TONES[d], lt = LIGHT_TINTS[l];
+        return `<button class="cz-tone ${(c.darkTone || 'black') === d && (c.lightTint || 'lavender') === l ? 'on' : ''}" data-x="tone" data-k="${d}|${l}" style="--t-bg:${dt[1]};--t-card:${dt[2]};--t-bg2:${lt[1]};--t-card2:${lt[2]}"><span></span>${dark ? dt[0] : lt[0]}</button>`; }).join('')}${(() => { const hex = c.darkBg || c.lightBg, on = c.darkTone === 'own' && isHex(hex), d = isHex(hex) ? ownTone(hex, true) : null, l = isHex(hex) ? ownTone(hex, false) : null;
+        return `<label class="cz-tone own ${on ? 'on' : ''}"${d ? ` style="--t-bg:${d[1]};--t-card:${d[2]};--t-bg2:${l[1]};--t-card2:${l[2]}"` : ''} role="button"><span>${d ? '' : icon('plus')}</span>Your own<input type="color" aria-label="Your own background color" data-own="bg" value="${isHex(hex) ? hex : '#6e58e8'}"></label>`; })()}</div>
       <p class="muted tiny">Your own colors are shaded so text stays easy to read.</p>`}
       <h4 class="sec">Text size</h4>
       <div class="seg">${[['m', 'Default'], ['l', 'Large'], ['xl', 'Larger']].map(([k, l]) => `<button class="${(c.textSize || 'm') === k ? 'on' : ''}" data-x="size" data-k="${k}">${l}</button>`).join('')}</div>
@@ -5274,21 +5351,31 @@ function openCustomize(start = '') {
   // Keeps the tapped control where her finger was: bigger text grows everything above it.
   const redraw = el => {
     const b = s.$('.sheet-body'), y = b.scrollTop, sel = el?.dataset.x && el.dataset.k ? `[data-x="${el.dataset.x}"][data-k="${el.dataset.k}"]` : el?.dataset.sw != null ? `[data-sw="${el.dataset.sw}"]` : '', top = sel && el.getBoundingClientRect().top;
-    if (mode) showMode(mode); draw(); b.scrollTop = y;
-    const pin = () => { const n = sel && s.$(sel); for (let k = 0; n && k < 4; k++) { const d = n.getBoundingClientRect().top - top; if (Math.abs(d) < 1) break; b.scrollTop += d; } };
+    // Only put the scroll back if it really moved: re-setting the same spot rounds it
+    // (bigger text zooms the list) and creeps it up a pixel on every tap.
+    if (mode) showMode(mode); draw(); if (Math.abs(b.scrollTop - y) >= 2) b.scrollTop = y;
+    const z = parseFloat(getComputedStyle(b).zoom) || 1;
+    const pin = () => { const n = sel && s.$(sel); for (let k = 0; n && k < 4; k++) { const d = n.getBoundingClientRect().top - top; if (Math.abs(d) < 2) break; b.scrollTop += d / z; } };
     pin(); setTimeout(pin, 60); queueRender();
   };
   ui.czRedraw = redraw;
   s.on('click', '[data-x="page"]', el => { page = el.dataset.k; pick = ''; draw(); });
-  s.on('click', '[data-x="mode"]', el => { showMode(el.dataset.m); draw(); });
+  s.on('click', '[data-x="mode"]', el => { saveProfile({ theme: el.dataset.m }); applyTheme(); buzz(); redraw(el); });
+  // Custom starts from whatever is on screen now, then jumps to the pickers.
+  s.on('click', '[data-x="custom"]', el => {
+    setCustom({ themeCustom: true }); buzz(); redraw(el);
+    const h = s.$('#czAccent'), b = s.$('.sheet-body');
+    // After redraw has pinned the tile in place, glide down to the pickers.
+    if (h && b) setTimeout(() => b.scrollTo({ top: b.scrollTop + s.$('#czAccent').getBoundingClientRect().top - b.getBoundingClientRect().top - s.$('.cz-top').offsetHeight - 8, behavior: smoothScroll() }), 90);
+  });
   s.on('click', '[data-x="pick"]', el => {
     pick = pick === el.dataset.k ? '' : el.dataset.k; draw();
     const p = pick && s.$('.cz-picker');
     if (p) { p.style.scrollMarginTop = (s.$('.cz-top').offsetHeight + 8) + 'px'; p.style.scrollMarginBottom = '12px'; p.scrollIntoView({ block: 'nearest' }); }
   });
-  s.on('click', '[data-x="theme"]', el => { const [, acc, dt, lt] = THEMES[el.dataset.k]; setCustom({ accent: acc, darkTone: dt, lightTint: lt, cats: {}, evColors: {} }); buzz(); redraw(el); });
+  s.on('click', '[data-x="theme"]', el => { const [, acc, dt, lt] = THEMES[el.dataset.k]; setCustom({ accent: acc, darkTone: dt, lightTint: lt, cats: {}, evColors: {}, themeCustom: false }); buzz(); redraw(el); });
   s.on('click', '[data-x="style"]', el => { setCustom({ style: el.dataset.k }); buzz(); redraw(el); });
-  s.on('click', '[data-x="tone"]', el => { setCustom(isDark() ? { darkTone: el.dataset.k } : { lightTint: el.dataset.k }); redraw(el); });
+  s.on('click', '[data-x="tone"]', el => { const [d, l] = el.dataset.k.split('|'); setCustom({ darkTone: d, lightTint: l }); buzz(); redraw(el); });
   s.on('click', '[data-x="radius"]', el => { setCustom({ radius: el.dataset.k }); redraw(el); });
   s.on('click', '[data-x="size"]', el => { setCustom({ textSize: el.dataset.k }); redraw(el); });
   s.on('click', '[data-sw]', el => {
@@ -5303,7 +5390,7 @@ function openCustomize(start = '') {
     const v = el.value.toLowerCase();
     if (!isHex(v)) return;
     if (el.dataset.own === 'accent') setCustom({ accent: v });
-    else setCustom(isDark() ? { darkTone: 'own', darkBg: v } : { lightTint: 'own', lightBg: v });
+    else setCustom({ darkTone: 'own', darkBg: v, lightTint: 'own', lightBg: v });
     if (done) { buzz(); redraw(); } else { s.$('#czv').innerHTML = czPreview(); queueRender(); }
   };
   s.$('#cz').addEventListener('input', e => { if (e.target.dataset?.own) ownPick(e.target, false); });
