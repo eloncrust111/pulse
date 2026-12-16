@@ -846,7 +846,7 @@ body.is-new .ob { padding-top: calc(max(env(safe-area-inset-top), 20px) + 40px);
 .wrapped-btn > span:first-child { animation: wrbeat 2s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { .wr-fl, .wr-blob { display: none; } .wr-body > * { animation-duration: .01s !important; } }
 .game-banner[data-act] { cursor: pointer; }
-.gb-tap { align-self: center; flex: none; padding: 6px 10px; border-radius: 999px; background: rgba(255, 255, 255, .18); font-size: 12px; font-weight: 700; white-space: nowrap; }
+.gb-tap { display: inline-flex; align-items: center; gap: 6px; margin-top: 8px; border: 0; font: inherit; color: inherit; flex: none; padding: 6px 10px; border-radius: 999px; background: rgba(255, 255, 255, .18); font-size: 12px; font-weight: 700; white-space: nowrap; }
 
 .ask-form .mic { flex: none; display: grid; place-items: center; }
 .mic-ic { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }

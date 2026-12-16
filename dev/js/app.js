@@ -1205,8 +1205,8 @@ function gameBanner(date) {
     return `<section class="game-banner ${plan ? 'gd' : ''}" ${plan ? 'data-act="gameTip" role="button"' : ''}><div class="gb-head">
     <img class="team-logo" src="${teamLogo(g)}" alt="">
     <div class="grow"><div class="gb-k">${lab('🏀', 'ball')}Game day${plan && date === dateStr() && tipIn(g) ? ` · ${tipIn(g)}` : ''}</div><div class="gb-t">${vsAt(g)} ${esc(g.opp)}</div>
-    <div class="gb-s">${g.result ? esc(g.result) : gameTime(g)} · ${esc(g.venue || g.where)}</div></div>
-    ${plan ? `<span class="gb-tap">${ui.gameTip ? '✕' : "🍽️ What's next"}</span>` : ''}</div>
+    <div class="gb-s">${g.result ? esc(g.result) : gameTime(g)} · ${esc(g.venue || g.where)}</div>
+    ${plan ? `<button class="gb-tap" data-act="gameTip" aria-expanded="${!!ui.gameTip}">${ui.gameTip ? `${NEWLOOK ? icon('x') : '✕'} Close` : `${lab('🍽️', 'food')}What's next`}</button>` : ''}</div></div>
     ${plan && ui.gameTip ? gameNudge(date, g) : ''}</section>`;
   }
   const pp = date === dateStr() ? GAMES.find(x => x.postponed && x.date >= addDays(date, -3) && x.date <= addDays(date, 7) && !ppHidden().includes(x.key)) : null;
