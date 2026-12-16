@@ -1390,10 +1390,10 @@ function sleepCard(date, day) {
 function tonightRow(date, p) {
   const short = p.sleep < p.need.min - 15;
   return `<button class="tonight" data-act="sleepPlan" data-d="${date}">
-    <span class="grow">${date === dateStr() ? 'Tonight' : fmtDay(date)}: bed by <b>${fmtTime(p.bed)}</b> · up at ${fmtTime(p.wake)}
+    <span class="grow">${date === dateStr() ? 'Tonight' : fmtDay(date)}: bed by <b class="nw">${fmtTime(p.bed)}</b> · <span class="nw">up at ${fmtTime(p.wake)}</span>
     <div class="muted tiny">${p.why === 'game' && short && p.sleep < 420
       // A late tip-off means a short night no matter what; say so plainly instead of a scary gap.
-      ? `🏀 Late game, so a short night (${fmtSleep(p.sleep)}). Sleep in or nap tomorrow if you can, to make up the ${fmtSleep(p.need.min - p.sleep)}.`
+      ? `🏀 Late game, so a short night: ${fmtSleep(p.sleep)} of the ${fmtSleep(p.need.min)} you need. Sleep in or nap tomorrow if you can.`
       : `${p.why === 'game' ? '🏀 Game night, so a bit later. ' : ''}Sleep need ${fmtSleep(p.need.min)}${p.need.why.length ? ` (${p.need.why.join(', ')})` : ''}${short ? `, you'll get ${fmtSleep(p.sleep)}` : ''}`}</div></span>
     <span class="link">Change</span></button>`;
 }
@@ -2243,7 +2243,7 @@ const TOUR = [
   ['.hero', "Today's numbers", 'Calories and protein so far, out of your goal. Fills in as you log food.'],
   ['#fab', 'The + button', 'Log anything from here: food, water, sleep, meds, training or how you feel.'],
   ['.rings', 'Daily rings', 'Protein, water, sleep and meds. Tap one to jump to it.'],
-  ['.game-banner, .next-game', 'Games', 'Your next game shows up here. On game day, tap it to see what to eat next.'],
+  ['.game-banner, .next-game', 'Games', 'Your next game shows up here. On game day, tap What\'s next to see what to eat and when.'],
   ['.nextup, .nextup-empty', 'Up next', "What's left on today's schedule and what's due soon."],
   ['.quick', 'Quick log', 'Water, caffeine, Brick and anything that hurts, in one tap.'],
   ['.ask-pill', 'Ask Pulse', 'Ask about your sleep, food, stomach or games. Answers come from what you log. Tap the mic to talk.'],
