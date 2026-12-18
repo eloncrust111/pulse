@@ -1066,11 +1066,28 @@ button, a, label, input, select, textarea { touch-action: manipulation; }
 .cs-mid .cs-note { display: inline-block; margin-top: 16px; padding: 8px 16px; border-radius: 999px; background: var(--card); box-shadow: 0 0 0 1px var(--line, rgba(127, 127, 127, .15)); font-size: 15px; font-weight: 600; }
 .cs-rise { opacity: 0; animation: csRise .45s cubic-bezier(.2, .8, .2, 1) forwards; }
 @keyframes csDraw { to { stroke-dashoffset: 0; } }
+/* Pulse-line opening: the beat (0-.45s) flattens into the center line (.42s), the center circle
+   pops out of it with one ripple (.5s), the court draws (.6s on) and her greeting rises (.6s on). */
+.cs-pulse { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.cs-pulse *, .cs-court circle, .cs-court .l2 { transform-box: view-box; transform-origin: 150px 190px; }
+.cs-pulse * { fill: none; stroke: var(--accent-ink, var(--lav)); stroke-linecap: round; stroke-linejoin: round; }
+.cp-beat { stroke-width: 2.6; stroke-dasharray: 500; stroke-dashoffset: 500;
+  animation: csDraw .45s cubic-bezier(.45, 0, .25, 1) forwards, cpFlat .26s cubic-bezier(.6, 0, .4, 1) .42s forwards; }
+.cp-ring { stroke-width: 2; opacity: 0; animation: cpRing .75s cubic-bezier(.15, .7, .3, 1) .5s; }
+.cs-court circle { stroke-dashoffset: 0; animation: cpPop .5s cubic-bezier(.2, 1.35, .4, 1) .5s both; }
+.cs-court .l2 { stroke-dashoffset: 0; animation: cpLine .3s ease .42s both; }
+.cs-court .l3 { animation-delay: .62s; } .cs-court .l4 { animation-delay: .72s; }
+.cs-num { animation-delay: .45s; }
+@keyframes cpFlat { to { transform: scaleY(0); opacity: 0; } }
+@keyframes cpRing { from { opacity: .8; transform: scale(.3); } to { opacity: 0; transform: scale(2.6); } }
+@keyframes cpPop { from { opacity: 0; transform: scale(.2); } }
+@keyframes cpLine { from { opacity: 0; } }
 @keyframes csNum { from { opacity: 0; transform: translateY(-50%) scale(1.15); } to { opacity: 1; transform: translateY(-50%); } }
 @keyframes csRise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) {
   .splash.court * { animation: none !important; }
   .cs-court * { stroke-dashoffset: 0; }
+  .cs-pulse { display: none; }
   .cs-num, .cs-rise { opacity: 1; }
 }
 
@@ -1109,3 +1126,53 @@ button.gt-row { cursor: pointer; -webkit-tap-highlight-color: transparent; }
 /* Today, Food and Body: gear and Ask Pulse on their own row, like the other tabs */
 .today-top { padding-top: calc(max(env(safe-area-inset-top), 20px) + 56px); }
 .ask-pill { top: calc(max(env(safe-area-inset-top), 20px) + 6px); height: 36px; padding: 0 14px; }
+
+/* ===== Floating flip cards ===== */
+.flip-wrap { position: fixed; inset: 0; z-index: 120; }
+.flip-dim { position: absolute; inset: 0; background: rgba(8, 6, 20, .46); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); opacity: 0; transition: opacity .32s ease; touch-action: none; }
+.flip-wrap.on .flip-dim { opacity: 1; }
+html.flip-lock, html.flip-lock body { overflow: hidden; }
+.flip-card { position: fixed; perspective: 1400px; transition: transform .28s cubic-bezier(.2, .8, .2, 1); }
+.flip-inner { position: relative; width: 100%; height: 100%; -webkit-transform-style: preserve-3d; transform-style: preserve-3d; }
+.flip-face { position: absolute; inset: 0; -webkit-backface-visibility: hidden; backface-visibility: hidden; border-radius: var(--r-card, 18px); background: var(--card);
+  box-shadow: 0 0 0 1px var(--line); transition: box-shadow .32s ease; overflow: hidden; }
+.flip-wrap.on .flip-face { box-shadow: 0 28px 70px rgba(0, 0, 0, .34), 0 0 0 1px var(--line); }
+.flip-front { display: flex; align-items: center; pointer-events: none; }
+.flip-front > * { width: 100%; margin: 0 !important; box-shadow: none !important; visibility: visible !important; }
+.flip-back { transform: rotateY(180deg); margin: 0; padding: 16px; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+.flip-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+.flip-head h3 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 17px; }
+.flip-head h3 .ic { width: 18px; height: 18px; color: var(--accent-ink, var(--purple-3)); }
+.flip-head .link { font-size: 15px; }
+/* Goals: a tight grid so the back stays close to the front's size */
+.fg-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.fg { display: flex; flex-direction: column; gap: 4px; min-width: 0; font-size: 12px; color: var(--muted); }
+.fg-in, .fg select { display: flex; align-items: center; height: 42px; border-radius: 10px; background: var(--lav-3, rgba(127, 127, 127, .12)); box-shadow: inset 0 0 0 1px var(--line); padding: 0 8px; min-width: 0; }
+.fg-in input { flex: 1; min-width: 0; width: 100%; border: 0; background: none; padding: 0; color: var(--text); font: inherit; font-size: 16px; font-variant-numeric: tabular-nums; outline: none; }
+.fg-in i { font-style: normal; font-size: 11px; color: var(--muted); }
+.fg-in:focus-within { box-shadow: inset 0 0 0 1.5px var(--accent-ink, var(--purple-3)); }
+.fg select { -webkit-appearance: none; appearance: none; width: 100%; border: 0; color: var(--text); font: inherit; font-size: 15px; }
+.fg-track { margin-top: 10px; }
+.fg-track .chip .ic { width: 14px; height: 14px; margin-right: 4px; vertical-align: -2px; }
+/* Ring, game and Trends backs */
+.fb-big { display: flex; align-items: baseline; gap: 8px; margin: 2px 0 8px; }
+.fb-big b { font-size: 28px; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
+.fb-big span { color: var(--muted); font-size: 13px; }
+.fb-bar { height: 6px; border-radius: 9px; background: var(--lav-3, rgba(127, 127, 127, .14)); overflow: hidden; margin-bottom: 10px; }
+.fb-bar i { display: block; height: 100%; border-radius: inherit; background: var(--accent-ink, var(--purple-3)); }
+.fb-row { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid var(--line); font-size: 15px; }
+.fb-row .grow { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fb-row b { font-weight: 500; font-variant-numeric: tabular-nums; }
+button.fb-row { width: 100%; border: 0; border-top: 1px solid var(--line); background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.fb-check { flex: none; width: 22px; height: 22px; border-radius: 7px; box-shadow: inset 0 0 0 1.5px var(--line); display: grid; place-items: center; }
+.fb-check .ic { width: 14px; height: 14px; }
+.fb-row.on .fb-check { background: var(--accent-ink, var(--purple-3)); color: var(--card); box-shadow: none; }
+.fb-note { color: var(--muted); font-size: 14px; line-height: 1.45; margin: 8px 0; }
+.fb-cmp { display: flex; justify-content: space-between; align-items: baseline; padding: 10px 12px; border-radius: 12px; background: var(--lav-3, rgba(127, 127, 127, .12)); font-size: 14px; margin-top: 6px; }
+.fb-cmp b { font-weight: 500; font-variant-numeric: tabular-nums; }
+.fb-go { width: 100%; margin-top: 12px; display: flex; align-items: center; justify-content: center; gap: 6px; }
+.fb-go .ic { width: 16px; height: 16px; }
+.game-back .gtl { margin-top: 6px; }
+.big-stats > [data-act] { cursor: pointer; border-radius: 10px; transition: background .15s; }
+.big-stats > [data-act]:active { background: var(--lav-3, rgba(127, 127, 127, .12)); }
+@media (prefers-reduced-motion: reduce) { .flip-dim, .flip-face, .flip-card { transition: none; } }

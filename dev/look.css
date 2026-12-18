@@ -853,9 +853,9 @@ html.short .sheet[data-pg="layout"] .cz-top { position: static; }
 @keyframes askBreathe { 50% { transform: scale(1.06); opacity: .4; } }
 @keyframes askDraw { to { stroke-dashoffset: 0; } }
 .chat-hi > p { animation: enterRise .4s var(--ease) .25s both; }
-.chat-hi .pr-tag { animation: enterRise .4s var(--ease) both; }
-.chat-hi .pr-tag:nth-child(1) { animation-delay: .32s; } .chat-hi .pr-tag:nth-child(2) { animation-delay: .38s; } .chat-hi .pr-tag:nth-child(3) { animation-delay: .44s; }
-.chat-hi .pr-tag:nth-child(4) { animation-delay: .5s; } .chat-hi .pr-tag:nth-child(5) { animation-delay: .56s; }
+.chat-hi .pr-tag { animation: ideaIn .5s cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(.3s + var(--i, 0) * 55ms); }
+@keyframes ideaIn { from { opacity: 0; transform: translateY(12px) scale(.97); } }
+.msg .show-me { animation: ideaIn .45s cubic-bezier(.2, .8, .2, 1) .3s both; }
 .msg.user.new { transform-origin: 100% 100%; animation: msgIn .32s var(--ease) both; }
 .msg.assistant.new { transform-origin: 0 100%; animation: msgIn .32s var(--ease) both; }
 .msg.assistant.new > * { animation: enterRise .4s var(--ease) both; }
@@ -915,3 +915,12 @@ html.short .sheet[data-pg="layout"] .cz-top { position: static; }
 .hero-back .field select.time-in { width: 100%; height: 49px; }
 .diff-ico .ic { width: 22px; height: 22px; color: var(--accent-ink); }
 .msg .ans-h .ic { width: 16px; height: 16px; margin-right: 6px; vertical-align: -3px; color: var(--accent-ink); }
+/* Sheet footers sit closer to the bottom edge: the home bar area is already a gap of its own. */
+.sheet-foot { padding-bottom: max(12px, calc(env(safe-area-inset-bottom) - 12px)); }
+/* Settings links: every icon in the theme accent */
+.set-row .ic { color: var(--accent-ink); }
+/* One weight across the app: buttons, chips, labels and small figures match the text around them */
+.btn, .btn b, .chip, .pr-tag, .pr-end, .link, .link-btn, .badge, .wk-label, .field label, .kv-row > span, .due-head, .fuel-t, .meal-cal, .row-name, .e-name > span,
+.stat-v, .pday-dow, .pday-n, .pday-tag, .pday-done, .wn-n, .med-when, .todo-main b, .burn-total b, .rp-n, .avatar, .gf, .pain, .tonight .link, .pr-top > span,
+.gb-k, .gb-t, .period-row span { font-weight: 500 !important; }
+.ic[data-i="hoop"] { color: var(--k-train); }

@@ -275,6 +275,7 @@ const IC = {
   clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
   alert: '<path d="M12 3 2 20h20zM12 10v4M12 17h.01"/>',
   phone: '<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/>',
+  hoop: '<rect x="3.5" y="2.5" width="17" height="9" rx="1.5"/><path d="M9.5 11.5V8.5h5v3"/><path d="M6 11.5h12"/><path d="M7.2 11.5 9 20.5h6l1.8-9"/><path d="M7.2 11.5l3.3 4 1.5-4 1.5 4 3.3-4M8.1 15.5h7.8"/>',
   askp: '<path d="M2.5 14h3.5l2-4.5 3.5 9 2.5-6.5 1.5 2H18"/><path d="M19 2.8c.3 1.7 1.2 2.6 2.9 2.9-1.7.3-2.6 1.2-2.9 2.9-.3-1.7-1.2-2.6-2.9-2.9 1.7-.3 2.6-1.2 2.9-2.9z"/>',
   spark: '<path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6"/>',
   trophy: '<path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M9 20h6M10 17h4"/>',
@@ -518,6 +519,7 @@ function render() {
   syncChrome();
   $('#fab').hidden = ui.tab === 'me' || (ui.tab === 'food' && (ui.foodView || 'log') !== 'log');
   checkRings();
+  flipRefresh();
 }
 const queueRender = () => { if (!renderQueued) { renderQueued = true; queueMicrotask(render); } };
 function go(tab) {
@@ -656,19 +658,169 @@ const askPill = () => `<button class="ask-pill" data-act="ask" aria-label="Ask P
 const dayTop = (title, d, extra = '') => `<header class="top today-top day-top">${meBtn()}${askPill()}
     <div class="hello">${title}</div>${dateNav(d)}${extra}</header>`;
 
-// ===== TODAY =====
-// The back of the calorie card: every goal, saved as she types.
-function heroBack() {
-  const g = goals(), gi = (k, label, unit) => `<div class="field"><label>${label}</label><div class="unit-in"><input inputmode="decimal" value="${g[k]}" data-change="goal" data-k="${k}"><span>${unit}</span></div></div>`;
-  return `<section class="card hero hero-back"><div class="card-head"><h3>Your goals</h3><button class="link" data-act="heroFlip">Done</button></div>
-    <div class="grid2">${gi('cal', 'Calories', 'cal')}${gi('p', 'Protein', 'g')}${OPTIONAL_MACROS.filter(([k]) => tracks(k)).map(([k, l]) => gi(k, l, 'g')).join('')}${gi('water', 'Water', 'oz')}
-      <div class="field"><label>Caffeine limit</label><div class="unit-in"><input inputmode="numeric" value="${cafMax()}" data-change="cafMax"><span>mg</span></div></div>
-      <div class="field"><label>Sleep</label><select class="time-in" data-change="sleepGoal" aria-label="Sleep goal">${[420, 450, 480, 510, 540, 570, 600].map(m => `<option value="${m}" ${m === sleepGoal() ? 'selected' : ''}>${fmtSleep(m)}</option>`).join('')}</select></div></div>
-    <div class="chip-row">${OPTIONAL_MACROS.map(([k, l]) => `<button class="chip ${tracks(k) ? 'on' : ''}" data-act="trackTog" data-k="${k}">${NEWLOOK ? icon(tracks(k) ? 'check' : 'plus') : tracks(k) ? '✓ ' : '＋ '}${l}</button>`).join('')}</div>
-    <p class="muted tiny">${profile()?.goalsGuess ? "These are Pulse's starting point. Swap in your dietitian's numbers when you have them." : 'Use targets from your dietitian or coach.'}</p>
-  </section>`;
+// ===== Floating flip cards =====
+// A card lifts off the page into the middle of the screen, turns over to its back, and goes home
+// the same way (Done, a tap outside, or Escape). Used for goals, the rings, the game timeline and Trends numbers.
+let FLIP = null;
+const flipWait = (an, ms) => Promise.race([an?.finished?.catch(() => {}) || Promise.resolve(), new Promise(r => setTimeout(r, ms))]);
+const FLIP_TURN = [{ transform: 'rotateY(0deg) scale(1)' }, { transform: 'rotateY(90deg) scale(1.06)', offset: .5 }, { transform: 'rotateY(180deg) scale(1)' }];
+function flipOpen(sel, back, opts = {}) {
+  if (FLIP) return;
+  const src = $(sel);
+  if (!src) return;
+  const r = src.getBoundingClientRect(), calm = calmMotion() || !src.animate;
+  const wrap = document.createElement('div');
+  wrap.className = 'flip-wrap';
+  wrap.innerHTML = `<div class="flip-dim"></div><div class="flip-card" role="dialog" aria-modal="true" aria-label="${esc(opts.label || 'Details')}"><div class="flip-inner"><div class="flip-face flip-front" aria-hidden="true"></div><div class="flip-face flip-back ${opts.cls || ''}"></div></div></div>`;
+  const card = wrap.querySelector('.flip-card'), inner = wrap.querySelector('.flip-inner'), front = wrap.querySelector('.flip-front'), backEl = wrap.querySelector('.flip-back');
+  front.appendChild(src.cloneNode(true));
+  backEl.innerHTML = back();
+  document.body.appendChild(wrap);
+  // As wide as where it sat (a bit wider on big screens), and one height for both sides so the turn is a clean flip.
+  const W = Math.min(innerWidth - 24, Math.max(r.width, 340), 480);
+  card.style.width = W + 'px';
+  backEl.style.cssText = 'position:relative;height:auto';
+  const bh = backEl.offsetHeight, fh = front.firstElementChild.offsetHeight;
+  backEl.style.cssText = '';
+  const H = Math.min(Math.max(fh, bh, r.height), innerHeight - 96), L = (innerWidth - W) / 2, T = Math.max(52, (innerHeight - H) / 2);
+  Object.assign(card.style, { left: L + 'px', top: T + 'px', height: H + 'px' });
+  const hide = document.createElement('style');
+  hide.textContent = `${sel} { visibility: hidden !important; }`;
+  document.head.appendChild(hide);
+  document.documentElement.classList.add('flip-lock');
+  FLIP = { sel, back, opts, wrap, card, inner, front, backEl, hide };
+  wrap.addEventListener('click', flipClick);
+  wrap.querySelector('.flip-dim').addEventListener('touchmove', e => e.preventDefault(), { passive: false });
+  wrap.addEventListener('focusin', flipKb); wrap.addEventListener('focusout', () => setTimeout(flipKb, 60));
+  addEventListener('keydown', flipKey);
+  buzz();
+  requestAnimationFrame(() => wrap.classList.add('on'));
+  if (calm) { inner.style.transform = 'rotateY(180deg)'; return; }
+  card.animate([{ left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' }, { left: L + 'px', top: T + 'px', width: W + 'px', height: H + 'px' }], { duration: 420, easing: 'cubic-bezier(.2,.8,.2,1)' });
+  inner.style.transform = 'rotateY(180deg)';
+  inner.animate(FLIP_TURN, { duration: 640, delay: 170, easing: 'cubic-bezier(.45,.05,.2,1)', fill: 'backwards' });
+}
+async function flipClose(quick) {
+  const F = FLIP;
+  if (!F || F.closing) return;
+  F.closing = true;
+  removeEventListener('keydown', flipKey);
+  const end = () => { F.wrap.remove(); F.hide.remove(); document.documentElement.classList.remove('flip-lock'); if (FLIP === F) FLIP = null; F.opts.onClose?.(); };
+  const src = $(F.sel);
+  if (quick || calmMotion() || !src || !src.animate) return end();
+  // A fresh front: what's behind may have changed while she was on the back.
+  F.front.replaceChildren(src.cloneNode(true));
+  document.activeElement?.blur?.();
+  F.card.style.transform = '';
+  F.inner.getAnimations().forEach(x => x.cancel());
+  F.inner.style.transform = '';
+  await flipWait(F.inner.animate([...FLIP_TURN].reverse(), { duration: 540, easing: 'cubic-bezier(.45,.05,.2,1)', fill: 'backwards' }), 700);
+  const r = src.getBoundingClientRect(), c = F.card.getBoundingClientRect();
+  F.wrap.classList.remove('on');
+  const home = r.width && r.bottom > 0 && r.top < innerHeight;
+  await flipWait(home
+    ? F.card.animate([{ left: c.left + 'px', top: c.top + 'px', width: c.width + 'px', height: c.height + 'px' }, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' }], { duration: 380, easing: 'cubic-bezier(.3,0,.2,1)', fill: 'forwards' })
+    : F.card.animate([{ opacity: 1 }, { opacity: 0, transform: 'scale(.96)' }], { duration: 220, fill: 'forwards' }), 520);
+  end();
+}
+function flipClick(e) {
+  const x = e.target.closest('[data-flip]');
+  if (e.target.classList.contains('flip-dim') || x?.dataset.flip === 'close') return flipClose();
+  if (x?.dataset.flip === 'go') { flipClose(true); return quickGo(x.dataset.k); }
+  if (x?.dataset.flip === 'goals') { flipClose(true); go('today'); return setTimeout(() => acts.heroFlip(), 380); }
+  // Taps that change what the back shows (tracking chips, meds, timeline steps) redraw it.
+  if (e.target.closest('[data-act]')) setTimeout(() => flipRefresh(true), 40);
+}
+const flipKey = e => { if (e.key === 'Escape') flipClose(); };
+// The keyboard covers the bottom half, so a focused field moves the card up near the top.
+function flipKb() {
+  const F = FLIP;
+  if (!F || F.closing) return;
+  const on = F.backEl.contains(document.activeElement) && document.activeElement.matches('input, select');
+  const top = parseFloat(F.card.style.top);
+  F.card.style.transform = on && top > 64 ? `translateY(${64 - top}px)` : '';
+}
+function flipRefresh(force) {
+  const F = FLIP;
+  if (!F || F.closing || !(force || F.opts.live)) return;
+  if (F.backEl.contains(document.activeElement) && document.activeElement.matches('input, select, textarea')) return;
+  const y = F.backEl.scrollTop;
+  F.backEl.innerHTML = F.back();
+  F.backEl.scrollTop = y;
+}
+// The back of the calorie card: every goal in a tight grid, saved as she types.
+function goalsBack() {
+  const g = goals(), f = (label, unit, val, attrs) => `<label class="fg"><span>${label}</span><span class="fg-in"><input inputmode="decimal" value="${val}" ${attrs}><i>${unit}</i></span></label>`;
+  const gi = (k, label, unit) => f(label, unit, g[k], `data-change="goal" data-k="${k}"`);
+  return `<div class="flip-head"><h3>Your goals</h3><button class="link" data-flip="close">Done</button></div>
+    <div class="fg-grid">${gi('cal', 'Calories', 'cal')}${gi('p', 'Protein', 'g')}${OPTIONAL_MACROS.filter(([k]) => tracks(k)).map(([k, l]) => gi(k, l, 'g')).join('')}${gi('water', 'Water', 'oz')}${f('Caffeine', 'mg', cafMax(), 'data-change="cafMax"')}
+      <label class="fg"><span>Sleep</span><select data-change="sleepGoal" aria-label="Sleep goal">${[420, 450, 480, 510, 540, 570, 600].map(m => `<option value="${m}" ${m === sleepGoal() ? 'selected' : ''}>${fmtSleep(m)}</option>`).join('')}</select></label></div>
+    <div class="chip-row fg-track">${OPTIONAL_MACROS.map(([k, l]) => `<button class="chip sm ${tracks(k) ? 'on' : ''}" data-act="trackTog" data-k="${k}">${icon(tracks(k) ? 'check' : 'plus')}${l}</button>`).join('')}</div>`;
 }
 const cafMax = () => profile()?.cafMax || 400;
+// The back of the rings card: today's details for the ring she tapped.
+function ringBack(k) {
+  const d = ui.date || dateStr(), day = db.get('days', d) || {}, g = goals(), ents = dayEntries(d);
+  const r = ringsFor(d, day, sumMacros(ents.map(e => e.macros)), g).find(x => x.k === k);
+  if (!r) return '';
+  const pct = Math.round(Math.min(r.v, 9.99) * 100);
+  const head = `<div class="flip-head"><h3>${icon(RING_IC[k] || 'todo')}${r.l}</h3><button class="link" data-flip="close">Done</button></div>
+    <div class="fb-big"><b>${r.s}</b><span>${k === 'sleep' && day.sleepMin == null ? 'Not logged yet' : r.v >= 1 ? 'Goal hit' : `${pct}% of your goal`}</span></div><div class="fb-bar"><i style="width:${Math.min(pct, 100)}%"></i></div>`;
+  const goBtn = (q, l) => `<button class="btn soft fb-go" data-flip="go" data-k="${q}">${icon('plus')} ${l}</button>`;
+  if (k === 'protein') {
+    const list = ents.filter(e => (e.macros?.p || 0) >= 1).sort((x, y) => y.macros.p - x.macros.p);
+    return head + (list.length ? list.slice(0, 6).map(e => `<div class="fb-row"><span class="grow">${esc(e.name)}</span><span class="muted tiny">${e.time ? fmtTime(e.time) : ''}</span><b>${fmt(e.macros.p)} g</b></div>`).join('')
+      + (list.length > 6 ? `<p class="fb-note">And ${list.length - 6} more</p>` : '') : '<p class="fb-note">No protein logged yet today.</p>') + goBtn('food', 'Log food');
+  }
+  if (k === 'water') {
+    const left = Math.max(0, g.water - (day.water || 0)), b = Math.ceil(left / 16);
+    return head + `<p class="fb-note">${left ? `${fmt(left)} oz to go, about ${b} more ${b === 1 ? 'bottle' : 'bottles'} of 16 oz.` : 'Water goal done for today.'}</p>` + goBtn('water', 'Log water');
+  }
+  if (k === 'sleep') {
+    return head + (day.sleepMin != null
+      ? `${day.bed ? `<div class="fb-row"><span class="grow">Bed</span><b>${fmtTime(day.bed)}</b></div>` : ''}${day.wake ? `<div class="fb-row"><span class="grow">Up</span><b>${fmtTime(day.wake)}</b></div>` : ''}<div class="fb-row"><span class="grow">What you needed</span><b>${fmtSleep(sleepNeed(addDays(d, -1)).min)}</b></div>`
+      : "<p class=\"fb-note\">Last night isn't logged yet.</p>") + goBtn('sleep', day.sleepMin != null ? 'Edit sleep' : 'Log sleep');
+  }
+  if (k === 'meds') {
+    const taken = day.meds || {};
+    return head + medList().map(m => `<button class="fb-row ${taken[m.id] ? 'on' : ''}" data-act="med" data-id="${m.id}"><span class="fb-check">${taken[m.id] ? icon('check') : ''}</span><span class="grow">${esc(m.name)}</span><span class="muted tiny">${taken[m.id] ? fmtTime(taken[m.id]) : medWhen(m)}</span></button>`).join('');
+  }
+  const list = actsOf(day);
+  return head + (list.length ? list.map(x => `<div class="fb-row"><span class="grow">${esc(trainLabel(x))}</span></div>`).join('') : '<p class="fb-note">No training logged today.</p>') + goBtn('train', 'Log training');
+}
+// Trends numbers: how each one is figured, and the same number for the period before.
+function trendNums(n, end) {
+  const dates = Array.from({ length: n }, (_, i) => addDays(end, i - n + 1)), by = {}, g = goals();
+  for (const e of db.list('entries')) if (e.date >= dates[0] && e.date <= end) (by[e.date] ||= []).push(e.macros);
+  const tots = dates.map(d => by[d] ? sumMacros(by[d]) : null), logged = tots.filter(Boolean);
+  const days = dates.map(d => db.get('days', d) || {});
+  const both = dates.map((d, i) => tots[i] && days[i].burned ? [tots[i].cal, days[i].burned] : null).filter(Boolean);
+  const mean = x => x.length ? x.reduce((s, v) => s + v, 0) / x.length : 0;
+  return { logged: logged.length, avgCal: mean(logged.map(t => t.cal)), onTarget: logged.filter(t => Math.abs(t.cal - g.cal) <= g.cal * 0.1).length,
+    both: both.length, avgIn: mean(both.map(b => b[0])), avgOut: mean(both.map(b => b[1])) };
+}
+function statBack(k) {
+  const n = ui.range, t = dateStr(), cur = trendNums(n, t), prev = trendNums(n, addDays(t, -n)), g = goals();
+  const before = n === 7 ? 'the week before' : n === 30 ? 'the month before' : 'the 3 months before';
+  const sign = x => `${x > 0 ? '+' : x < 0 ? '−' : ''}${fmt(Math.abs(x))}`;
+  const S = {
+    avg: ['Average a day', `${fmt(cur.avgCal)} cal`, `Everything you logged, divided by the ${cur.logged} ${cur.logged === 1 ? 'day' : 'days'} you logged food in the last ${n} days. Days with nothing logged don't count, so they don't pull it down.`, prev.logged && [`${fmt(prev.avgCal)} cal`, cur.avgCal - prev.avgCal, ' cal']],
+    goal: ['Your goal', `${fmt(g.cal)} cal`, 'Your daily calorie goal. The dashed line on the chart is this number.', null],
+    target: ['Days on target', `${cur.onTarget} of ${cur.logged}`, `Days you ate within 10% of your goal, so ${fmt(g.cal * 0.9)} to ${fmt(g.cal * 1.1)} cal.`, prev.logged && [`${prev.onTarget} of ${prev.logged}`, cur.onTarget - prev.onTarget, cur.onTarget - prev.onTarget === 1 || prev.onTarget - cur.onTarget === 1 ? ' day' : ' days']],
+    in: ['Average eaten', `${fmt(cur.avgIn)} cal`, `Only days with both food and calories burned logged (${cur.both} in the last ${n} days), so the two numbers line up.`, prev.both && [`${fmt(prev.avgIn)} cal`, cur.avgIn - prev.avgIn, ' cal']],
+    out: ['Average burned', `${fmt(cur.avgOut)} cal`, `Calories burned from your wearable, on those same ${cur.both} days.`, prev.both && [`${fmt(prev.avgOut)} cal`, cur.avgOut - prev.avgOut, ' cal']],
+    net: ['Difference', `${sign(cur.avgIn - cur.avgOut)} cal`, 'Average eaten minus average burned. Under zero means you burned more than you ate. Staying more than 300 under can slow recovery.', prev.both && [`${sign(prev.avgIn - prev.avgOut)} cal`, (cur.avgIn - cur.avgOut) - (prev.avgIn - prev.avgOut), ' cal']],
+  }[k];
+  if (!S) return '';
+  const [title, val, how, cmp] = S, ch = cmp ? Math.round(cmp[1]) : 0;
+  return `<div class="flip-head"><h3>${title}</h3><button class="link" data-flip="close">Done</button></div>
+    <div class="fb-big"><b>${val}</b><span>last ${n} days</span></div>
+    <p class="fb-note">${how}</p>
+    ${cmp ? `<div class="fb-cmp"><span>${before[0].toUpperCase() + before.slice(1)}</span><b>${cmp[0]}</b></div><p class="fb-note">${ch ? `${sign(ch)}${cmp[2]} compared with ${before}.` : `Same as ${before}.`}</p>`
+      : k === 'goal' ? `<button class="btn soft fb-go" data-flip="goals">${icon('pencil')} Change it</button>` : `<p class="fb-note">Nothing logged ${before} to compare with.</p>`}`;
+}
+
+// ===== TODAY =====
 function greeting() {
   const h = new Date().getHours();
   return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
@@ -685,7 +837,7 @@ function screenToday() {
     <div class="hello">${greeting()}, ${esc(firstName())}</div>
     ${dateNav(d)}
   </header>
-  ${ui.heroFlip ? heroBack() : `<section class="card hero" data-act="heroFlip" role="button" aria-label="Edit your goals"><span class="hero-edit" aria-hidden="true">${icon('pencil')}</span>
+  ${`<section class="card hero" data-act="heroFlip" role="button" aria-label="Edit your goals"><span class="hero-edit" aria-hidden="true">${icon('pencil')}</span>
     <div class="hero-row">
       <div class="hero-ring ${t.cal >= g.cal * 0.9 ? 'hit' : ''}">${ring(t.cal, g.cal)}<div class="ring-center"><div class="big">${fmt(t.cal)}</div><div class="small">of ${fmt(g.cal)} cal</div></div>${t.cal >= g.cal * 0.9 ? '<span class="hero-check">✓</span>' : ''}</div>
       <div class="hero-side">
@@ -930,7 +1082,7 @@ const RING_IC = { protein: 'protein', water: 'water', sleep: 'sleep', meds: 'med
 function goalRings(d, day, t, g) {
   const rs = ringsFor(d, day, t, g), closed = rs.filter(r => r.v >= 1).length;
   return `<section class="card rings">
-    ${rs.map(r => `<button class="gr ${r.v >= 1 ? 'done' : ''}" data-act="jump" data-to="${r.go}"><div class="gr-ring">${miniRing(r.v, r.k)}<span>${r.v >= 1 ? '✓' : NEWLOOK ? icon(RING_IC[r.k] || 'todo') : r.e}</span></div><b>${r.l}</b><small>${r.s}</small></button>`).join('')}
+    ${rs.map(r => `<button class="gr ${r.v >= 1 ? 'done' : ''}" data-act="ringFlip" data-k="${r.k}" aria-label="${r.l} details"><div class="gr-ring">${miniRing(r.v, r.k)}<span>${r.v >= 1 ? '✓' : NEWLOOK ? icon(RING_IC[r.k] || 'todo') : r.e}</span></div><b>${r.l}</b><small>${r.s}</small></button>`).join('')}
     ${closed === rs.length ? `<div class="rings-all">🔥 All rings closed</div>` : ''}
   </section>`;
 }
@@ -1250,8 +1402,7 @@ function gameBanner(date) {
     <img class="team-logo" src="${teamLogo(g)}" alt="">
     <div class="grow"><div class="gb-k">${lab('🏀', 'ball')}Game day${plan && date === dateStr() && tipIn(g) ? ` · ${tipIn(g)}` : ''}</div><div class="gb-t">${vsAt(g)} ${esc(g.opp)}</div>
     <div class="gb-s">${g.result ? esc(g.result) : gameTime(g)} · ${esc(g.venue || g.where)}</div>
-    ${plan ? `<button class="gb-tap" data-act="gameTip" aria-expanded="${!!ui.gameTip}">${ui.gameTip ? `${NEWLOOK ? icon('x') : '✕'} Close` : `${lab('🍽️', 'food')}What's next`}</button>` : ''}</div></div>
-    ${plan && ui.gameTip ? gameNudge(date, g) : ''}</section>`;
+    ${plan ? `<button class="gb-tap" data-act="gameTip">${lab('🍽️', 'food')}What's next</button>` : ''}</div></div></section>`;
   }
   const pp = date === dateStr() ? GAMES.find(x => x.postponed && x.date >= addDays(date, -3) && x.date <= addDays(date, 7) && !ppHidden().includes(x.key)) : null;
   const ppNote = pp ? `<div class="pp-note"><button class="grow" data-act="games">${vsAt(pp)} ${esc(pp.opp)} (${shortDate(pp.date)}) was postponed. New date not set yet.</button><button class="pp-x" data-act="ppHide" data-k="${esc(pp.key)}" aria-label="Hide">✕</button></div>` : '';
@@ -1334,7 +1485,7 @@ function activityRow(date, day) {
   return `<section class="card train-card">
     <div class="card-head"><h3>${today ? "Today's training" : 'Training'}</h3><span class="muted small">${on.size ? '' : today ? 'Tap what you did' : ''}</span></div>
     <div class="train-grid">${[...ACTIVITIES, ...optsFor('train', [], [...on].filter(k => !ACTIVITIES.some(a => a[0] === k))).map(v => [v, '✨', v])].map(([k, e, l, sub]) => `<button class="train ${on.has(k) ? 'on' : ''} ${k === 'rest' ? 'rest' : ''}" data-act="activity" data-k="${esc(k)}" aria-pressed="${on.has(k)}">
-      <span class="tick">${on.has(k) ? '✓' : ''}</span><span class="train-e">${e}</span><span class="train-l">${esc(l)}${sub ? `<small>${sub}</small>` : ''}</span></button>`).join('')}
+      <span class="tick">${on.has(k) ? '✓' : ''}</span><span class="train-e">${NEWLOOK && k === 'shoot' ? icon('hoop') : e}</span><span class="train-l">${esc(l)}${sub ? `<small>${sub}</small>` : ''}</span></button>`).join('')}
       <button class="train train-other" data-act="addTraining"><span class="tick"></span><span class="train-e">${NEWLOOK ? icon('plus') : '＋'}</span><span class="train-l">Other</span></button></div>
   </section>`;
 }
@@ -2124,7 +2275,7 @@ function askContext() {
   // Things she typed in herself with "Other", so the model treats them as hers and not as typos.
   { const mine = Object.entries(profile()?.myOpts || {}).filter(([, v]) => v.length), names = { feel: 'feelings', sym: 'stomach symptoms', ctx: 'what was going on', where: 'stomach spots', duration: 'how long', hurt: 'kinds of hurt', spot: 'body spots', tags: 'food tags', train: 'training' };
     if (mine.length) lines.push(`Options she added herself: ${mine.map(([k, v]) => `${names[k] || k}: ${v.join(', ')}`).join('; ')}.`); }
-  lines.push('About the app, if she asks how to do something: tabs are Today, Food, Plan, Body and Trends, plus Settings behind the gear (top left on every tab; Ask Pulse is top right). On game day, What\'s next on the game card opens a timeline of her day that checks off from her logs, and she can tap a step to check it. The + button (on every tab except Settings) opens the log menu: Food, Water, Caffeine, Sleep, Meds, Training, Brick, Hurt, Stomach, Feeling off, Journal and To-do; the same buttons sit on Today. Swipe between tabs; hold a tab for its shortcuts. Inside each log, the lists (symptoms, feelings, what was going on, where it hurts, kind of hurt, training, food tags) end with an Other chip: tap it, type her own, and it stays in that list. Only describe app steps listed here; do not invent menus. Settings > Customize has Match phone, Light or Dark at the top, then tabs Theme (styles Courtside, Arena, Jersey; color themes; Custom; accent; background), Icons (colors for each kind of log and calendar event) and Layout (button, card and tab order). Tap the calorie card on Today to flip it and change goals (calories, macros, water, caffeine limit, sleep); they save as she types, then Done flips it back. Goals are also in Settings.')
+  lines.push('About the app, if she asks how to do something: tabs are Today, Food, Plan, Body and Trends, plus Settings behind the gear (top left on every tab; Ask Pulse is top right). On game day, What\'s next on the game card opens a timeline of her day that checks off from her logs, and she can tap a step to check it. The + button (on every tab except Settings) opens the log menu: Food, Water, Caffeine, Sleep, Meds, Training, Brick, Hurt, Stomach, Feeling off, Journal and To-do; the same buttons sit on Today. Swipe between tabs; hold a tab for its shortcuts. Inside each log, the lists (symptoms, feelings, what was going on, where it hurts, kind of hurt, training, food tags) end with an Other chip: tap it, type her own, and it stays in that list. Only describe app steps listed here; do not invent menus. Settings > Customize has Match phone, Light or Dark at the top, then tabs Theme (styles Courtside, Arena, Jersey; color themes; Custom; accent; background), Icons (colors for each kind of log and calendar event) and Layout (button, card and tab order). Tap the calorie card on Today to flip it and change goals (calories, macros, water, caffeine limit, sleep); they save as she types, then Done flips it back. Goals are also in Settings. Tapping a ring (Protein, Water, Sleep, Meds) flips that card over to today\'s details, and tapping a number on Trends flips it to show how it is figured.')
   lines.push(`App how-to questions ("how do I...", "where is..."): skip the usual What I'm seeing / Try this sections. Reply with 2 to 4 short numbered steps and nothing else, then put the single most direct place on its own last line as [[show:KEY]]. Pick the place where she actually does it, not Settings when the thing lives elsewhere. Where things are, as KEY = place, tab: what it does: ${Object.entries(SHOW_ME).map(([k, [, t, n, tab]]) => `${k} = ${t}, ${TAB_NAME[tab] || tab} tab: ${n}`).join('; ')}. Base the steps on this map; for example linking a calendar is the Link calendar button on the Plan tab. Only use those keys, never put [[show:KEY]] inside a sentence, and leave it off if none fit.`);
   lines.push(' Settings has Show me around and What\'s new. Reminders include bedtime, meds, game day, the night before something is due, water on game day, and a refuel nudge about 30 minutes after a game ends.');
   const opt = OPTIONAL_MACROS.filter(([k]) => tracks(k)).map(([k, l]) => `${g[k]} g ${l.toLowerCase()}`), off = OPTIONAL_MACROS.filter(([k]) => !tracks(k)).map(([, l]) => l.toLowerCase());
@@ -2298,7 +2449,7 @@ function openAsk(q = '') {
   const beat = `<svg class="ask-beat" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="27"/><path d="M12 33 H23 L27 23 L33 43 L38 29 L41 33 H52"/></svg>`;
   const draw = (thinking = false) => {
     box.innerHTML = (ui.chat.length ? '' : `<div class="chat-hi">${NEWLOOK ? beat : '<div class="chat-big">✨</div>'}<p>Ask anything about how you've been. Pulse reads everything you've logged to answer.</p>
-        <div class="ask-ideas col">${ASK_IDEAS.map(x => `<button class="pr-tag" data-x="idea" data-q="${esc(x)}">${esc(x)}</button>`).join('')}</div></div>`)
+        <div class="ask-ideas col">${ASK_IDEAS.map((x, i) => `<button class="pr-tag" data-x="idea" data-q="${esc(x)}" style="--i:${i}">${esc(x)}</button>`).join('')}</div></div>`)
       + ui.chat.map((m, i) => `<div class="msg ${m.role}${i >= shown ? ' new' : ''}">${m.role === 'user' ? esc(m.content) : fmtAnswer(noShow(m.content)) + (m.err ? [] : pickShow(m.content, ui.chat[i - 1]?.content)).map(k => `<button class="btn soft show-me" data-x="show" data-k="${k}">${NEWLOOK ? icon('target') : ''} Show me</button>`).join('')}</div>`).join('')
       + (thinking ? `<div class="msg assistant thinking">${NEWLOOK ? '<svg class="think-beat" viewBox="0 0 48 16" aria-hidden="true"><path d="M1 9 H13 L16 3 L21 14 L25 6 L28 9 H47"/></svg>' : '<span></span><span></span><span></span>'}</div>` : '');
     shown = ui.chat.length;
@@ -2434,7 +2585,7 @@ const UPDATES = {
   '1.6': {
     kicker: 'Pulse 1.6', title: 'A whole new look',
     sub: 'Same Pulse and every log you saved, with a fresh design you can make your own.',
-    lines: [['ball', 'Courtside: court lines and a basketball + button, in purple'], ['palette', 'Make it yours in Settings → Customize: styles, themes, your own colors, and light, dark or match your phone'], ['target', 'Tap the calorie card to flip it over and change your goals'], ['sun', 'Bigger text, and your own button and tab order'], ['plus', 'An Other option on every list for your own entries'], ['todo', 'Reminders the night before something is due, for water on game day, and to refuel after games'], ['ball', "Game day: tap What's next for a timeline of your day, and check things off as you go"], ['askp', 'Ask Pulse sits in the same corner on every tab, and can show you how to do things in the app']],
+    lines: [['ball', 'Courtside: court lines and a basketball + button, in purple'], ['palette', 'Make it yours in Settings → Customize: styles, themes, your own colors, and light, dark or match your phone'], ['target', 'Tap the calorie card, a ring or a Trends number: it floats up and flips over to your goals or the details'], ['sun', 'Bigger text, and your own button and tab order'], ['plus', 'An Other option on every list for your own entries'], ['todo', 'Reminders the night before something is due, for water on game day, and to refuel after games'], ['ball', "Game day: tap What's next and the game card flips over to a timeline of your day. Check things off as you go"], ['askp', 'Ask Pulse sits in the same corner on every tab, and can show you how to do things in the app']],
     steps: [
       ['#fab', 'The + button', 'Log anything from here: food, water, sleep, meds, training or how you feel.'],
       ['.hero', 'Your goals', 'Tap this card to flip it over and change any goal.'],
@@ -2858,9 +3009,9 @@ function screenTrends() {
     ${DEMO || parseDate(dateStr()).getDay() === 0 ? `<button class="wrapped-btn" data-act="wrapped"><span>▶</span><span class="grow"><b>Your last 7 days, Wrapped</b><small>Tap through your week</small></span></button>` : ''}
     <div class="seg range">${[7, 30, 90].map(r => `<button class="${ui.range === r ? 'on' : ''}" data-act="range" data-r="${r}">${r === 7 ? 'Week' : r === 30 ? 'Month' : '3 months'}</button>`).join('')}</div>
 
-    <section class="card">
+    <section class="card" id="trCal">
       <div class="card-head"><h3>Calories</h3><span class="muted small">${logged.length}/${n} days logged</span></div>
-      <div class="big-stats"><div><b>${fmt(avg('cal'))}</b><span>avg / day</span></div><div><b>${fmt(g.cal)}</b><span>goal</span></div><div><b>${logged.filter(t => Math.abs(t.cal - g.cal) <= g.cal * 0.1).length}</b><span>days on target</span></div></div>
+      <div class="big-stats"><div data-act="statFlip" data-k="avg" role="button"><b>${fmt(avg('cal'))}</b><span>avg / day</span></div><div data-act="statFlip" data-k="goal" role="button"><b>${fmt(g.cal)}</b><span>goal</span></div><div data-act="statFlip" data-k="target" role="button"><b>${logged.filter(t => Math.abs(t.cal - g.cal) <= g.cal * 0.1).length}</b><span>days on target</span></div></div>
       ${barChart({ values: v('cal'), labels, dates, goal: g.cal, colorFn: x => x > g.cal * 1.1 ? 'var(--warn)' : 'var(--purple-3)' })}
       <p class="muted tiny center">Tap a bar to open that day. Dashed line = goal.</p>
     </section>
@@ -2880,9 +3031,9 @@ function screenTrends() {
       </div>` : `<div class="chart-empty">Nothing logged in this range yet</div>`}
     </section>
 
-    <section class="card">
+    <section class="card" id="trBurn">
       <div class="card-head"><h3>Intake vs. burned</h3></div>
-      ${both.length ? `<div class="big-stats"><div><b>${fmt(avgIn)}</b><span>avg eaten</span></div><div><b>${fmt(avgOut)}</b><span>avg burned</span></div><div><b class="${avgIn - avgOut < -300 ? 'warn-t' : ''}">${avgIn - avgOut > 0 ? '+' : ''}${fmt(avgIn - avgOut)}</b><span>difference</span></div></div>
+      ${both.length ? `<div class="big-stats"><div data-act="statFlip" data-k="in" role="button"><b>${fmt(avgIn)}</b><span>avg eaten</span></div><div data-act="statFlip" data-k="out" role="button"><b>${fmt(avgOut)}</b><span>avg burned</span></div><div data-act="statFlip" data-k="net" role="button"><b class="${avgIn - avgOut < -300 ? 'warn-t' : ''}">${avgIn - avgOut > 0 ? '+' : ''}${fmt(avgIn - avgOut)}</b><span>difference</span></div></div>
       ${lineChart({ series: [{ values: totals.map((t, i) => t && days[i].burned ? t.cal : null), color: 'var(--purple-3)' }, { values: days.map((d, i) => totals[i] && d.burned ? d.burned : null), color: 'var(--warn)' }], labels })}
       <div class="legend"><span><i class="dot" style="background:var(--purple-3)"></i>Eaten</span><span><i class="dot" style="background:var(--warn)"></i>Burned</span></div>
       ${avgIn - avgOut < -300 ? `<p class="tip">You're averaging ${fmt(avgOut - avgIn)} cal under what you burn. Under-eating can affect recovery and performance.</p>` : ''}`
@@ -3220,20 +3371,9 @@ const acts = {
   tour: () => startTour(),
   weekDone: d => saveProfile({ ['weekSeen-' + d.d]: true }),
   getIdeas: () => getIdeas(),
-  // Half a turn, swap sides, half a turn back: a card flip that also handles the back being taller.
-  heroFlip: () => {
-    const el = $('.hero'), swap = () => { ui.heroFlip = !ui.heroFlip; render(); };
-    if (!el || calmMotion() || !el.animate) return swap();
-    buzz();
-    let half = false;
-    const turn = () => {
-      if (half) return; half = true;
-      swap();
-      $('.hero')?.animate([{ transform: 'perspective(1000px) rotateY(-90deg)' }, { transform: 'perspective(1000px) rotateY(0deg)' }], { duration: 260, easing: 'cubic-bezier(.2,.9,.3,1)' });
-    };
-    el.animate([{ transform: 'perspective(1000px) rotateY(0deg)' }, { transform: 'perspective(1000px) rotateY(90deg)' }], { duration: 160, easing: 'cubic-bezier(.5,0,1,1)', fill: 'forwards' }).onfinish = turn;
-    setTimeout(turn, 240);
-  },
+  heroFlip: () => flipOpen('.hero', goalsBack, { label: 'Your goals', cls: 'goals-back' }),
+  ringFlip: d => flipOpen('.card.rings', () => ringBack(d.k), { label: 'Today\'s details', live: true }),
+  statFlip: (d, el) => { const sec = el.closest('section[id]'); if (sec) flipOpen('#' + sec.id, () => statBack(d.k), { label: 'How this number works', live: true }); },
   gtTick: d => {
     if (d.auto) return toast('Already checked from what you logged ✓');
     const k = 'gt-' + d.d, got = new Set(profile()?.[k] || []);
@@ -3251,7 +3391,12 @@ const acts = {
       toast('Sent. Check your notifications');
     } catch (e) { toast(e.message || "Couldn't send it"); }
   },
-  gameTip: () => { ui.gameTip = !ui.gameTip; buzz(); queueRender(); },
+  // What's next: the game card floats up and turns over to today's timeline.
+  gameTip: () => {
+    const d = ui.date || dateStr();
+    if (!gameOn(d)) return;
+    flipOpen('.game-banner.gd', () => { const g = gameOn(d); return g ? `<div class="flip-head"><h3>${icon('ball')}What's next</h3><button class="link" data-flip="close">Done</button></div><p class="fb-note">${vsAt(g)} ${esc(g.opp)} · ${gameTime(g)}</p>${gameNudge(d, g)}` : ''; }, { label: "What's next", live: true, cls: 'game-back' });
+  },
   wrapped: d => openWrapped(d.from || addDays(dateStr(), -7), d.to || addDays(dateStr(), -1)),
   jump: d => {
     go(['meal', 'water'].includes(d.to) ? 'food' : 'body');
@@ -3455,6 +3600,12 @@ function accentSet(k, dark) {
   return { fill: hsl(h, s2, l), fill2: hsl(h, s2, l - 8), ink: hsl(h, s2, dark ? 74 : 38), lav: hsl(h, s2, dark ? 72 : 52) };
 }
 const VARS = ['--muted', '--purple-3', '--purple-2', '--accent-ink', '--lav', '--bg', '--card', '--lav-3', '--lav-2', '--r-card', '--zoom', ...CATS.map(c => c[2]), ...EV_KINDS.map(([k]) => '--e-' + k)];
+function fitShort(z = parseFloat(document.documentElement.style.getPropertyValue('--zoom')) || 1) {
+  const h = Math.min(innerHeight, window.visualViewport?.height || innerHeight, document.documentElement.clientHeight || innerHeight);
+  document.documentElement.classList.toggle('short', h / z < 800);
+}
+addEventListener('pageshow', () => fitShort());
+document.addEventListener('visibilitychange', () => { if (!document.hidden) fitShort(); });
 function applyCustom() {
   // A style preview shows the style's own colors, not her saved ones.
   const st = document.documentElement.style, c = PV_STYLE !== null ? {} : custom(), dark = isDark();
@@ -3472,7 +3623,7 @@ function applyCustom() {
   const z = Math.min(+({ s: .93, m: 1, l: 1.08, xl: 1.16 }[c.textSize] || 1), Math.max(1, innerWidth / 320));
   if (c.textSize) st.setProperty('--zoom', String(z));
   document.documentElement.classList.toggle('narrow', innerWidth / z < 360);
-  document.documentElement.classList.toggle('short', innerHeight / z < 800);
+  fitShort(z);
   // Tabs in her order.
   const nav = $('#nav'), order = navOrder();
   order.forEach(t => { const b = nav?.querySelector(`[data-tab="${t}"]`); if (b) nav.appendChild(b); });
@@ -5283,6 +5434,9 @@ function openCustomize(start = '') {
   // Preview the other mode while she's in here; her real setting comes back on close.
   const showMode = m => { mode = m; if (m) document.documentElement.dataset.theme = m; applyCustom(); };
   s.onClose = () => { applyTheme(); queueRender(); };
+  fitShort();
+  requestAnimationFrame(() => { const top = s.$('.cz-top'), b = s.$('.sheet-body');
+    if (top && b && top.offsetHeight > b.clientHeight * .5) document.documentElement.classList.add('short'); });
   const tile = (key, inner, label) => `<button class="cz-tile ${pick === key ? 'on' : ''}" data-x="pick" data-k="${key}"><span class="cz-ic">${inner}</span><span>${label}</span></button>`;
   const EV_SAMPLE = { train: { title: 'Practice' }, class: { title: 'Class' }, game: { game: true }, film: { title: 'Film' }, travel: { title: 'Travel' }, care: { title: 'Treatment' }, other: { title: 'Other' } };
   const CAT_IC = { food: 'food', water: 'water', caf: 'bolt', sleep: 'sleep', meds: 'meds', train: 'train', brick: 'brick', hurt: 'hurt', gut: 'gut', feel: 'feel', journal: 'journal', todo: 'todo' };
@@ -5570,11 +5724,12 @@ function splash(first) {
   el.className = 'splash court';
   // Her greeting and the note are the focus; the court draws in at real proportions (6 units a foot on a 50 ft wide court) and her number sits faint behind them.
   el.innerHTML = `<div class="cs-stage" aria-hidden="true">
-    <svg class="cs-court" viewBox="0 0 300 620" preserveAspectRatio="xMidYMid slice"><circle cx="150" cy="190" r="36"/><line class="l2" x1="-200" y1="190" x2="500" y2="190"/><path class="l3" d="M114 600 V461 H186 V600 M114 461 A36 36 0 0 1 186 461"/><path class="l4" d="M-20 575 H320 M20 575 V515 A133 133 0 0 1 280 515 V575"/></svg></div>
+    <svg class="cs-court" viewBox="0 0 300 620" preserveAspectRatio="xMidYMid slice"><circle cx="150" cy="190" r="36"/><line class="l2" x1="-200" y1="190" x2="500" y2="190"/><path class="l3" d="M114 600 V461 H186 V600 M114 461 A36 36 0 0 1 186 461"/><path class="l4" d="M-20 575 H320 M20 575 V515 A133 133 0 0 1 280 515 V575"/></svg>
+    <svg class="cs-pulse" viewBox="0 0 300 620" preserveAspectRatio="xMidYMid slice"><circle class="cp-ring" cx="150" cy="190" r="36"/><path class="cp-beat" d="M-10 190 H112 l7 -22 l9 54 l9 -74 l9 46 l4 -4 H310"/></svg></div>
     <div class="cs-mid">${num ? `<div class="cs-num" aria-hidden="true">${esc(num)}</div>` : ''}
-    <h1 class="cs-rise" style="animation-delay:.15s">${first ? 'Welcome' : 'Welcome back'}${name ? `, ${esc(name)}` : ''}</h1>
-    <p class="cs-rise" style="animation-delay:.25s">${greeting()} · ${parseDate(t).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}</p>
-    <div class="cs-note cs-rise" style="animation-delay:.35s">${note}</div></div>`;
+    <h1 class="cs-rise" style="animation-delay:.6s">${first ? 'Welcome' : 'Welcome back'}${name ? `, ${esc(name)}` : ''}</h1>
+    <p class="cs-rise" style="animation-delay:.68s">${greeting()} · ${parseDate(t).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}</p>
+    <div class="cs-note cs-rise" style="animation-delay:.76s">${note}</div></div>`;
   document.body.appendChild(el);
   const done = () => { if (el.classList.contains('out')) return; el.classList.add('out'); setTimeout(() => el.remove(), 450); growIn(main); };
   el.addEventListener('click', done);
