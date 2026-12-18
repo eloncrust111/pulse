@@ -129,6 +129,7 @@ function labelFields(root) {
   });
 }
 function openSheet({ title = '', body = '', footer = '', full = false, lock = false, onMount }) {
+  fitGap();
   const wrap = document.createElement('div');
   wrap.className = 'sheet-wrap';
   wrap.innerHTML = `<div class="sheet-backdrop"></div>
@@ -643,7 +644,7 @@ function header(title, sub = '', extra = '') {
   return `<header class="top std-top">${meBtn(title === 'Settings')}${askPill()}<div class="top-row"><div><h1>${title}</h1>${sub ? `<div class="top-sub">${sub}</div>` : ''}</div>${extra ? `<div class="top-r">${extra}</div>` : ''}</div></header>`;
 }
 // Her initial in the corner opens Me (settings, goals, reminders).
-const meBtn = (on = false) => `<button class="me-btn${on ? ' on' : ''}" data-act="tab" data-tab="${on ? 'today' : 'me'}" aria-label="${on ? 'Close settings' : 'Settings'}" aria-pressed="${on}"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7"/><circle cx="12" cy="12" r="6.6"/></svg></button>`;
+const meBtn = (on = false) => `<button class="me-btn${on ? ' on' : ''}" data-act="tab" data-tab="${on ? 'today' : 'me'}" aria-label="${on ? 'Close settings' : 'Settings'}" aria-pressed="${on}"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7"/><circle cx="12" cy="12" r="6.6"/></svg></button><button class="me-btn search-btn" data-act="search" aria-label="Search">${icon('search')}</button>`;
 function dateNav(d) {
   return `<div class="datenav">
       <button class="dn-btn" data-act="day" data-n="-1" aria-label="Previous day">‹</button>
@@ -818,6 +819,300 @@ function statBack(k) {
     <p class="fb-note">${how}</p>
     ${cmp ? `<div class="fb-cmp"><span>${before[0].toUpperCase() + before.slice(1)}</span><b>${cmp[0]}</b></div><p class="fb-note">${ch ? `${sign(ch)}${cmp[2]} compared with ${before}.` : `Same as ${before}.`}</p>`
       : k === 'goal' ? `<button class="btn soft fb-go" data-flip="goals">${icon('pencil')} Change it</button>` : `<p class="fb-note">Nothing logged ${before} to compare with.</p>`}`;
+}
+
+// ===== SEARCH =====
+// One box for everything: spots in the app, her logs, her plan, foods and recipes, and days.
+const sNorm = s => String(s ?? '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[’‘]/g, "'");
+// "eggs" finds "egg", "meds" finds "med".
+const sWords = q => sNorm(q).split(/[^a-z0-9'%]+/).filter(Boolean)
+  .map(w => w.length > 5 && /ing$/.test(w) ? w.slice(0, -3) : w.length > 5 && /ed$/.test(w) ? w.slice(0, -2) : w.length > 3 && /[^s]s$/.test(w) ? w.slice(0, -1) : w);
+// Every word has to show up. A whole word or the start of one counts more than the middle of one.
+function sScore(text, ws) {
+  if (!ws.length) return 0;
+  const t = ' ' + sNorm(text).replace(/[^a-z0-9'%]+/g, ' ') + ' ';
+  let s = 0;
+  for (const w of ws) {
+    const i = t.indexOf(' ' + w);
+    if (i >= 0) s += t.startsWith(w + ' ', i + 1) ? 3 : 2;
+    else if (w.length > 3 && t.includes(w)) s += 1;
+    else return 0;
+  }
+  return s;
+}
+function sMark(text, ws) {
+  const h = esc(text), parts = [...new Set(ws)].filter(w => w.length > 1).sort((a, b) => b.length - a.length).map(w => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+  return parts.length ? h.replace(new RegExp(`(^|[^a-z0-9&#])(${parts.join('|')})`, 'gi'), '$1<mark>$2</mark>') : h;
+}
+const sDay = d => {
+  const t = dateStr();
+  if (d === t) return 'Today';
+  if (d === addDays(t, -1)) return 'Yesterday';
+  if (d === addDays(t, 1)) return 'Tomorrow';
+  const x = parseDate(d);
+  return x.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', ...(x.getFullYear() !== new Date().getFullYear() ? { year: 'numeric' } : {}) });
+};
+// "yesterday", "friday", "last tuesday", "dec 12", "12 december", "12/12"
+const S_MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+function sDate(q) {
+  const s = sNorm(q).trim().replace(/\s+/g, ' '), t = dateStr();
+  const rel = { today: 0, tonight: 0, yesterday: -1, tomorrow: 1, 'last night': -1 };
+  if (s in rel) return addDays(t, rel[s]);
+  let m = s.match(/^(last |next |this )?(sun|mon|tue|wed|thu|fri|sat)[a-z]*$/);
+  if (m) {
+    let diff = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'].indexOf(m[2]) - parseDate(t).getDay();
+    if (m[1] === 'next ') diff = diff > 0 ? diff : diff + 7;
+    else if (m[1] === 'last ') diff = diff < 0 ? diff : diff - 7;
+    else if (!m[1]) diff = diff <= 0 ? diff : diff - 7;
+    return addDays(t, diff);
+  }
+  let mo, day, yr;
+  const mon = w => { const i = S_MONTHS.indexOf(w.slice(0, 3)); return i >= 0 && S_MONTHS[i] !== 'may' || w === 'may' ? i : -1; };
+  if ((m = s.match(/^([a-z]{3,9})\.? (\d{1,2})(?:st|nd|rd|th)?(?:,? (\d{4}))?$/)) && mon(m[1]) >= 0) { mo = mon(m[1]); day = +m[2]; yr = m[3] && +m[3]; }
+  else if ((m = s.match(/^(\d{1,2})(?:st|nd|rd|th)? (?:of )?([a-z]{3,9})(?:,? (\d{4}))?$/)) && mon(m[2]) >= 0) { mo = mon(m[2]); day = +m[1]; yr = m[3] && +m[3]; }
+  else if ((m = s.match(/^(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?$/))) { mo = +m[1] - 1; day = +m[2]; yr = m[3] && (+m[3] < 100 ? 2000 + +m[3] : +m[3]); }
+  else return null;
+  if (mo < 0 || mo > 11 || day < 1 || day > 31) return null;
+  const now = parseDate(t);
+  let d = new Date(yr || now.getFullYear(), mo, day);
+  if (d.getMonth() !== mo) return null;
+  if (!yr && d - now > 183 * 864e5) d = new Date(now.getFullYear() - 1, mo, day);
+  else if (!yr && now - d > 183 * 864e5) d = new Date(now.getFullYear() + 1, mo, day);
+  return dateStr(d);
+}
+function sDaySub(d) {
+  const day = db.get('days', d) || {}, cal = Math.round(sumMacros(dayEntries(d).map(e => e.macros)).cal), g = gameOn(d);
+  return [g ? `${vsAt(g)} ${g.opp}${g.result ? ' · ' + g.result : ''}` : '', cal ? `${fmt(cal)} cal` : '', ...actsOf(day).map(trainLabel), day.sleepMin ? fmtSleep(day.sleepMin) + ' sleep' : '']
+    .filter(Boolean).slice(0, 3).join(' · ') || 'Nothing logged';
+}
+
+// Takes her to a spot and rings it for a moment. find: a selector, a list of
+// selectors to try in order, or { head } for the card with that title.
+function spotlight(tab, find, { date } = {}) {
+  closeAllSheets();
+  if (tab === 'food') ui.foodView = 'log';
+  if (tab === 'plan') ui.planWeek = 0;
+  ui.date = date || dateStr();
+  if (ui.tab !== tab) go(tab); else render();
+  setTimeout(() => {
+    let el = find?.head ? $$('#main .card').find(c => sNorm(c.querySelector('h2, h3, h4')?.textContent).trim() === sNorm(find.head))
+      : [].concat(find).map(s => $(s)).find(Boolean);
+    if (el && !el.offsetParent && el.id !== 'fab') el = el.closest('label, .card');
+    if (!el) return;
+    if (el.id !== 'fab') el.scrollIntoView({ behavior: smoothScroll(), block: 'center' });
+    el.classList.remove('found'); void el.offsetWidth; el.classList.add('found');
+    setTimeout(() => el.classList.remove('found'), 2600);
+  }, 80);
+}
+const goalsSpot = () => { closeAllSheets(); ui.date = dateStr(); if (ui.tab !== 'today') go('today'); else render(); window.scrollTo(0, 0); setTimeout(() => acts.heroFlip(), 380); };
+// Opens Customize on a page and rings one of its sections.
+const czJump = (page, head) => () => {
+  openCustomize(page);
+  setTimeout(() => {
+    const s = sheets[sheets.length - 1], h = s && [...s.el.querySelectorAll('h4.sec')].find(x => sNorm(x.textContent).trim() === sNorm(head));
+    const box = h?.nextElementSibling?.matches('p') ? h.nextElementSibling.nextElementSibling : h?.nextElementSibling;
+    if (!box) return;
+    box.scrollIntoView({ behavior: smoothScroll(), block: 'center' });
+    box.classList.add('found'); setTimeout(() => box.classList.remove('found'), 2600);
+  }, 420);
+};
+const toSpot = (tab, find) => () => spotlight(tab, find);
+const sPlain = s => String(s).replace(/^[^\p{L}\p{N}]+/u, '').trim();
+// [title, where it is, icon, more words she might type, how to get there]
+const SEARCH_SPOTS = () => [
+  ['Your goals', 'Today · calorie card', 'target', 'goal goals daily calories calorie protein carbs fat fiber macros targets change edit', goalsSpot],
+  ['Caffeine limit', 'Your goals', 'bolt', 'caffeine max mg limit coffee energy drink goal', goalsSpot],
+  ['Water goal', 'Your goals', 'water', 'water goal oz ounces hydration', goalsSpot],
+  ['Rings', 'Today', 'target', 'rings protein water sleep meds training details progress', toSpot('today', '.card.rings')],
+  ['Quick log', 'Today', 'plus', 'quick log shortcuts one tap buttons', toSpot('today', '.quick')],
+  ['Up next', 'Today', 'calendar', 'up next schedule today events', toSpot('today', ['.nextup', '.quick'])],
+  ['Log anything', 'The + button', 'plus', 'log add new entry plus button', toSpot('today', '#fab')],
+  ['Next game', 'Today', 'ball', 'next game tip-off opponent upcoming game day timeline', () => { const g = GAMES.find(x => x.date >= dateStr() && !x.result); g ? spotlight('today', ['.game-banner', '.win-card'], { date: g.date }) : openGames(); }],
+  ['Food log', 'Food', 'food', 'food log meals breakfast lunch dinner snacks eaten ate', toSpot('food', '.card.meal')],
+  ['Water', 'Food', 'water', 'water bottle oz hydration log drink', toSpot('food', '.card.water')],
+  ['Caffeine', 'Food', 'bolt', 'caffeine coffee energy drink celsius mg log', toSpot('food', '.caf-card')],
+  ['Meal prep', 'Food', 'bowl', 'meal prep containers batch leftovers', () => activePreps().length ? spotlight('food', '.prep-card') : openPrep({})],
+  ['My foods', 'Food', 'food', 'saved foods favorites my foods list', () => { closeAllSheets(); ui.foodView = 'foods'; go('food'); }],
+  ['Recipes', 'Food', 'utensils', 'recipes my recipes cook', () => { closeAllSheets(); ui.foodView = 'recipes'; go('food'); }],
+  ['New food', 'Food', 'plus', 'add create new food custom nutrition label', () => openFoodForm({ onSaved: f => openFoodDetail(f.id) })],
+  ['New recipe', 'Food', 'plus', 'add create new recipe', () => openRecipeForm({})],
+  ['Scan a barcode', 'Food', 'barcode', 'scan barcode camera package', () => scanFlow({ onFood: f => openFoodDetail(f.id) })],
+  ['Look up a food', 'Food', 'search', 'online database nutrition lookup find food', () => openOnline({ onSaved: f => openFoodDetail(f.id) })],
+  ['Your week', 'Plan', 'calendar', 'week plan schedule days planner this week', toSpot('plan', '.pday.today')],
+  ['Link a calendar', 'Plan', 'calendar', 'link calendar teamworks google icloud canvas ics subscribe linked calendars', () => openCalLinks()],
+  ['Add an event', 'Plan', 'plus', 'new event add class practice meeting', () => openEvent(null)],
+  ['Add a to-do', 'Plan', 'todo', 'new to-do todo task homework assignment due', () => openTodo(null)],
+  ['Games schedule', 'Settings', 'ball', 'games schedule season opponents pilots basketball', () => openGames()],
+  ['Calendar', 'Pick any day', 'calendar', 'calendar month pick a day date', () => openCalendar()],
+  ['Sleep', 'Body', 'sleep', 'sleep bed wake bedtime last night hours log', toSpot('body', '.sleep-card')],
+  ["Tonight's bedtime", 'Body', 'bed', 'bedtime tonight plan wind down', () => openSleepPlan(dateStr())],
+  ['Usual wake-up times', 'Settings', 'clock', 'wake up alarm morning usual times', () => openWakeTimes()],
+  ['Sleep goal', 'Settings · Your setup', 'sleep', 'sleep goal hours need', toSpot('me', '[data-change="sleepGoal"]')],
+  ["Today's training", 'Body', 'train', 'training practice shoot-around shootaround weights workout lift rest day', toSpot('body', '.train-card')],
+  ['Recovery', 'Body', 'heart', 'recovery hrv resting heart rate strain readiness whoop', toSpot('body', '.body-card')],
+  ['Meds & vitamins', 'Body', 'meds', 'meds vitamins pills supplements took checked', toSpot('body', '.card.meds')],
+  ['Edit meds & vitamins', 'Settings', 'meds', 'add change meds vitamins times morning night', () => openMeds()],
+  ['Injuries', 'Body', 'hurt', 'injury injuries hurt pain sore ache body', toSpot('body', '.inj-card')],
+  ['Log where it hurts', 'Body', 'hurt', 'log injury pain sore', () => openInjury(null)],
+  ['Phone brick', 'Body', 'brick', 'brick phone screen time focus', toSpot('body', '.brick-card')],
+  ['How you feel', 'Body', 'feel', 'feel feeling off mood energy dizzy tired shaky', toSpot('body', '.card.feel')],
+  ['Feeling-off log', 'Body', 'feel', 'feeling off history check-ins', () => openFeelHistory()],
+  ['Digestion', 'Body', 'gut', 'digestion stomach gut bloated cramps celiac', toSpot('body', '.card.gut')],
+  ['Stomach logs', 'Body', 'gut', 'stomach logs history gut', () => openGutHistory()],
+  ['Journal', 'Body', 'journal', 'journal notes diary write talk photos', toSpot('body', '.journal-card')],
+  ['Body weight', profile()?.showWeight ? 'Body' : 'Settings · Your setup', 'scale', 'weight scale lbs pounds', () => profile()?.showWeight ? openWeight() : spotlight('me', '[data-k="showWeight"]')],
+  ['Period tracking', 'Settings · Your setup', 'flower', 'period cycle menstrual flow', toSpot('me', '[data-k="showPeriod"]')],
+  ['Apple Health', 'Body', 'heart', 'apple health import steps sync shortcut', () => openHealthGuide()],
+  ['Calorie trends', 'Trends', 'chart', 'calories average intake trend month week days on target', toSpot('trends', '#trCal')],
+  ['Intake vs. burned', 'Trends', 'chart', 'burned calories out net difference active energy', toSpot('trends', '#trBurn')],
+  ['Protein trend', 'Trends', 'chart', 'protein trend average', toSpot('trends', { head: 'Protein' })],
+  ['Macro split', 'Trends', 'chart', 'average macro split carbs fat protein percent', toSpot('trends', { head: 'Average macro split' })],
+  ['Sleep trends', 'Trends', 'chart', 'sleep trend average hours', toSpot('trends', { head: 'Sleep' })],
+  ['Sleep schedule', 'Trends', 'chart', 'sleep schedule bedtime wake times consistency', toSpot('trends', { head: 'Sleep schedule' })],
+  ['Recovery trends', 'Trends', 'chart', 'recovery trend hrv', toSpot('trends', { head: 'Recovery' })],
+  ['Strain', 'Trends', 'chart', 'strain trend', toSpot('trends', { head: 'Strain' })],
+  ['Most-logged foods', 'Trends', 'chart', 'most logged foods favorites top', toSpot('trends', { head: 'Most-logged foods' })],
+  ['What helps you recover', 'Trends', 'chart', 'what helps recover stomach safe foods', toSpot('trends', { head: 'What helps you recover' })],
+  ['What flares it up', 'Trends', 'chart', 'flares triggers stomach injuries patterns', toSpot('trends', { head: 'What flares it up' })],
+  ['Phone brick trends', 'Trends', 'chart', 'brick trend screen time', toSpot('trends', { head: 'Phone brick' })],
+  ['Feeling-off patterns', 'Trends', 'chart', 'feeling off patterns trend', toSpot('trends', { head: 'Feeling off' })],
+  ['Digestion patterns', 'Trends', 'chart', 'digestion patterns stomach trend', toSpot('trends', { head: 'Digestion patterns' })],
+  ...(periodOn() ? [['Cycle', 'Trends', 'flower', 'cycle period trend', toSpot('trends', { head: 'Cycle' })]] : []),
+  ['Customize', 'Settings', 'palette', 'customize theme style look', () => openCustomize()],
+  ['Dark mode', 'Customize', 'sleep', 'dark mode light mode match phone appearance theme night', () => openCustomize()],
+  ['Style', 'Customize', 'palette', 'style courtside arena jersey plain look', czJump('theme', 'Style')],
+  ['Colors', 'Customize', 'palette', 'colors theme color', czJump('theme', 'Colors')],
+  ['Accent color', 'Customize', 'palette', 'accent color purple blue button color', czJump('theme', 'Accent')],
+  ['Background', 'Customize', 'palette', 'background color dark light own', czJump('theme', 'Background')],
+  ['Text size', 'Customize', 'palette', 'text size font bigger larger smaller zoom', czJump('theme', 'Text size')],
+  ['Corners', 'Customize', 'palette', 'corners round sharp soft', czJump('theme', 'Corners')],
+  ['Icon colors', 'Customize', 'palette', 'icon colors category colors', () => openCustomize('colors')],
+  ['Home screen layout', 'Customize', 'grip', 'layout order rearrange home screen cards tabs quick log buttons', () => openCustomize('layout')],
+  ['Notifications', 'Settings', 'bell', 'notifications reminders alerts push turn on', toSpot('me', '.notify-card')],
+  ...NOTIFS.filter(n => n[0] !== 'n_period' || periodOn()).map(([k, l, d]) => [sPlain(l), 'Settings · Notifications', 'bell', 'reminder notification ' + d, toSpot('me', [`[data-k="${k}"]`, '.notify-card'])]),
+  ['Daily goals', 'Settings', 'target', 'daily goals calories protein water', toSpot('me', { head: 'Daily goals' })],
+  ['Your name', 'Settings', 'pencil', 'name profile', toSpot('me', '.card.profile')],
+  ['Download backup', 'Settings', 'download', 'backup export save data download', toSpot('me', '[data-act="backup"]')],
+  ['Restore from backup', 'Settings', 'refresh', 'restore import backup', toSpot('me', '[data-change="restore"]')],
+  ['Save a summary to Photos', 'Settings', 'download', 'summary image share photos instagram', () => openShareImage()],
+  ['Health report', 'For your dietitian or trainer', 'doc', 'report pdf dietitian trainer doctor export', () => exportReport()],
+  ...(sync.enabled && sync.currentUser() ? [['Sign out', 'Settings · Account', 'lock', 'sign out log out account', toSpot('me', '[data-act="signOut"]')]] : []),
+  ["What's new", 'Settings', 'spark', 'whats new updates changes version', () => showUpdate(true)],
+  ['Show me around', 'Settings', 'target', 'tour help how to guide walkthrough', () => startTour()],
+  ['Ask Pulse', 'Top right', 'askp', 'ask question ai help chat', () => openAsk()],
+];
+const S_GROUPS = [['day', 'Go to'], ['spots', 'In the app'], ['plan', 'Plan'], ['foods', 'Foods & recipes'], ['log', 'Food log'], ['body', 'Body & journal']];
+function searchAll(q) {
+  const ws = sWords(q), g = {}, t = dateStr();
+  if (!ws.length) return g;
+  const add = (k, score, r) => { if (score > 0) (g[k] ||= []).push({ ...r, score }); };
+  const snip = (txt, w) => { const s = String(txt), i = Math.max(0, s.toLowerCase().indexOf(w)); return (i > 30 ? '…' : '') + s.slice(Math.max(0, i - 30), i + 70).trim() + (s.length > i + 70 ? '…' : ''); };
+  // Days
+  const d = sDate(q);
+  if (d) add('day', 99, { ic: 'calendar', t: sDay(d), sub: sDaySub(d), go: () => { closeAllSheets(); ui.date = d; go('today'); window.scrollTo(0, 0); } });
+  // Spots in the app
+  SEARCH_SPOTS().forEach(([title, where, ic, more, goTo]) => add('spots', Math.max(sScore(title, ws) * 2, sScore(`${title} ${where} ${more}`, ws)), { ic, t: title, sub: where, go: goTo }));
+  // Plan: games, her events, linked calendars, to-dos
+  const when = date => date >= t ? 1e9 - parseDate(date) / 864e5 : parseDate(date) / 864e5; // soonest upcoming first, then most recent
+  GAMES.forEach(x => add('plan', sScore(`game ${x.home ? 'home vs' : 'away at'} ${x.opp} ${x.venue || ''} ${x.where || ''}`, ws), {
+    ic: 'ball', t: `${vsAt(x)} ${x.opp}`, sub: [sDay(x.date), x.result || (x.time ? gameTime(x, true) : ''), x.venue || x.where].filter(Boolean).join(' · '), rank: when(x.date),
+    go: () => x.result ? openGames() : spotlight('today', ['.game-banner', '.win-card'], { date: x.date }) }));
+  const lo = addDays(t, -90), hi = addDays(t, 180), seen = new Set();
+  const own = db.list('events'), gone = new Set(own.map(e => e.replaces).filter(Boolean));
+  [...own.filter(e => !e.deleted), ...calLinks().flatMap(l => (calCache(l.id)?.events || []).filter(e => !gone.has(e.id)).map(e => ({ ...e, cal: l.name })))]
+    .filter(e => e.date >= lo && e.date <= hi && !seen.has(e.id + e.date) && seen.add(e.id + e.date))
+    .forEach(e => add('plan', sScore(`${e.title} ${e.where || ''} ${e.cal || ''}`, ws), {
+      ic: 'calendar', t: sPlain(e.title) || 'Event', sub: [sDay(e.date), e.start ? fmtTime(e.start) : 'All day', e.where].filter(Boolean).join(' · '), rank: when(e.date), go: () => openEvent(e.id, e.date) }));
+  db.list('todos').forEach(x => add('plan', sScore(`to-do todo ${x.title} ${x.cls || ''}`, ws), {
+    ic: 'todo', t: x.title, sub: [x.done ? 'Done' : '', x.cls, x.due ? sDay(x.due) : ''].filter(Boolean).join(' · '), rank: x.due ? when(x.due) : 0, go: () => openTodo(x.id, x.due) }));
+  // Saved foods, recipes and meal preps, each with a Log button
+  const log = (kind, obj) => () => openAmount({ item: itemFor(kind, obj), meal: defaultMeal(), date: dateStr(), onAdded: () => go('today') });
+  db.list('foods').forEach(f => { const sc = sScore(`${f.name} ${f.brand || ''}`, ws); add('foods', sc && sc + (f.fav ? 1 : 0), { ic: 'food', t: f.name, sub: `${f.brand ? f.brand + ' · ' : ''}${fmt(num(f.cal))} cal / ${fmt(num(f.servingG))} g`, go: () => openFoodDetail(f.id), log: log('food', f) }); });
+  db.list('recipes').forEach(r => add('foods', sScore(`recipe ${r.name}`, ws), { ic: 'utensils', t: r.name, sub: `Recipe${r.ingredients?.length ? ` · ${plural(r.ingredients.length, 'ingredient')}` : ''}`, go: () => openRecipeDetail(r.id), log: log('recipe', r) }));
+  activePreps().forEach(p => { const it = prepItem(p); add('foods', sScore(`meal prep ${it.name}`, ws), { ic: 'bowl', t: it.name, sub: `Meal prep · ${fmt(p.left)} left`, go: () => openPrep({ prep: p }) }); });
+  // Food log: one row per food, from her latest time logging it
+  const byName = {};
+  db.list('entries').forEach(e => { if (!e.name) return; const k = sNorm(e.name).trim(), b = byName[k] ||= { e, n: 0 }; b.n++; if ((e.date + (e.time || '')) > (b.e.date + (b.e.time || ''))) b.e = e; });
+  Object.values(byName).forEach(({ e, n }) => add('log', sScore(e.name, ws), {
+    ic: e.macros?.caf && !e.macros?.p ? 'bolt' : 'food', t: e.name, rank: parseDate(e.date) / 864e5,
+    sub: [sDay(e.date), mealById(e.meal).name, e.macros?.cal ? `${fmt(Math.round(e.macros.cal))} cal` : '', n > 1 ? `logged ${n} times` : ''].filter(Boolean).join(' · '),
+    go: () => spotlight('food', [`[data-act="editEntry"][data-id="${e.id}"]`, '.card.meal'], { date: e.date }) }));
+  // Body: journal, stomach, feeling off, injuries, training, meds
+  db.list('days').forEach(day => {
+    if (day.notes) add('body', sScore(`journal ${day.notes}`, ws), { ic: 'journal', t: `Journal · ${sDay(day.date)}`, sub: snip(day.notes, ws[0]), rank: parseDate(day.date) / 864e5, go: () => openJournal(day.date) });
+    actsOf(day).forEach(k => add('body', sScore(`training ${trainLabel(k)}`, ws) && sScore(trainLabel(k), ws), { ic: k === 'shoot' ? 'hoop' : k === 'rest' ? 'rest' : 'train', t: trainLabel(k), sub: `${sDay(day.date)} · Training`, rank: parseDate(day.date) / 864e5, go: () => spotlight('body', '.train-card', { date: day.date }) }));
+  });
+  db.list('stomach').forEach(x => add('body', sScore(`stomach log gut ${[].concat(x.symptoms || [], x.context || []).join(' ')} ${x.where || ''} ${x.notes || ''}`, ws), {
+    ic: 'gut', t: [].concat(x.symptoms || []).join(', ') || 'Stomach log', sub: [sDay(x.date), x.time ? fmtTime(x.time) : '', 'Stomach log'].filter(Boolean).join(' · '), rank: parseDate(x.date) / 864e5, go: () => openGut({ ep: x }) }));
+  db.list('feel').forEach(x => add('body', sScore(`feeling off ${[].concat(x.feelings || [], x.context || []).join(' ')} ${x.notes || ''}`, ws), {
+    ic: 'feel', t: [].concat(x.feelings || []).join(', ') || 'Feeling off', sub: [sDay(x.date), x.time ? fmtTime(x.time) : '', 'Feeling off'].filter(Boolean).join(' · '), rank: parseDate(x.date) / 864e5, go: () => openFeel({ log: x }) }));
+  db.list('injuries').forEach(x => add('body', sScore(`injury hurt ${spotName(x)} ${x.kind || ''} ${x.notes || ''}`, ws), {
+    ic: 'hurt', t: `${spotName(x)[0].toUpperCase()}${spotName(x).slice(1)} · ${String(x.kind || 'pain').toLowerCase()}`, sub: [sDay(x.date), x.pain ? `${x.pain}/10` : '', 'Injury'].filter(Boolean).join(' · '), rank: parseDate(x.date) / 864e5, go: () => openInjury(x.id) }));
+  medList().forEach(m => add('body', sScore(`meds vitamin ${m.name}`, ws), { ic: 'meds', t: m.name, sub: 'Meds & vitamins', go: () => openMeds() }));
+  for (const k in g) g[k].sort((a, b) => b.score - a.score || (b.rank || 0) - (a.rank || 0));
+  return g;
+}
+const recentSearches = () => { try { return JSON.parse(localStorage.getItem('pulseSearch') || '[]'); } catch { return []; } };
+function openSearch(q0 = '') {
+  let q = q0, more = {}, rows = [];
+  const s = openSheet({ title: 'Search', full: true,
+    body: `<div class="srch-top"><label class="srch-box">${icon('search')}<input id="sq" type="search" placeholder="Search Pulse" aria-label="Search Pulse" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" value="${esc(q)}"><button type="button" class="srch-clr" data-x="clr" aria-label="Clear" hidden>${icon('x')}</button></label></div><div id="sr" aria-live="polite"></div>` });
+  s.$('.sheet').classList.add('search-sheet');
+  const inp = s.$('#sq'), box = s.$('#sr');
+  const remember = () => { const v = q.trim(); if (v.length < 2) return; try { localStorage.setItem('pulseSearch', JSON.stringify([v, ...recentSearches().filter(x => sNorm(x) !== sNorm(v))].slice(0, 6))); } catch {} };
+  const chips = list => `<div class="chips">${list.map(x => `<button class="chip" data-q="${esc(x)}">${esc(x)}</button>`).join('')}</div>`;
+  const row = (r, ws) => { const i = rows.push(r) - 1;
+    return `<div class="sr-row"><button class="sr" data-r="${i}"><span class="sr-ic">${icon(r.ic)}</span><span class="grow"><span class="sr-t">${sMark(r.t, ws)}</span>${r.sub ? `<span class="sr-s">${esc(r.sub)}</span>` : ''}</span></button>${r.log ? `<button class="btn soft sr-log" data-log="${i}">Log</button>` : ''}</div>`; };
+  const draw = () => {
+    rows = [];
+    s.$('[data-x="clr"]').hidden = !q;
+    const ws = sWords(q);
+    if (!ws.length) {
+      const rec = recentSearches();
+      box.innerHTML = `${rec.length ? `<h4 class="sec">Recent</h4>${chips(rec)}` : ''}<h4 class="sec">Try</h4>${chips(['Protein goal', 'Next game', 'Yesterday', 'Stomach logs', 'Dark mode', 'Link calendar', 'Text size', 'Chicken'])}`;
+      return;
+    }
+    const g = searchAll(q), order = S_GROUPS.filter(([k]) => g[k]?.length).sort((a, b) => (a[0] === 'day' ? -1 : b[0] === 'day' ? 1 : g[b[0]][0].score - g[a[0]][0].score));
+    const tail = [{ ic: 'askp', t: `Ask Pulse "${q.trim()}"`, sub: 'Answers from your logs', go: () => openAsk(q.trim()) },
+      { ic: 'search', t: `Look up "${q.trim()}" online`, sub: 'Nutrition for any food', go: () => openOnline({ q: q.trim(), onSaved: f => openFoodDetail(f.id) }) }];
+    box.innerHTML = (order.length ? '' : `<p class="sr-none">Nothing in Pulse matches "${esc(q.trim())}" yet.</p>`) + order.map(([k, label]) => {
+      const list = g[k], n = more[k] ? list.length : Math.min(list.length, k === 'spots' ? 5 : 4);
+      return `<div class="sr-g"><h4 class="sec">${label}</h4><div class="sr-list">${list.slice(0, n).map(r => row(r, ws)).join('')}${list.length > n ? `<button class="sr-more" data-more="${k}">Show all ${list.length}</button>` : ''}</div></div>`;
+    }).join('') + `<div class="sr-g"><div class="sr-list">${tail.map(r => row(r, [])).join('')}</div></div>`;
+  };
+  const pick = (r, how = 'go') => { remember(); s.close(); setTimeout(r[how], 0); };
+  inp.addEventListener('input', () => { q = inp.value; more = {}; draw(); s.$('.sheet-body').scrollTop = 0; });
+  inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); if (rows[0] && q.trim()) pick(rows[0]); else inp.blur(); } });
+  s.on('click', '[data-r]', el => pick(rows[+el.dataset.r]));
+  s.on('click', '[data-log]', el => pick(rows[+el.dataset.log], 'log'));
+  s.on('click', '[data-more]', el => { more[el.dataset.more] = 1; draw(); });
+  s.on('click', '[data-x="clr"]', () => { inp.value = q = ''; draw(); inp.focus(); });
+  s.on('click', '[data-q]', el => { inp.value = q = el.dataset.q; draw(); });
+  // Scrolling the results puts the keyboard away.
+  s.$('.sheet-body').addEventListener('touchmove', e => { if (e.target !== inp && document.activeElement === inp) inp.blur(); }, { passive: true });
+  draw();
+  inp.focus();
+}
+
+// iOS 26-27 Home Screen apps can open shorter than the screen, with a bar iOS paints
+// under the page that nothing can draw into (WebKit bug 301994). Sheets then end in
+// their own background color, so the bar reads as part of the sheet, not a gap.
+function iosGap() {
+  if (!isStandalone() || !/iPhone|iPad/.test(navigator.userAgent) || !matchMedia('(orientation: portrait)').matches) return 0;
+  if (window.visualViewport && visualViewport.height < innerHeight - 80) return 0; // keyboard up
+  return Math.max(0, screen.height - innerHeight);
+}
+function fitGap() { const gap = iosGap(); document.documentElement.classList.toggle('ios-gap', gap > 16 && gap < 160); }
+addEventListener('resize', fitGap);
+addEventListener('pageshow', fitGap);
+// Dev only: what the phone reports, to check the bar above.
+function screenCheck() {
+  const pr = document.createElement('div');
+  pr.style.cssText = 'position:fixed;visibility:hidden;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)';
+  document.body.appendChild(pr);
+  const cs = getComputedStyle(pr), out = `Screen ${screen.height} · app ${innerHeight} · iOS bar ${iosGap()} · safe area ${parseFloat(cs.paddingTop)}/${parseFloat(cs.paddingBottom)} · ${isStandalone() ? 'Home Screen app' : 'browser'}`;
+  pr.remove();
+  return out;
 }
 
 // ===== TODAY =====
@@ -2275,7 +2570,7 @@ function askContext() {
   // Things she typed in herself with "Other", so the model treats them as hers and not as typos.
   { const mine = Object.entries(profile()?.myOpts || {}).filter(([, v]) => v.length), names = { feel: 'feelings', sym: 'stomach symptoms', ctx: 'what was going on', where: 'stomach spots', duration: 'how long', hurt: 'kinds of hurt', spot: 'body spots', tags: 'food tags', train: 'training' };
     if (mine.length) lines.push(`Options she added herself: ${mine.map(([k, v]) => `${names[k] || k}: ${v.join(', ')}`).join('; ')}.`); }
-  lines.push('About the app, if she asks how to do something: tabs are Today, Food, Plan, Body and Trends, plus Settings behind the gear (top left on every tab; Ask Pulse is top right). On game day, What\'s next on the game card opens a timeline of her day that checks off from her logs, and she can tap a step to check it. The + button (on every tab except Settings) opens the log menu: Food, Water, Caffeine, Sleep, Meds, Training, Brick, Hurt, Stomach, Feeling off, Journal and To-do; the same buttons sit on Today. Swipe between tabs; hold a tab for its shortcuts. Inside each log, the lists (symptoms, feelings, what was going on, where it hurts, kind of hurt, training, food tags) end with an Other chip: tap it, type her own, and it stays in that list. Only describe app steps listed here; do not invent menus. Settings > Customize has Match phone, Light or Dark at the top, then tabs Theme (styles Courtside, Arena, Jersey; color themes; Custom; accent; background), Icons (colors for each kind of log and calendar event) and Layout (button, card and tab order). Tap the calorie card on Today to flip it and change goals (calories, macros, water, caffeine limit, sleep); they save as she types, then Done flips it back. Goals are also in Settings. Tapping a ring (Protein, Water, Sleep, Meds) flips that card over to today\'s details, and tapping a number on Trends flips it to show how it is figured.')
+  lines.push('About the app, if she asks how to do something: tabs are Today, Food, Plan, Body and Trends, plus Settings behind the gear (top left on every tab; Ask Pulse is top right). The magnifying glass next to the gear searches everything: spots in the app, foods, logs, plans and days, and takes her right to it. On game day, What\'s next on the game card opens a timeline of her day that checks off from her logs, and she can tap a step to check it. The + button (on every tab except Settings) opens the log menu: Food, Water, Caffeine, Sleep, Meds, Training, Brick, Hurt, Stomach, Feeling off, Journal and To-do; the same buttons sit on Today. Swipe between tabs; hold a tab for its shortcuts. Inside each log, the lists (symptoms, feelings, what was going on, where it hurts, kind of hurt, training, food tags) end with an Other chip: tap it, type her own, and it stays in that list. Only describe app steps listed here; do not invent menus. Settings > Customize has Match phone, Light or Dark at the top, then tabs Theme (styles Courtside, Arena, Jersey; color themes; Custom; accent; background), Icons (colors for each kind of log and calendar event) and Layout (button, card and tab order). Tap the calorie card on Today to flip it and change goals (calories, macros, water, caffeine limit, sleep); they save as she types, then Done flips it back. Goals are also in Settings. Tapping a ring (Protein, Water, Sleep, Meds) flips that card over to today\'s details, and tapping a number on Trends flips it to show how it is figured.')
   lines.push(`App how-to questions ("how do I...", "where is..."): skip the usual What I'm seeing / Try this sections. Reply with 2 to 4 short numbered steps and nothing else, then put the single most direct place on its own last line as [[show:KEY]]. Pick the place where she actually does it, not Settings when the thing lives elsewhere. Where things are, as KEY = place, tab: what it does: ${Object.entries(SHOW_ME).map(([k, [, t, n, tab]]) => `${k} = ${t}, ${TAB_NAME[tab] || tab} tab: ${n}`).join('; ')}. Base the steps on this map; for example linking a calendar is the Link calendar button on the Plan tab. Only use those keys, never put [[show:KEY]] inside a sentence, and leave it off if none fit.`);
   lines.push(' Settings has Show me around and What\'s new. Reminders include bedtime, meds, game day, the night before something is due, water on game day, and a refuel nudge about 30 minutes after a game ends.');
   const opt = OPTIONAL_MACROS.filter(([k]) => tracks(k)).map(([k, l]) => `${g[k]} g ${l.toLowerCase()}`), off = OPTIONAL_MACROS.filter(([k]) => !tracks(k)).map(([, l]) => l.toLowerCase());
@@ -2380,6 +2675,7 @@ const SHOW_ME = {
   notifications: ['.notify-card', 'Notifications', 'Turn reminders on and pick which ones you get.', 'me'],
   meds: ['[data-act="editMeds"]', 'Meds', 'Add or change your meds and vitamins.', 'me'],
   settings: ['.me-btn', 'Settings', 'Goals, meds, reminders and more are behind the gear.', 'today'],
+  search: ['.search-btn', 'Search', 'Type anything: a food, a log, a game, a to-do or a setting, and Pulse takes you to it.', 'today'],
 };
 // "[[show:key]]" at the end of an answer becomes a Show me button.
 const showKeys = t => [...String(t).matchAll(/\[\[show:([a-z]+)\]\]/g)].map(m => m[1]).filter(k => SHOW_ME[k]);
@@ -2391,7 +2687,7 @@ const noShow = t => String(t).split('\n').map(l => {
 const SHOW_GUESS = [[/goal|target/, 'goals'], [/calendar|teamworks|canvas|schedule/, 'calendar'], [/caffeine|coffee|energy drink/, 'caffeine'], [/water|hydrat/, 'water'],
   [/notif|remind/, 'notifications'], [/theme|colou?r|dark mode|light mode|customi|background|accent/, 'customize'], [/\bmeds?\b|vitamin|medic|supplement/, 'meds'],
   [/journal/, 'journal'], [/brick/, 'brick'], [/injur|hurt|pain|sore/, 'hurt'], [/sleep|bedtime|nap/, 'sleep'], [/trend|pattern/, 'trends'],
-  [/recipe|my foods|saved food|favorite/, 'foods'], [/game|tip.?off/, 'games'], [/\blog\b|add (a )?food|track/, 'log'], [/setting/, 'settings']];
+  [/recipe|my foods|saved food|favorite/, 'foods'], [/game|tip.?off/, 'games'], [/\blog\b|add (a )?food|track/, 'log'], [/\bsearch|\bfind\b/, 'search'], [/setting/, 'settings']];
 const guessShow = q => /^\s*(how|where|can i|is there a way|help me|what's the way|show me)\b/i.test(q || '') ? SHOW_GUESS.find(([re]) => re.test(q.toLowerCase()))?.[1] : null;
 // The model's pick wins, unless it just said "settings" and her question names something more exact.
 const pickShow = (answer, q) => { const k = showKeys(answer)[0], g = guessShow(q); return [k && !(k === 'settings' && g) ? k : g].filter(Boolean); };
@@ -2585,12 +2881,13 @@ const UPDATES = {
   '1.6': {
     kicker: 'Pulse 1.6', title: 'A whole new look',
     sub: 'Same Pulse and every log you saved, with a fresh design you can make your own.',
-    lines: [['ball', 'Courtside: court lines and a basketball + button, in purple'], ['palette', 'Make it yours in Settings → Customize: styles, themes, your own colors, and light, dark or match your phone'], ['target', 'Tap the calorie card, a ring or a Trends number: it floats up and flips over to your goals or the details'], ['sun', 'Bigger text, and your own button and tab order'], ['plus', 'An Other option on every list for your own entries'], ['todo', 'Reminders the night before something is due, for water on game day, and to refuel after games'], ['ball', "Game day: tap What's next and the game card flips over to a timeline of your day. Check things off as you go"], ['askp', 'Ask Pulse sits in the same corner on every tab, and can show you how to do things in the app']],
+    lines: [['ball', 'Courtside: court lines and a basketball + button, in purple'], ['palette', 'Make it yours in Settings → Customize: styles, themes, your own colors, and light, dark or match your phone'], ['target', 'Tap the calorie card, a ring or a Trends number: it floats up and flips over to your goals or the details'], ['sun', 'Bigger text, and your own button and tab order'], ['plus', 'An Other option on every list for your own entries'], ['todo', 'Reminders the night before something is due, for water on game day, and to refuel after games'], ['ball', "Game day: tap What's next and the game card flips over to a timeline of your day. Check things off as you go"], ['askp', 'Ask Pulse sits in the same corner on every tab, and can show you how to do things in the app'], ['search', 'Search anything from the magnifying glass next to the gear: a food, a log, a game, a to-do or a setting']],
     steps: [
       ['#fab', 'The + button', 'Log anything from here: food, water, sleep, meds, training or how you feel.'],
       ['.hero', 'Your goals', 'Tap this card to flip it over and change any goal.'],
       ['#nav', 'Your tabs', 'Same tabs as before. Swipe left or right to move between them, and hold one for its shortcuts.'],
       ['.me-btn', 'Settings', 'Your goals, meds and reminders are behind the gear, in this corner on every tab.'],
+      ['.search-btn', 'Search', 'Find anything in Pulse: a food, a log, a game, a to-do or a setting. It takes you right to it.'],
       ['.ask-pill', 'Ask Pulse', 'Ask about your food, sleep, stomach or games, or how to do something in the app. It sits in this corner on every tab now.'],
       ['.game-banner.gd', 'Game-day timeline', "Tap What's next to see your whole game day. Things you log check off on their own, and you can tap the rest."],
       ['.cz-entry', 'Customize', 'Pick a style (Courtside, Arena, Jersey), a color theme or your own colors, and switch dark or light.', 'me'],
@@ -3257,7 +3554,7 @@ function screenMe() {
       </div>
       <p class="muted tiny">${plural(db.list('foods').length, 'food')} · ${plural(db.list('recipes').length, 'recipe')} · ${plural(new Set(db.list('entries').map(e => e.date)).size, 'day')} logged</p>
     </section>
-    ${DEV ? `<section class="card dev-card"><h3>${lab('🛠️', 'tool')}Developer mode</h3><p class="muted small">Test version with sample data. Carly's app doesn't change until you say push. Tap any change to see it.</p>
+    ${DEV ? `<section class="card dev-card"><h3>${lab('🛠️', 'tool')}Developer mode</h3><p class="muted small">Test version with sample data. Carly's app doesn't change until you say push. Tap any change to see it.</p><p class="muted tiny">${screenCheck()}</p>
       <div class="whatsnew">${WHATS_NEW.map(([k, t, d], i) => `<button class="wn" data-act="devShow" data-k="${k}"><span class="wn-n">${i + 1}</span><span class="grow"><b>${t}</b><span class="muted tiny">${d}</span></span><span class="chev">›</span></button>`).join('')}</div>
       <button class="btn soft full mt" data-act="devLeave">Leave developer mode</button></section>` : ''}
     <button class="ver" data-act="verTap">Pulse ${APP_VERSION}${DEV ? ' · dev' : ''}</button>
@@ -3369,6 +3666,7 @@ const acts = {
   logWeight: () => openWeight(),
   ask: d => openAsk(d.q || ''),
   tour: () => startTour(),
+  search: () => openSearch(),
   weekDone: d => saveProfile({ ['weekSeen-' + d.d]: true }),
   getIdeas: () => getIdeas(),
   heroFlip: () => flipOpen('.hero', goalsBack, { label: 'Your goals', cls: 'goals-back' }),
@@ -5353,6 +5651,7 @@ async function addJournalPhoto(date, file) {
 // ---------- developer mode: what's new, one tap each ----------
 const WHATS_NEW = [
   ['update', "What's new (1.6)", 'The card and tour she gets on her first open of the new look'],
+  ['search', 'Search', 'Magnifying glass next to the gear: spots in the app, logs, plans, foods and days'],
   ['firstOpen', 'Her first open, start to finish', 'Reloads: the intro, then the what\'s new card'],
   ['nNotify', 'Notifications pop-up', 'Every 3rd open while they are off'],
   ['nHealth', 'Apple Health suggestion', 'Every 2 weeks if not set up, one at a time'],
@@ -5379,6 +5678,7 @@ function devShow(k) {
   ({
     nNotify: () => showNudge('notify'), nHealth: () => showNudge('health'), nCal: () => showNudge('cal'),
     allOn: () => scrollTo2('me', '.all-row'),
+    search: () => openSearch(),
     water: () => { ui.date = dateStr(); ui.foodView = 'log'; scrollTo2('food', '.card.water'); setTimeout(openWater, 700); },
     layout: () => { ui.date = dateStr(); go('today'); },
     update: () => showUpdate(true),

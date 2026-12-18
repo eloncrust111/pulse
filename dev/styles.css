@@ -1176,3 +1176,47 @@ button.fb-row { width: 100%; border: 0; border-top: 1px solid var(--line); backg
 .big-stats > [data-act] { cursor: pointer; border-radius: 10px; transition: background .15s; }
 .big-stats > [data-act]:active { background: var(--lav-3, rgba(127, 127, 127, .12)); }
 @media (prefers-reduced-motion: reduce) { .flip-dim, .flip-face, .flip-card { transition: none; } }
+
+/* ===== Search ===== */
+.today-top .search-btn, .std-top .search-btn { position: absolute; top: calc(max(env(safe-area-inset-top), 20px) + 6px); left: 60px; }
+.me-btn.search-btn .ic { width: 21px; height: 21px; fill: none; stroke-width: 2; }
+.search-sheet .sheet-body { padding-top: 0; }
+.srch-top { position: sticky; top: 0; z-index: 3; background: var(--bg); margin: 0 -16px; padding: 4px 16px 6px; }
+.srch-box { display: flex; align-items: center; gap: 8px; height: 46px; padding: 0 10px 0 12px; border-radius: 14px; background: var(--card); box-shadow: inset 0 0 0 1px var(--line); }
+.srch-box:focus-within { box-shadow: inset 0 0 0 1.5px var(--accent-ink, var(--purple-3)); }
+.srch-box > .ic { flex: none; width: 18px; height: 18px; color: var(--muted); }
+.srch-box input { flex: 1; min-width: 0; height: 100%; border: 0; background: none; padding: 0; color: var(--text); font: inherit; font-size: 16px; outline: none; -webkit-appearance: none; appearance: none; }
+.srch-box input::-webkit-search-cancel-button, .srch-box input::-webkit-search-decoration { -webkit-appearance: none; display: none; }
+.srch-clr { flex: none; width: 24px; height: 24px; border: 0; border-radius: 50%; padding: 0; display: grid; place-items: center; background: var(--lav-3, rgba(127, 127, 127, .16)); color: var(--muted); cursor: pointer; }
+.srch-clr[hidden] { display: none; }
+.srch-clr .ic { width: 12px; height: 12px; }
+#sr .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+#sr h4.sec { margin: 16px 4px 8px; }
+.sr-g h4.sec { margin: 16px 4px 8px; }
+.sr-list { background: var(--card); border-radius: var(--r-card, 16px); box-shadow: var(--shadow); overflow: hidden; }
+.sr-g:last-child { margin-top: 16px; }
+.sr-row { display: flex; align-items: center; }
+.sr-row + .sr-row { border-top: 1px solid var(--line); }
+.sr { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 0; background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.sr:active { background: var(--lav-3, rgba(127, 127, 127, .12)); }
+.sr .grow { min-width: 0; }
+.sr-ic { flex: none; width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; background: var(--lav-3, rgba(127, 127, 127, .12)); color: var(--accent-ink, var(--purple-3)); }
+.sr-ic .ic { width: 17px; height: 17px; }
+.sr-t { display: block; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sr-s { display: block; margin-top: 1px; font-size: 12.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sr mark { background: none; color: var(--accent-ink, var(--purple-3)); }
+.sr-log { flex: none; margin-right: 12px; padding: 7px 14px; font-size: 14px; }
+.sr-more { width: 100%; border: 0; border-top: 1px solid var(--line); background: none; padding: 11px; color: var(--accent-ink, var(--purple-3)); font: inherit; font-size: 14px; cursor: pointer; }
+.sr-none { margin: 18px 4px 0; color: var(--muted); font-size: 14px; }
+/* Where search took her: a ring that settles in, holds, and fades */
+.found { animation: foundRing 2.4s ease both !important; }
+@keyframes foundRing {
+  0% { outline: 3px solid transparent; outline-offset: 12px; }
+  18%, 70% { outline: 3px solid var(--accent-ink, var(--purple-3)); outline-offset: 3px; }
+  100% { outline: 3px solid transparent; outline-offset: 3px; }
+}
+@media (prefers-reduced-motion: reduce) { .found { animation: none; outline: 3px solid var(--accent-ink, var(--purple-3)); outline-offset: 3px; } }
+
+/* iOS Home Screen bar (see iosGap in app.js): sheets end in their own color */
+html.ios-gap .sheet-foot { background: var(--bg); padding-bottom: 12px; }
+.srch-box input, .srch-box input:focus, .srch-box input.filled, .fg-in input, .fg-in input:focus, .fg-in input.filled { border: 0; box-shadow: none; background: none; min-height: 0; }
