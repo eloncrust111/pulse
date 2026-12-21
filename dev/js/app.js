@@ -676,8 +676,15 @@ const dayTop = (title, d, extra = '') => `<header class="top today-top day-top">
 let FLIP = null;
 const flipWait = (an, ms) => Promise.race([an?.finished?.catch(() => {}) || Promise.resolve(), new Promise(r => setTimeout(r, ms))]);
 const FLIP_TURN = [{ transform: 'rotateY(0deg) scale(1)' }, { transform: 'rotateY(90deg) scale(1.06)', offset: .5 }, { transform: 'rotateY(180deg) scale(1)' }];
-// The transform that puts a card sitting at (L, T, W, H) over rectangle r.
-const flipFrom = (r, L, T, W, H) => `translate(${r.left - L}px, ${r.top - T}px) scale(${r.width / W}, ${r.height / H})`;
+// Where a card sitting at (L, T, W, H) starts when it lifts from rectangle r (and ends when it lands there).
+// It's never stretched: one scale for both directions, and the extra height of the big card is
+// clipped off top and bottom, so it grows open around what's on it instead of squishing.
+const flipRad = el => parseFloat(getComputedStyle(el).borderTopLeftRadius) || 18;
+const flipFrom = (r, L, T, W, H, rad) => {
+  const s = r.width / W, e = Math.max(0, (H - r.height / s) / 2);
+  return { transform: `translate(${r.left - L}px, ${r.top - T - s * e}px) scale(${s})`, clipPath: `inset(${e}px 0px ${e}px 0px round ${rad / s}px)` };
+};
+const flipFull = rad => ({ transform: 'none', clipPath: `inset(0px 0px 0px 0px round ${rad}px)` });
 function flipOpen(sel, back, opts = {}) {
   if (FLIP) return;
   const src = $(sel);
@@ -711,7 +718,8 @@ function flipOpen(sel, back, opts = {}) {
   requestAnimationFrame(() => wrap.classList.add('on'));
   if (calm) { inner.style.transform = 'rotateY(180deg)'; return; }
   // Moves and scales on the graphics chip only (no layout each frame), so it stays smooth on a phone.
-  card.animate([{ transform: flipFrom(r, L, T, W, H) }, { transform: 'none' }], { duration: 300, easing: 'cubic-bezier(.2,.8,.2,1)' });
+  const rad = flipRad(front);
+  card.animate([flipFrom(r, L, T, W, H, rad), flipFull(rad)], { duration: 300, easing: 'cubic-bezier(.2,.8,.2,1)' });
   inner.style.transform = 'rotateY(180deg)';
   inner.animate(FLIP_TURN, { duration: 440, delay: 90, easing: 'cubic-bezier(.45,.05,.2,1)', fill: 'backwards' });
 }
@@ -734,7 +742,7 @@ async function flipClose(quick) {
   F.wrap.classList.remove('on');
   const home = r.width && r.bottom > 0 && r.top < innerHeight;
   await flipWait(home
-    ? F.card.animate([{ transform: 'none' }, { transform: flipFrom(r, c.left, c.top, c.width, c.height) }], { duration: 280, easing: 'cubic-bezier(.3,0,.2,1)', fill: 'forwards' })
+    ? F.card.animate([flipFull(flipRad(F.front)), flipFrom(r, c.left, c.top, c.width, c.height, flipRad(F.front))], { duration: 280, easing: 'cubic-bezier(.3,0,.2,1)', fill: 'forwards' })
     : F.card.animate([{ opacity: 1 }, { opacity: 0, transform: 'scale(.96)' }], { duration: 200, fill: 'forwards' }), 400);
   end();
 }
