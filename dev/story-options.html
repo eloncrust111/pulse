@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pulse · Watch your week options</title>
+<!-- Design pass with unslop by Damir Sokolovsky (@heydamir), CC BY 4.0 -->
+<style>
+@font-face { font-family: Geist; src: url(fonts/geist.woff2) format('woff2'); font-weight: 100 900; }
+:root { --bg: #0e0d12; --card: #17161d; --text: #efedf5; --text2: #b9b5c6; --muted: #8e8a9d; --acc: #a596f8; --acc-fill: #6e58e8; --line: rgba(239,237,245,.08); --good: #4cc38a; --ball: #e8823a; }
+* { box-sizing: border-box; }
+body { margin: 0; font-family: Geist, system-ui, sans-serif; background: var(--bg); color: var(--text); padding: 24px 16px 64px; -webkit-font-smoothing: antialiased; }
+.top { max-width: 1100px; margin: 0 auto 28px; }
+.top h1 { font-size: 20px; font-weight: 500; margin: 0; }
+.top p { margin: 6px 0 0; color: var(--muted); font-size: 14px; max-width: 620px; line-height: 1.5; }
+.opt { max-width: 1100px; margin: 0 auto 48px; }
+.opt-h { display: flex; align-items: baseline; gap: 8px; margin: 0 4px 4px; }
+.opt-h span { color: var(--acc); font-size: 14px; }
+.opt-h b { font-weight: 500; font-size: 17px; }
+.opt-p { margin: 0 4px 16px; color: var(--muted); font-size: 13.5px; line-height: 1.5; max-width: 640px; }
+.row { display: flex; gap: 14px; overflow-x: auto; padding: 4px 4px 12px; scroll-snap-type: x mandatory; scrollbar-width: thin; }
+.ph { flex: none; width: 232px; height: 502px; border-radius: 28px; overflow: hidden; position: relative; scroll-snap-align: start; box-shadow: 0 0 0 1px var(--line), 0 12px 30px rgba(0,0,0,.35); }
+.cap { text-align: center; color: var(--muted); font-size: 12px; margin-top: 8px; }
+.ph-wrap { flex: none; }
+.num { font-variant-numeric: tabular-nums; }
+
+/* shared story chrome */
+.bars { position: absolute; top: 14px; left: 12px; right: 12px; display: flex; gap: 3px; z-index: 3; }
+.bars i { flex: 1; height: 2.5px; border-radius: 2px; background: rgba(255,255,255,.25); }
+.bars i.d { background: rgba(255,255,255,.9); }
+.bars i.on { background: linear-gradient(90deg, rgba(255,255,255,.9) 55%, rgba(255,255,255,.25) 55%); }
+.xb { position: absolute; top: 24px; right: 12px; z-index: 3; width: 24px; height: 24px; display: grid; place-items: center; color: rgba(255,255,255,.75); }
+.xb svg { width: 12px; height: 12px; }
+.ic { fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ===== A · Broadcast ===== */
+.A { background: #0d0c12; color: #f2f0f8; }
+.A .court { position: absolute; inset: 0; opacity: .5; }
+.A .court * { fill: none; stroke: rgba(165,150,248,.16); stroke-width: 1.2; }
+.A .in { position: absolute; left: 18px; right: 18px; bottom: 30px; z-index: 2; }
+.A .k { font-size: 12px; color: var(--acc); display: flex; align-items: center; gap: 6px; }
+.A .k::before { content: ''; width: 14px; height: 2px; border-radius: 2px; background: var(--acc); }
+.A.game .k { color: var(--ball); } .A.game .k::before { background: var(--ball); }
+.A .big { font-size: 52px; font-weight: 500; letter-spacing: -.03em; line-height: 1; margin-top: 10px; font-variant-numeric: tabular-nums; }
+.A .big small { font-size: 22px; letter-spacing: -.01em; color: rgba(242,240,248,.6); }
+.A .sub { font-size: 14px; color: rgba(242,240,248,.72); margin-top: 8px; line-height: 1.4; }
+.A .lower { margin-top: 16px; padding-top: 12px; border-top: 1px solid rgba(255,255,255,.1); display: flex; flex-wrap: wrap; gap: 4px 12px; justify-content: space-between; font-size: 12px; color: rgba(242,240,248,.6); }
+.A .lower b { color: #f2f0f8; font-weight: 500; }
+.A .up { color: var(--good); }
+.A .chart { position: absolute; left: 0; right: 0; top: 96px; z-index: 1; }
+.A .chart svg { width: 100%; display: block; overflow: visible; }
+.A .chart .ln { fill: none; stroke: var(--acc); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 400; animation: draw 1.4s cubic-bezier(.3,.7,.2,1) .2s both; }
+.A .chart .ar { fill: rgba(165,150,248,.12); animation: fade .8s ease .9s both; }
+.A .chart .gl { stroke: rgba(255,255,255,.28); stroke-dasharray: 3 4; }
+.A .chart text { fill: rgba(242,240,248,.5); font-size: 10px; font-family: Geist, system-ui, sans-serif; }
+.A .chart .gd { fill: var(--ball); }
+.A .logo { position: absolute; top: 120px; left: 0; right: 0; display: grid; place-items: center; z-index: 1; }
+.A .score { display: flex; align-items: center; gap: 14px; font-size: 56px; font-weight: 500; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.A .score span { font-size: 13px; letter-spacing: 0; color: rgba(242,240,248,.6); display: block; text-align: center; margin-top: 2px; font-weight: 400; }
+.A .score .dash { color: rgba(242,240,248,.3); font-size: 40px; }
+.A .final { position: absolute; top: 232px; left: 0; right: 0; text-align: center; font-size: 11px; letter-spacing: .04em; color: var(--ball); }
+.A .list { display: grid; gap: 10px; margin-top: 14px; }
+.A .list div { display: flex; justify-content: space-between; align-items: baseline; font-size: 14px; padding-bottom: 10px; border-bottom: 1px solid rgba(255,255,255,.08); }
+.A .list span { color: rgba(242,240,248,.65); }
+.A .list b { font-weight: 500; font-variant-numeric: tabular-nums; }
+.A .heart { position: absolute; top: 150px; left: 0; right: 0; }
+.A .heart path { fill: none; stroke: var(--acc); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 500; animation: draw 1.6s cubic-bezier(.4,0,.2,1) .2s both; }
+
+/* ===== B · Scoreboard ===== */
+.B { background: #07070a; color: #f4f1e8; }
+.B .in { position: absolute; inset: 64px 18px 30px; display: flex; flex-direction: column; z-index: 2; }
+.B .k { font-size: 12px; color: #d9a441; display: flex; justify-content: space-between; }
+.B .k span { color: rgba(244,241,232,.5); }
+.B .panel { margin-top: 14px; border-radius: 14px; background: #0f0f14; box-shadow: inset 0 0 0 1px rgba(255,255,255,.06), inset 0 1px 0 rgba(255,255,255,.04); padding: 16px 12px; display: grid; place-items: center; }
+.B .dm { display: block; }
+.B .dm circle { fill: rgba(244,241,232,.07); }
+.B .dm circle.on { fill: #f2b84b; }
+.B.acc .dm circle.on { fill: #b3a6ff; }
+.B .lbl { font-size: 12px; color: rgba(244,241,232,.55); text-align: center; margin-top: 10px; }
+.B .grid7 { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin-top: 16px; }
+.B .grid7 div { display: flex; flex-direction: column; align-items: center; gap: 5px; }
+.B .grid7 i { width: 100%; height: 44px; border-radius: 6px; background: #0f0f14; box-shadow: inset 0 0 0 1px rgba(255,255,255,.05); position: relative; overflow: hidden; }
+.B .grid7 i::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: var(--h); background: #f2b84b; opacity: .85; animation: rise .9s cubic-bezier(.2,.8,.2,1) both; animation-delay: var(--d); transform-origin: bottom; }
+.B .grid7 i.g::after { background: var(--ball); }
+.B .grid7 span { font-size: 10px; color: rgba(244,241,232,.5); }
+.B .foot { margin-top: auto; font-size: 14px; line-height: 1.45; color: rgba(244,241,232,.8); }
+.B .foot b { color: #f4f1e8; font-weight: 500; }
+.B .teams { display: flex; justify-content: space-between; width: 100%; font-size: 12px; color: rgba(244,241,232,.6); margin-bottom: 8px; padding: 0 6px; }
+.B .vs { display: flex; gap: 10px; align-items: center; }
+.B .tick { display: flex; justify-content: space-between; font-size: 13px; padding: 9px 2px; border-bottom: 1px solid rgba(255,255,255,.07); color: rgba(244,241,232,.7); }
+.B .tick b { color: #f2b84b; font-weight: 500; font-variant-numeric: tabular-nums; }
+
+/* ===== C · Color blocks ===== */
+.C { color: #fff; }
+.C.c1 { background: #5a45d6; } .C.c2 { background: #2b2f7a; } .C.c3 { background: #b3501c; } .C.c4 { background: #17161d; }
+.C .in { position: absolute; inset: 64px 20px 30px; display: flex; flex-direction: column; z-index: 2; }
+.C .k { font-size: 13px; color: rgba(255,255,255,.75); }
+.C .big { font-size: 64px; font-weight: 500; letter-spacing: -.035em; line-height: .95; margin-top: 12px; font-variant-numeric: tabular-nums; }
+.C .big small { font-size: 26px; letter-spacing: -.01em; opacity: .7; }
+.C .sub { font-size: 15px; line-height: 1.4; margin-top: 10px; color: rgba(255,255,255,.85); max-width: 180px; }
+.C .art { margin-top: auto; }
+.C .bars7 { display: flex; align-items: flex-end; gap: 7px; height: 130px; }
+.C .bars7 div { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; height: 100%; justify-content: flex-end; }
+.C .bars7 i { width: 100%; border-radius: 6px 6px 3px 3px; background: rgba(255,255,255,.9); height: var(--h); animation: rise .9s cubic-bezier(.2,.8,.2,1) both; animation-delay: var(--d); transform-origin: bottom; }
+.C .bars7 i.lo { background: rgba(255,255,255,.4); }
+.C .bars7 span { font-size: 10px; color: rgba(255,255,255,.7); }
+.C .ball { width: 150px; height: 150px; margin: auto auto 10px; display: block; animation: spin 14s linear infinite; }
+.C .ball * { fill: none; stroke: rgba(255,255,255,.9); stroke-width: 3; }
+.C .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+.C .chips span { font-size: 13px; padding: 7px 11px; border-radius: 10px; background: rgba(255,255,255,.08); box-shadow: inset 0 0 0 1px rgba(255,255,255,.1); }
+.C .chips b { font-weight: 500; color: var(--acc); }
+.C .pill { margin-top: 16px; align-self: flex-start; font-size: 12px; padding: 6px 10px; border-radius: 8px; background: rgba(255,255,255,.16); }
+
+@keyframes draw { from { stroke-dashoffset: 500; } to { stroke-dashoffset: 0; } }
+@keyframes fade { from { opacity: 0; } }
+@keyframes rise { from { transform: scaleY(0); } }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+.replay { display: block; margin: 0 auto 24px; border: 1px solid var(--line); background: var(--card); color: var(--text); border-radius: 999px; padding: 8px 14px; font: inherit; font-size: 14px; cursor: pointer; }
+.credit { max-width: 1100px; margin: 24px auto 0; color: var(--muted); font-size: 12px; text-align: center; }
+</style>
+</head>
+<body>
+<div class="top">
+  <h1>Watch your week, three ways</h1>
+  <p>The tap-through story from the week card. Each option shows four of its slides: the intro, sleep, the game and the wrap-up. Same sample week as the card (Dec 14 to 20). Slides advance on their own and with a tap, like now. Swipe each row sideways on a phone.</p>
+</div>
+<button class="replay" onclick="document.querySelectorAll('.ph').forEach(p=>{p.style.display='none';void p.offsetWidth;p.style.display=''})">Replay the motion</button>
+
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+  <symbol id="court" viewBox="0 0 232 502"><rect x="14" y="40" width="204" height="440" rx="2"/><line x1="14" y1="260" x2="218" y2="260"/><circle cx="116" cy="260" r="34"/><rect x="76" y="40" width="80" height="96"/><circle cx="116" cy="136" r="34"/><rect x="76" y="384" width="80" height="96"/><circle cx="116" cy="384" r="34"/></symbol>
+  <symbol id="ballx" viewBox="0 0 100 100"><circle cx="50" cy="50" r="46"/><path d="M4 50h92M50 4v92M18 18c14 12 14 52 0 64M82 18c-14 12-14 52 0 64"/></symbol>
+</svg>
+
+<!-- A -->
+<section class="opt">
+  <div class="opt-h"><span>A</span><b>Broadcast</b></div>
+  <p class="opt-p">Like a TV stat graphic over the court. Court lines sit faintly behind everything, a short accent line labels each stat, and the number and chart do the work. No floating emoji. It matches the week card you liked (design B): a big number, one chart and what it compares to.</p>
+  <div class="row">
+    <div class="ph-wrap"><div class="ph A">
+      <svg class="court" viewBox="0 0 232 502"><use href="#court"/></svg>
+      <div class="bars"><i class="on"></i><i></i><i></i><i></i><i></i><i></i></div><span class="xb"><svg><use href="#x"/></svg></span>
+      <svg class="heart" viewBox="0 0 232 80"><path d="M0 40 H86 l8 -20 l10 44 l10 -58 l10 38 l6 -4 H232"/></svg>
+      <div class="in"><div class="k">Your week</div><div class="big">Carly</div><div class="sub">Dec 14 – 20 · six highlights</div></div>
+    </div><div class="cap">1 · Intro</div></div>
+
+    <div class="ph-wrap"><div class="ph A">
+      <svg class="court" viewBox="0 0 232 502"><use href="#court"/></svg>
+      <div class="bars"><i class="d"></i><i class="on"></i><i></i><i></i><i></i><i></i></div><span class="xb"><svg><use href="#x"/></svg></span>
+      <div class="chart"><svg viewBox="0 0 232 150">
+        <line class="gl" x1="14" y1="40" x2="218" y2="40"/><text x="14" y="32">9h goal</text>
+        <path class="ar" d="M20 72 C36 64,46 52,52 50 S76 82,85 84 S109 66,117 64 S141 40,150 38 S174 70,183 72 S206 38,214 36 L214 130 L20 130Z"/>
+        <path class="ln" d="M20 72 C36 64,46 52,52 50 S76 82,85 84 S109 66,117 64 S141 40,150 38 S174 70,183 72 S206 38,214 36"/>
+        <circle class="gd" cx="183" cy="72" r="4"/>
+        <text x="20" y="146" text-anchor="middle">M</text><text x="52" y="146" text-anchor="middle">T</text><text x="85" y="146" text-anchor="middle">W</text><text x="117" y="146" text-anchor="middle">T</text><text x="150" y="146" text-anchor="middle">F</text><text x="183" y="146" text-anchor="middle" style="fill:#e8823a">Game</text><text x="214" y="146" text-anchor="middle">S</text>
+      </svg></div>
+      <div class="in"><div class="k">Sleep</div><div class="big">8h 27m</div><div class="sub">a night on average</div>
+        <div class="lower"><span>Best <b>9h 05m</b>, Sat night</span><span class="up">+8 min vs last week</span></div></div>
+    </div><div class="cap">2 · Sleep</div></div>
+
+    <div class="ph-wrap"><div class="ph A game">
+      <svg class="court" viewBox="0 0 232 502"><use href="#court"/></svg>
+      <div class="bars"><i class="d"></i><i class="d"></i><i class="on"></i><i></i><i></i><i></i></div><span class="xb"><svg><use href="#x"/></svg></span>
+      <div class="logo"><div class="score"><div>88<span>Pilots</span></div><div class="dash">–</div><div>58<span>Wyoming</span></div></div></div>
+      <div class="final">Final · Saturday</div>
+      <div class="in"><div class="k">Game day</div><div class="big">W</div><div class="sub">Beat Wyoming at the Chiles Center. You ate your game meal at 11 and slept 8h 10m before it</div></div>
+    </div><div class="cap">3 · The game</div></div>
+
+    <div class="ph-wrap"><div class="ph A">
+      <svg class="court" viewBox="0 0 232 502"><use href="#court"/></svg>
+      <div class="bars"><i class="d"></i><i class="d"></i><i class="d"></i><i class="d"></i><i class="d"></i><i class="on"></i></div><span class="xb"><svg><use href="#x"/></svg></span>
+      <div class="in" style="top:64px;bottom:auto">
+        <div class="k">The week</div>
+        <div class="list">
+          <div><span>Protein goal</span><b>6 of 7 days</b></div>
+          <div><span>Avg sleep</span><b>8h 27m</b></div>
+          <div><span>Recovery</span><b>85%</b></div>
+          <div><span>Training</span><b>9 sessions</b></div>
+          <div><span>Logged</span><b>7 of 7 days</b></div>
+        </div>
+        <div class="sub" style="margin-top:18px"><b style="color:#f2f0f8;font-weight:500">Next week</b> · About 400 cal short a day. A snack after practice closes it</div>
+      </div>
+    </div><div class="cap">4 · Wrap-up</div></div>
+  </div>
+</section>
+
+<!-- B -->
+<section class="opt">
+  <div class="opt-h"><span>B</span><b>Scoreboard</b></div>
+  <p class="opt-p">Each slide is a scoreboard at the arena. The big numbers are drawn in lit dots like a real board, amber for her stats and purple for the team. The week shows as seven small panels. Bold and sporty, and very much a basketball thing.</p>
+  <div class="row">
+    <div class="ph-wrap"><div class="ph B acc">
+      <div class="bars"><i class="on"></i><i></i><i></i><i></i><i></i><i></i></div><span class="xb"><svg><use href="#x"/></svg></span>
+      <div class="in"><div class="k">Your week <span>Dec 14 – 20</span></div>
+        <div class="panel" style="margin-top:80px"><svg class="dm" data-dm="WK 51" data-w="166"></svg></div>
+        <div class="lbl">Week 51 · Carly #11</div>
+        <div class="foot">Six highlights from your week. Tap to go on</div></div>
+    </div><div class="cap">1 · Intro</div></div>
+
+    <div class="ph-wrap"><div class="ph B">
+      <div class="bars"><i class="d"></i><i class="on"></i><i></i><i></i><i></i><i></i></div><span class="xb"><svg><use href="#x"/></svg></span>
+      <div class="in"><div class="k">Sleep <span>avg a night</span></div>
+        <div class="panel"><svg class="dm" data-dm="8H27" data-w="166"></svg></div>
+        <div class="grid7">
+          <div><i style="--h:72%;--d:.1s"></i><span>M</span></div><div><i style="--h:86%;--d:.16s"></i><span>T</span></div><div><i style="--h:58%;--d:.22s"></i><span>W</span></div><div><i style="--h:76%;--d:.28s"></i><span>T</span></div><div><i style="--h:94%;--d:.34s"></i><span>F</span></div><div><i class="g" style="--h:70%;--d:.4s"></i><span>Sat</span></div><div><i style="--h:96%;--d:.46s"></i><span>S</span></div>
+        </div>
+        <div class="foot"><b>+8 min</b> a night vs last week. Best was 9h 05m on Saturday night</div></div>
+    </div><div class="cap">2 · Sleep</div></div>
+
+    <div class="ph-wrap"><div class="ph B acc">
+      <div class="bars"><i class="d"></i><i class="d"></i><i class="on"></i><i></i><i></i><i></i></div><span class="xb"><svg><use href="#x"/></svg></span>
+      <div class="in"><div class="k">Final <span>Saturday</span></div>
+        <div class="panel"><div class="teams"><span>Pilots</span><span>Wyoming</span></div><svg class="dm" data-dm="88-58" data-w="166"></svg></div>
+        <div class="foot" style="margin-top:22px"><b>W at the Chiles Center.</b> Game meal at 11, water goal hit, 8h 10m of sleep the night before</div></div>
+    </div><div class="cap">3 · The game</div></div>
+
+    <div class="ph-wrap"><div class="ph B">
+      <div class="bars"><i class="d"></i><i class="d"></i><i class="d"></i><i class="d"></i><i class="d"></i><i class="on"></i></div><span class="xb"><svg><use href="#x"/></svg></span>
+      <div class="in"><div class="k">Box score <span>your week</span></div>
+        <div style="margin-top:14px">
+          <div class="tick"><span>Protein days</span><b>6/7</b></div>
+          <div class="tick"><span>Avg sleep</span><b>8:27</b></div>
+          <div class="tick"><span>Recovery</span><b>85%</b></div>
+          <div class="tick"><span>Training</span><b>9</b></div>
+          <div class="tick"><span>Days logged</span><b>7/7</b></div>
+        </div>
+        <div class="foot"><b>Next week:</b> about 400 cal short a day. A snack after practice closes it</div></div>
+    </div><div class="cap">4 · Wrap-up</div></div>
+  </div>
+</section>
+
+<!-- C -->
+<section class="opt">
+  <div class="opt-h"><span>C</span><b>Color blocks</b></div>
+  <p class="opt-p">Closest to a Wrapped-style story, cleaned up. Every slide is one solid color with one huge number and one simple drawing: purple for you, deep blue for sleep, orange for game day. No emoji, no blobs, no floating things.</p>
+  <div class="row">
+    <div class="ph-wrap"><div class="ph C c1">
+      <div class="bars"><i class="on"></i><i></i><i></i><i></i><i></i><i></i></div><span class="xb"><svg><use href="#x"/></svg></span>
+      <div class="in"><div class="k">Dec 14 – 20</div><div class="big">Your<br>week,<br>Carly</div><div class="sub">Six things worth seeing</div></div>
+    </div><div class="cap">1 · Intro</div></div>
+
+    <div class="ph-wrap"><div class="ph C c2">
+      <div class="bars"><i class="d"></i><i class="on"></i><i></i><i></i><i></i><i></i></div><span class="xb"><svg><use href="#x"/></svg></span>
+      <div class="in"><div class="k">Sleep</div><div class="big">8h<small> </small>27m</div><div class="sub">a night, 8 minutes more than last week</div>
+        <div class="art"><div class="bars7">
+          <div><i style="--h:68%;--d:.1s"></i><span>M</span></div><div><i style="--h:84%;--d:.16s"></i><span>T</span></div><div><i class="lo" style="--h:52%;--d:.22s"></i><span>W</span></div><div><i style="--h:74%;--d:.28s"></i><span>T</span></div><div><i style="--h:94%;--d:.34s"></i><span>F</span></div><div><i style="--h:70%;--d:.4s"></i><span>S</span></div><div><i style="--h:96%;--d:.46s"></i><span>S</span></div>
+        </div></div></div>
+    </div><div class="cap">2 · Sleep</div></div>
+
+    <div class="ph-wrap"><div class="ph C c3">
+      <div class="bars"><i class="d"></i><i class="d"></i><i class="on"></i><i></i><i></i><i></i></div><span class="xb"><svg><use href="#x"/></svg></span>
+      <div class="in"><div class="k">Saturday</div><div class="big">88–58</div><div class="sub">Pilots win. Wyoming at the Chiles Center</div>
+        <svg class="ball" viewBox="0 0 100 100"><use href="#ballx"/></svg></div>
+    </div><div class="cap">3 · The game</div></div>
+
+    <div class="ph-wrap"><div class="ph C c4">
+      <div class="bars"><i class="d"></i><i class="d"></i><i class="d"></i><i class="d"></i><i class="d"></i><i class="on"></i></div><span class="xb"><svg><use href="#x"/></svg></span>
+      <div class="in"><div class="k">What you nailed</div><div class="big" style="font-size:44px">A strong<br>week</div>
+        <div class="chips"><span><b>6/7</b> protein days</span><span><b>8h 27m</b> sleep</span><span><b>7/7</b> days logged</span><span><b>9</b> sessions</span><span><b>W</b> vs Wyoming</span></div>
+        <div class="pill">Next week · a snack after practice</div></div>
+    </div><div class="cap">4 · Wrap-up</div></div>
+  </div>
+</section>
+<p class="credit">Design pass with unslop by @heydamir</p>
+
+<script>
+// Dot-matrix lettering for the scoreboard option (5 x 7 per character)
+const F = {
+  '0': ['01110','10001','10011','10101','11001','10001','01110'], '1': ['00100','01100','00100','00100','00100','00100','01110'],
+  '2': ['01110','10001','00001','00010','00100','01000','11111'], '3': ['11110','00001','00001','01110','00001','00001','11110'],
+  '4': ['00010','00110','01010','10010','11111','00010','00010'], '5': ['11111','10000','11110','00001','00001','10001','01110'],
+  '6': ['00110','01000','10000','11110','10001','10001','01110'], '7': ['11111','00001','00010','00100','01000','01000','01000'],
+  '8': ['01110','10001','10001','01110','10001','10001','01110'], '9': ['01110','10001','10001','01111','00001','00010','01100'],
+  'H': ['10001','10001','10001','11111','10001','10001','10001'], 'W': ['10001','10001','10001','10101','10101','10101','01010'],
+  'K': ['10001','10010','10100','11000','10100','10010','10001'], '-': ['00000','00000','00000','11111','00000','00000','00000'],
+  ' ': ['00000','00000','00000','00000','00000','00000','00000'],
+};
+document.querySelectorAll('[data-dm]').forEach(svg => {
+  const t = svg.dataset.dm, W = +svg.dataset.w, cols = t.length * 6 - 1, r = W / cols / 2, gap = r * 2;
+  let html = '';
+  [...t].forEach((ch, ci) => (F[ch] || F[' ']).forEach((row, y) => [...row].forEach((v, x) => {
+    const cx = (ci * 6 + x) * gap + r, cy = y * gap + r;
+    html += `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${(r * .78).toFixed(2)}"${v === '1' ? ' class="on"' : ''}/>`;
+  })));
+  svg.setAttribute('viewBox', `0 0 ${W} ${7 * gap}`); svg.setAttribute('width', W); svg.setAttribute('height', 7 * gap);
+  svg.innerHTML = html;
+});
+</script>
+</body>
+</html>

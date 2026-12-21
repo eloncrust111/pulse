@@ -2497,19 +2497,45 @@ function weekCard(date) {
   if (w.brick >= 120) good.push(`${dur(w.brick)} with your phone bricked`);
   if (w.pain != null && lw.pain != null && lw.pain - w.pain >= 1) good.push(`Pain down from ${fmt(lw.pain)} to ${fmt(w.pain)} on average`);
   const short = d => parseDate(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-  return `<section class="card week-card"><button class="pr-x" data-act="weekDone" data-d="${range[1]}" aria-label="Close">✕</button>
-    <div class="card-head"><h3>${lab('📊', 'chart')}Your week</h3><span class="muted small">${short(range[0])} – ${short(range[1])}</span></div>
-    <div class="big-stats"><div><b>${w.sleep != null ? fmtSleep(w.sleep) : '–'}</b><span>avg sleep</span></div><div><b>${w.rec != null ? Math.round(w.rec) + '%' : '–'}</b><span>avg recovery</span></div><div><b>${w.cal != null ? fmt(w.cal) : '–'}</b><span>avg cal</span></div></div>
-    <div class="facts">
-      ${w.games.length ? `<div class="fact"><span>🏀</span><div>${w.games.map(esc).join(' · ')}</div></div>` : ''}
-      <div class="fact"><span>💪</span><div>${w.train} training session${w.train === 1 ? '' : 's'} logged${w.stomach ? ` · ${w.stomach} stomach log${w.stomach === 1 ? '' : 's'}` : ''}</div></div>
-      ${good.length ? `<div class="fact"><span>✅</span><div><b>${rotateDaily('wk-good', ['Went well:', 'Nice work:', 'Best part:', 'Proud of this:'])}</b> ${rotateDaily('wk-good1-' + range[1], good)}</div></div>` : ''}
-      ${good.length > 1 ? `<div class="fact"><span>💜</span><div>${rotateDaily('wk-good2-' + range[1], good.filter(x => x !== rotateDaily('wk-good1-' + range[1], good)))}</div></div>` : ''}
-      ${tryNext[0] ? `<div class="fact"><span>🎯</span><div><b>${rotateDaily('wk-try', ['Try this week:', 'Next week:', 'One thing to try:', 'Focus for next week:'])}</b> ${tryNext[0]}</div></div>` : ''}
-      ${w.sleep != null && lw.sleep != null ? `<p class="muted small wk-vs">Sleep ${vsLast(w.sleep, lw.sleep, v => fmtSleep(Math.round(v)))} · Protein days ${vsLast(w.protein, lw.protein)}</p>` : ''}
-    </div>
-    ${DEMO || parseDate(date).getDay() === 0 ? `<button class="btn primary full" data-act="wrapped" data-from="${range[0]}" data-to="${range[1]}">▶ Watch your week</button>` : ''}
-    <button class="btn soft full mt" data-act="ask" data-q="How did my week go? What should I focus on this week?">${icon('askp')} Ask Pulse about my week</button>
+  const sameMonth = parseDate(range[0]).getMonth() === parseDate(range[1]).getMonth();
+  const span = `${short(range[0])} – ${sameMonth ? parseDate(range[1]).getDate() : short(range[1])}`;
+  // Headline: the week's best line, and the win if there was one.
+  const win = GAMES.find(x => x.date >= range[0] && x.date <= range[1] && x.result?.startsWith('W'));
+  const best = good.length ? rotateDaily('wk-good1-' + range[1], good) : `${w.logged} day${w.logged === 1 ? '' : 's'} logged`;
+  const lead = `${esc(best)}${win ? `, and a <em>win over ${esc(win.opp)}</em>` : ''}`;
+  // Sleep across the seven nights, against her goal, with game day marked.
+  const dates = []; for (let x = range[0]; x <= range[1]; x = addDays(x, 1)) dates.push(x);
+  const sl = dates.map(x => db.get('days', x)?.sleepMin ?? null), goal = sleepGoal(), have = sl.filter(v => v != null);
+  let chart = '';
+  if (have.length >= 3) {
+    const lo = Math.min(goal, ...have) - 40, hi = Math.max(goal, ...have) + 20, X = k => 14 + k * (293 / 6), Y = v => 104 - (v - lo) / (hi - lo) * 92;
+    const pts = sl.map((v, k) => v == null ? null : [X(k), Y(v)]).filter(Boolean);
+    let ln = `M${pts[0][0].toFixed(1)} ${pts[0][1].toFixed(1)}`;
+    for (let k = 1; k < pts.length; k++) { const [x0, y0] = pts[k - 1], [x1, y1] = pts[k], cx = (x0 + x1) / 2; ln += ` C${cx.toFixed(1)} ${y0.toFixed(1)},${cx.toFixed(1)} ${y1.toFixed(1)},${x1.toFixed(1)} ${y1.toFixed(1)}`; }
+    const gd = new Set(dates.map((x, k) => gameOn(x) ? k : -1).filter(k => k >= 0)), gy = Y(goal);
+    chart = `<svg class="wk-chart" viewBox="0 0 321 128" role="img" aria-label="Sleep each night this week">
+      <line class="wk-base" x1="0" y1="104" x2="321" y2="104"/><line class="wk-goal" x1="0" y1="${gy.toFixed(1)}" x2="321" y2="${gy.toFixed(1)}"/><text x="0" y="${(gy - 6).toFixed(1)}">${fmtSleep(goal).replace(' 00m', '')} goal</text>
+      <path class="wk-area" d="${ln} L${pts[pts.length - 1][0].toFixed(1)} 104 L${pts[0][0].toFixed(1)} 104 Z"/><path class="wk-ln" d="${ln}"/>
+      ${sl.map((v, k) => v == null ? '' : `<circle class="${gd.has(k) ? 'wk-gd' : 'wk-dot'}" cx="${X(k).toFixed(1)}" cy="${Y(v).toFixed(1)}" r="${gd.has(k) ? 4.5 : 3.5}"/>`).join('')}
+      ${dates.map((x, k) => `<text class="${gd.has(k) ? 'g' : ''}" x="${X(k).toFixed(1)}" y="122" text-anchor="middle">${gd.has(k) ? 'Game' : parseDate(x).toLocaleDateString('en-US', { weekday: 'narrow' })}</text>`).join('')}
+    </svg>`;
+  }
+  const vs = (now, before, f, unit = '') => { if (now == null || before == null) return ''; const dd = now - before; if (Math.abs(dd) < 0.5) return 'same as last week'; return `<span class="${dd > 0 ? 'up' : 'down'}">${dd > 0 ? '+' : '−'}${f(Math.abs(dd))}${unit}</span> vs last week`; };
+  const mins = v => v >= 60 ? fmtSleep(Math.round(v)) : `${Math.round(v)} min`;
+  const trio = [
+    w.sleep != null && `<div><b>${fmtSleep(w.sleep)}</b><span>avg sleep<br>${vs(w.sleep, lw.sleep, mins)}</span></div>`,
+    w.foodDays && `<div><b>${w.protein} of ${w.foodDays}</b><span>protein days<br>${lw.foodDays ? vs(w.protein, lw.protein, v => fmt(v)) : ''}</span></div>`,
+    w.rec != null ? `<div><b>${Math.round(w.rec)}%</b><span>avg recovery<br>${vs(w.rec, lw.rec, v => Math.round(v), ' pts')}</span></div>`
+      : w.cal != null && `<div><b>${fmt(w.cal)}</b><span>avg cal<br>goal ${fmt(g.cal)}</span></div>`,
+  ].filter(Boolean).join('');
+  return `<section class="card week-card wk2"><button class="pr-x" data-act="weekDone" data-d="${range[1]}" aria-label="Close">✕</button>
+    <div class="wk2-kick">Your week · ${span}</div>
+    <p class="wk2-lead">${lead}</p>
+    ${chart}
+    ${trio ? `<div class="wk2-trio">${trio}</div>` : ''}
+    ${tryNext[0] ? `<div class="wk2-note">${icon('target')}<span><b>Next week</b> · ${esc(tryNext[0])}</span></div>` : ''}
+    <div class="wk2-cta">${DEMO || parseDate(date).getDay() === 0 ? `<button class="btn primary grow" data-act="wrapped" data-from="${range[0]}" data-to="${range[1]}">${icon('play')} Watch your week</button>` : ''}
+      <button class="link wk2-ask" data-act="ask" data-q="How did my week go? What should I focus on this week?">Ask Pulse</button></div>
   </section>`;
 }
 
@@ -3769,8 +3795,12 @@ const acts = {
   ringFlip: d => {
     const list = ringsFor(ui.date || dateStr()), keys = list.map(r => r.k);
     let i = Math.max(0, keys.indexOf(d.k));
-    const dots = () => `<div class="flip-dots">${list.map((r, j) => `<button class="${j === i ? 'on' : ''}" data-flip="page" data-j="${j}" aria-label="${esc(r.l)}"></button>`).join('')}</div>`;
+    let seen = 0; try { seen = +localStorage.getItem('pulseRingSwipe') || 0; localStorage.setItem('pulseRingSwipe', seen + 1); } catch {}
+    const side = (j, cls) => list[j] ? `<button class="fp-side ${cls}" data-flip="page" data-j="${j}">${cls === 'l' ? '‹ ' : ''}${esc(list[j].l)}${cls === 'r' ? ' ›' : ''}</button>` : `<span class="fp-side ${cls}"></span>`;
+    const dots = () => `<div class="flip-pager">${side(i - 1, 'l')}<div class="flip-dots">${list.map((r, j) => `<button class="${j === i ? 'on' : ''}" data-flip="page" data-j="${j}" aria-label="${esc(r.l)}"></button>`).join('')}</div>${side(i + 1, 'r')}</div>${seen < 3 ? '<div class="fp-hint">Swipe left or right for your other rings</div>' : ''}`;
     flipOpen('.card.rings', () => ringBack(keys[i]) + dots(), { label: 'Today\'s details', live: true, pick: d.k, pages: { n: keys.length, get: () => i, set: j => { i = j; } } });
+    // The first few times, the back slides a little to show it moves sideways.
+    if (seen < 3 && !calmMotion()) setTimeout(() => { const s = FLIP?.backEl; s?.animate([{ transform: 'none' }, { transform: 'translateX(-22px)' }, { transform: 'translateX(6px)' }, { transform: 'none' }], { duration: 900, easing: 'cubic-bezier(.4,0,.2,1)' }); }, 900);
   },
   statFlip: (d, el) => { const sec = el.closest('section[id]'); if (sec) flipOpen('#' + sec.id, () => statBack(d.k), { label: 'How this number works', live: true }); },
   gtTick: d => {
