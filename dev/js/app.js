@@ -5458,7 +5458,7 @@ function startApp({ first = false } = {}) {
     let due = false;
     try { due = tourDue(); } catch {}
     // Opened from the Sunday notification? Let her watch the story first.
-    const news = () => document.querySelector('.wrapped') ? setTimeout(news, 1000) : updateDue() ? showUpdate() : maybeNudge();
+    const news = () => document.querySelector('.wrapped, .winscreen') ? setTimeout(news, 1000) : updateDue() ? showUpdate() : maybeNudge();
     if (!quiet && !first && !due) setTimeout(news, 2600);
   });
   refreshResults();
@@ -6329,7 +6329,7 @@ function splash(first) {
   setTimeout(done, ms);
   let due = false;
   try { due = first || tourDue(); } catch {}
-  if (due) { markSeen(); const go = () => document.querySelector('.wrapped') ? setTimeout(go, 1000) : startTour(); setTimeout(go, ms + 500); }
+  if (due) { markSeen(); const go = () => document.querySelector('.wrapped, .winscreen') ? setTimeout(go, 1000) : startTour(); setTimeout(go, ms + 500); }
 }
 
 // ---------- pull to refresh ----------
