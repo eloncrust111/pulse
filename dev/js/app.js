@@ -106,9 +106,11 @@ function toast(msg, ms = 2200, keep = false) {
   if (NEWLOOK) {
     const vis = el => el && el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden';
     const sheets = [...document.querySelectorAll('.sheet-wrap.open > .sheet')].filter(vis), sh = sheets[sheets.length - 1];
-    const below = sh ? (sh.querySelector('.sheet-foot') || sh) : [$('#nav'), $('#fab')].filter(el => vis(el) && !el.hidden).sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top)[0];
+    // A pop-up's buttons count only while they're at its bottom (with the iOS bar they move up under the title).
+    const ft = sh?.querySelector('.sheet-foot'), low = ft && ft.getBoundingClientRect().bottom >= sh.getBoundingClientRect().bottom - 2 ? ft : null;
+    const below = sh ? (low || sh) : [$('#nav'), $('#fab')].filter(el => vis(el) && !el.hidden).sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top)[0];
     const top = below ? below.getBoundingClientRect().top : innerHeight;
-    t.style.bottom = Math.max(12, innerHeight - (sh && !sh.querySelector('.sheet-foot') ? innerHeight : top) + 10) + 'px';
+    t.style.bottom = Math.max(12, innerHeight - (sh && !low ? innerHeight : top) + 10) + 'px';
   }
   t.classList.add('show');
   clearTimeout(toast._t);

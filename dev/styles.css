@@ -1281,3 +1281,10 @@ html.ios-gap .sheet-foot { background: var(--bg); padding-bottom: 12px; }
 html.ios-gap .sheet-body { padding-bottom: 8px; }
 html.ios-gap .sheet-foot { padding-bottom: 8px; }
 html.ios-gap .cz-reset { margin-bottom: 0; }
+/* With the iOS bar there, a pop-up's buttons sit under its title instead of floating above the bar.
+   A chat box, "Are you sure?" and short yes/later prompts keep theirs at the bottom. */
+html.ios-gap .sheet-grab { order: 0; }
+html.ios-gap .sheet-head { order: 1; }
+html.ios-gap .sheet-body { order: 3; }
+html.ios-gap .sheet-foot { order: 4; }
+html.ios-gap .sheet-foot:not(:has(form, input, textarea, .nudge-btns, [data-x="yes"])) { order: 2; margin-top: 0; border-top: 0; border-bottom: 1px solid var(--line); padding: 2px 16px 12px; }
