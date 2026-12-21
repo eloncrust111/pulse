@@ -1277,3 +1277,7 @@ html.ios-gap .sheet-foot { background: var(--bg); padding-bottom: 12px; }
 .cz-done { font-size: 16px; font-weight: 500; padding: 6px 0; }
 .cz-reset { margin: 22px 0 8px; }
 .cz-dev { text-align: center; margin: 4px 0 0; font-variant-numeric: tabular-nums; }
+/* With the iOS bar there, pop-ups don't add space of their own on top of it. */
+html.ios-gap .sheet-body { padding-bottom: 8px; }
+html.ios-gap .sheet-foot { padding-bottom: 8px; }
+html.ios-gap .cz-reset { margin-bottom: 0; }
