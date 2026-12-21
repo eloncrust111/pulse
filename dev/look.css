@@ -666,7 +666,8 @@ button.link { background: none; border: 0; -webkit-appearance: none; appearance:
 .link-btn { padding: 12px 0; margin-top: 0; }
 #toast { top: auto; bottom: calc(110px + var(--sab)); transform: translate(-50%, 8px); }
 #toast.show { transform: translate(-50%, 0); }
-.cz-top { position: sticky; top: -4px; z-index: 3; background: var(--bg); margin: -4px -16px 0; padding: 4px 16px 2px; }
+/* The preview, Light/Dark and the tabs scroll with the rest, on every tab. */
+.cz-top { position: static; background: none; margin: 0; padding: 0; }
 .cz-top .cz-tabs { margin-bottom: 6px; }
 .cz-grid > .cz-picker { grid-column: 1 / -1; margin: 0; }
 @media (max-height: 760px) {

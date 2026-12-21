@@ -1383,3 +1383,7 @@ button.fb-row { width: 100%; border: 0; border-top: 1px solid var(--line); backg
 .cb-tip { margin-top: 16px; display: inline-block; font-size: 14px; padding: 8px 12px; border-radius: 10px; background: rgba(255, 255, 255, .14); }
 .cb-sign { font-size: 13px; opacity: .6; }
 @media (prefers-reduced-motion: reduce) { .wrapped.cb .wr-body > *, .cb-ball, .cb-beat path { animation: none; } .wrapped.cb { transition: none; } }
+/* Rings back: the page beside the current one while she swipes */
+.flip-back { overflow: hidden; }
+.flip-peek { position: absolute; top: 0; left: 0; width: 100%; overflow: hidden; pointer-events: none; }
+.flip-scroll { will-change: transform; }

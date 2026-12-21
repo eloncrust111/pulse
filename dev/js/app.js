@@ -726,13 +726,25 @@ function flipOpen(sel, back, opts = {}) {
   wrap.addEventListener('focusin', flipKb); wrap.addEventListener('focusout', () => setTimeout(flipKb, 60));
   addEventListener('keydown', flipKey);
   if (opts.pages) {
-    let sx = 0, sy = 0, on = false;
-    backEl.addEventListener('touchstart', e => { const t = e.touches[0]; sx = t.clientX; sy = t.clientY; on = true; }, { passive: true });
-    backEl.addEventListener('touchend', e => {
-      if (!on) return; on = false;
-      const t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy;
-      if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.3) flipPage(dx < 0 ? 1 : -1);
+    let sx = 0, sy = 0, t0 = 0, axis = '', dx = 0;
+    backFace.addEventListener('touchstart', e => {
+      if (FLIP?.sliding || e.touches.length > 1) { axis = 'no'; return; }
+      const t = e.touches[0]; sx = t.clientX; sy = t.clientY; t0 = performance.now(); axis = ''; dx = 0;
     }, { passive: true });
+    backFace.addEventListener('touchmove', e => {
+      if (axis === 'no' || axis === 'y') return;
+      const t = e.touches[0], mx = t.clientX - sx, my = t.clientY - sy;
+      if (!axis) { if (Math.abs(mx) < 8 && Math.abs(my) < 8) return; axis = Math.abs(mx) > Math.abs(my) ? 'x' : 'y'; if (axis === 'y') return; }
+      dx = mx; flipDrag(dx);
+    }, { passive: true });
+    const up = () => {
+      if (axis !== 'x') { axis = ''; return; }
+      axis = '';
+      const fast = Math.abs(dx) / Math.max(1, performance.now() - t0) > 0.45;
+      if (Math.abs(dx) > card.offsetWidth * 0.28 || (fast && Math.abs(dx) > 24)) flipPage(dx < 0 ? 1 : -1, undefined, dx);
+      else flipSnap(dx);
+    };
+    backFace.addEventListener('touchend', up); backFace.addEventListener('touchcancel', () => { if (axis === 'x') flipSnap(dx); axis = ''; });
   }
   buzz();
   requestAnimationFrame(() => wrap.classList.add('on'));
@@ -772,7 +784,7 @@ function flipClick(e) {
   const x = e.target.closest('[data-flip]');
   if (e.target.classList.contains('flip-dim') || x?.dataset.flip === 'close') return flipClose();
   if (x?.dataset.flip === 'go') { flipClose(true); return quickGo(x.dataset.k); }
-  if (x?.dataset.flip === 'page') return flipPage(0, +x.dataset.j);
+  if (x?.dataset.flip === 'page') return x.dataset.d ? flipPage(+x.dataset.d) : flipPage(0, +x.dataset.j);
   if (x?.dataset.flip === 'goals') { flipClose(true); go('today'); return setTimeout(() => acts.heroFlip(), 380); }
   // Taps that change what the back shows (tracking chips, meds, timeline steps) redraw it.
   if (e.target.closest('[data-act]')) setTimeout(() => flipRefresh(true), 40);
@@ -792,19 +804,59 @@ function flipFit() {
   Object.assign(card.style, { height: H + 'px', top: T + 'px' });
 }
 // Swiping the back of the rings card moves to the next or previous ring.
-function flipPage(dir, to) {
+// The neighbor page sits right beside the current one while she drags.
+function flipPeek(dir) {
+  const F = FLIP, P = F.opts.pages;
+  if (F.peek?.dir === dir) return F.peek.el;
+  F.peek?.el.remove();
+  const at = P.get(), el = document.createElement('div');
+  el.className = 'flip-scroll flip-peek';
+  P.set((at + dir + P.n) % P.n); el.innerHTML = F.back(); P.set(at);
+  F.backFace.appendChild(el);
+  F.peek = { dir, el };
+  return el;
+}
+function flipDrag(dx) {
+  const F = FLIP;
+  if (!F || F.closing || F.sliding) return;
+  const W = F.card.offsetWidth, peek = flipPeek(dx < 0 ? 1 : -1);
+  F.backEl.style.transform = `translate3d(${dx}px,0,0)`;
+  peek.style.transform = `translate3d(${dx + (dx < 0 ? W : -W)}px,0,0)`;
+}
+function flipSnap(dx) {
+  const F = FLIP;
+  if (!F) return;
+  const W = F.card.offsetWidth, peek = F.peek?.el, ease = 'cubic-bezier(.2,.8,.2,1)';
+  F.backEl.animate([{ transform: `translate3d(${dx}px,0,0)` }, { transform: 'none' }], { duration: 240, easing: ease });
+  F.backEl.style.transform = '';
+  if (peek) { const o = dx < 0 ? W : -W; peek.animate([{ transform: `translate3d(${dx + o}px,0,0)` }, { transform: `translate3d(${o}px,0,0)` }], { duration: 240, easing: ease }).finished.catch(() => {}).then(() => { if (F.peek?.el === peek) { peek.remove(); F.peek = null; } }); }
+}
+// Next or previous ring (it loops past the ends), or straight to one with `to`.
+// The current page slides off one side while the new one slides in from the other.
+async function flipPage(dir, to, fromX = 0) {
   const F = FLIP, P = F?.opts.pages;
-  if (!P || F.closing) return;
-  const j = to ?? P.get() + dir;
-  if (j === P.get()) return;
-  if (j < 0 || j >= P.n) { F.backEl.animate([{ transform: 'none' }, { transform: `translateX(${-dir * 10}px)` }, { transform: 'none' }], { duration: 260, easing: 'ease-out' }); return; }
-  const from = j > P.get() ? 1 : -1;
+  if (!P || F.closing || F.sliding || P.n < 2) return;
+  const cur = P.get(), j = to ?? (cur + dir + P.n) % P.n;
+  if (j === cur) return flipSnap(fromX);
+  if (to != null) dir = j > cur ? 1 : -1;
+  F.sliding = true;
+  const W = F.card.offsetWidth, out = dir > 0 ? -W : W, ease = 'cubic-bezier(.2,.8,.2,1)', ms = calmMotion() ? 0 : Math.max(180, 300 * (1 - Math.abs(fromX) / W));
+  // The page coming in, built for the ring she's going to.
+  if (!F.peek || F.peek.dir !== dir || to != null) { F.peek?.el.remove(); F.peek = null; }
+  let peek = F.peek?.el;
+  if (!peek) { P.set(j); peek = document.createElement('div'); peek.className = 'flip-scroll flip-peek'; peek.innerHTML = F.back(); P.set(cur); F.backFace.appendChild(peek); }
+  buzz();
+  const a1 = F.backEl.animate([{ transform: `translate3d(${fromX}px,0,0)` }, { transform: `translate3d(${out}px,0,0)` }], { duration: ms, easing: ease, fill: 'forwards' });
+  const a2 = peek.animate([{ transform: `translate3d(${fromX - out}px,0,0)` }, { transform: 'none' }], { duration: ms, easing: ease, fill: 'forwards' });
+  await Promise.all([a1.finished, a2.finished].map(p => p.catch(() => {})));
+  if (FLIP !== F) return;
   P.set(j);
   F.backEl.innerHTML = F.back();
   F.backEl.scrollTop = 0;
+  F.backEl.style.transform = '';
+  a1.cancel();
+  peek.remove(); F.peek = null; F.sliding = false;
   flipFit();
-  F.backEl.animate([{ transform: `translateX(${from * 40}px)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 240, easing: 'cubic-bezier(.2,.8,.2,1)' });
-  buzz();
 }
 // The keyboard covers the bottom half, so a focused field moves the card up near the top.
 function flipKb() {
@@ -3852,8 +3904,8 @@ const acts = {
     const list = ringsFor(ui.date || dateStr()), keys = list.map(r => r.k);
     let i = Math.max(0, keys.indexOf(d.k));
     let seen = 0; try { seen = +localStorage.getItem('pulseRingSwipe') || 0; localStorage.setItem('pulseRingSwipe', seen + 1); } catch {}
-    const side = (j, cls) => list[j] ? `<button class="fp-side ${cls}" data-flip="page" data-j="${j}">${cls === 'l' ? '‹ ' : ''}${esc(list[j].l)}${cls === 'r' ? ' ›' : ''}</button>` : `<span class="fp-side ${cls}"></span>`;
-    const dots = () => `<div class="flip-pager">${side(i - 1, 'l')}<div class="flip-dots">${list.map((r, j) => `<button class="${j === i ? 'on' : ''}" data-flip="page" data-j="${j}" aria-label="${esc(r.l)}"></button>`).join('')}</div>${side(i + 1, 'r')}</div>${seen < 3 ? '<div class="fp-hint">Swipe left or right for your other rings</div>' : ''}`;
+    const side = (d, cls) => { const r = list[(i + d + list.length) % list.length]; return list.length > 1 ? `<button class="fp-side ${cls}" data-flip="page" data-d="${d}">${cls === 'l' ? '‹ ' : ''}${esc(r.l)}${cls === 'r' ? ' ›' : ''}</button>` : `<span class="fp-side ${cls}"></span>`; };
+    const dots = () => `<div class="flip-pager">${side(-1, 'l')}<div class="flip-dots">${list.map((r, j) => `<button class="${j === i ? 'on' : ''}" data-flip="page" data-j="${j}" aria-label="${esc(r.l)}"></button>`).join('')}</div>${side(1, 'r')}</div>${seen < 3 ? '<div class="fp-hint">Swipe left or right for your other rings</div>' : ''}`;
     flipOpen('.card.rings', () => ringBack(keys[i]) + dots(), { label: 'Today\'s details', live: true, pick: d.k, pages: { n: keys.length, get: () => i, set: j => { i = j; } } });
     // The first few times, the back slides a little to show it moves sideways.
     if (seen < 3 && !calmMotion()) setTimeout(() => { const s = FLIP?.backEl; s?.animate([{ transform: 'none' }, { transform: 'translateX(-22px)' }, { transform: 'translateX(6px)' }, { transform: 'none' }], { duration: 900, easing: 'cubic-bezier(.4,0,.2,1)' }); }, 900);
@@ -5945,6 +5997,7 @@ function openCustomize(start = '') {
     let html = '';
     const st = styleOf(c), own = ownColors(st);
     if (page === 'theme') html = `
+      <div class="cz-lead"><b>Change the look</b><span>Pick a style, a color theme or your own colors, the background, how big the text is and how round the corners are. Light or dark is right above.</span></div>
       <h4 class="sec">Style</h4>
       <div class="cz-styles">${STYLES.map(([k, name, sub]) => `<button class="cz-style ${st === k ? 'on' : ''}" data-x="style" data-k="${k}"><span class="cz-st-sw st-${k}"></span><span class="grow"><b>${name}</b><span class="muted tiny">${sub}</span></span></button>`).join('')}</div>
       ${own ? `<p class="muted tiny">${STYLES.find(x => x[0] === st)[1]} has its own colors. Pick Courtside or Plain to use a color theme.</p>` : `<h4 class="sec">Colors</h4>
@@ -5971,7 +6024,7 @@ function openCustomize(start = '') {
         if (i >= 0) out.splice(Math.min(keys.length, Math.ceil((i + 1) / 4) * 4), 0, picker);
         return `<div class="cz-grid">${out.join('')}</div>`;
       };
-      html = `<p class="muted tiny">Tap one, then pick its color.</p>
+      html = `<div class="cz-lead"><b>Color your icons</b><span>Give each kind of log, calendar event and class its own color. Tap one, then pick its color.</span></div>
         ${gridOf(LOGS, LOGS.map(k => tile(k, CAT_IC[k] === 'brick' ? brickIc() : icon(CAT_IC[k]), LAB[k])))}
         <h4 class="sec">Calendar</h4>
         ${gridOf(EV_KINDS.map(e => 'ev-' + e[0]), EV_KINDS.map(([k, l]) => tile('ev-' + k, evIc(EV_SAMPLE[k]), l.replace(' and lifts', ''))))}
@@ -6016,12 +6069,12 @@ function openCustomize(start = '') {
     setCustom({ themeCustom: true }); buzz(); redraw(el);
     const h = s.$('#czAccent'), b = s.$('.sheet-body');
     // After redraw has pinned the tile in place, glide down to the pickers.
-    if (h && b) setTimeout(() => b.scrollTo({ top: b.scrollTop + s.$('#czAccent').getBoundingClientRect().top - b.getBoundingClientRect().top - s.$('.cz-top').offsetHeight - 8, behavior: smoothScroll() }), 90);
+    if (h && b) setTimeout(() => b.scrollTo({ top: b.scrollTop + s.$('#czAccent').getBoundingClientRect().top - b.getBoundingClientRect().top - 8, behavior: smoothScroll() }), 90);
   });
   s.on('click', '[data-x="pick"]', el => {
     pick = pick === el.dataset.k ? '' : el.dataset.k; draw();
     const p = pick && s.$('.cz-picker');
-    if (p) { p.style.scrollMarginTop = (s.$('.cz-top').offsetHeight + 8) + 'px'; p.style.scrollMarginBottom = '12px'; p.scrollIntoView({ block: 'nearest' }); }
+    if (p) { p.style.scrollMarginTop = '8px'; p.style.scrollMarginBottom = '12px'; p.scrollIntoView({ block: 'nearest' }); }
   });
   s.on('click', '[data-x="theme"]', el => { const [, acc, dt, lt] = THEMES[el.dataset.k]; setCustom({ accent: acc, darkTone: dt, lightTint: lt, cats: {}, evColors: {}, themeCustom: false }); buzz(); redraw(el); });
   s.on('click', '[data-x="style"]', el => { setCustom({ style: el.dataset.k }); buzz(); redraw(el); });
