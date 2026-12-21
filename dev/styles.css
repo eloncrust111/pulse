@@ -1280,3 +1280,14 @@ button.fb-row { width: 100%; border: 0; border-top: 1px solid var(--line); backg
 .cz-done { font-size: 16px; font-weight: 500; padding: 6px 0; }
 .cz-reset { margin: 22px 0 8px; }
 .cz-dev { text-align: center; margin: 4px 0 0; font-variant-numeric: tabular-nums; }
+/* Rings: each one is its own button, and the one she pressed stays marked as the card lifts */
+.rings { gap: 6px; padding: 10px; }
+.rings .gr { padding: 9px 2px 8px; border-radius: 14px; background: color-mix(in srgb, var(--text) 5%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 6%, transparent); cursor: pointer; transition: transform .12s, background .15s; }
+.rings .gr:active { transform: scale(.95); background: color-mix(in srgb, var(--accent-ink, var(--purple-3)) 14%, transparent); }
+.rings .gr.picked { background: color-mix(in srgb, var(--accent-ink, var(--purple-3)) 16%, transparent); box-shadow: inset 0 0 0 1.5px var(--accent-ink, var(--purple-3)); }
+/* Page dots on the back of the rings card: swipe, or tap one */
+.flip-dots { display: flex; justify-content: center; gap: 4px; margin-top: 14px; }
+.flip-dots button { width: 22px; height: 22px; border: 0; padding: 0; background: none; display: grid; place-items: center; cursor: pointer; }
+.flip-dots button::after { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--line); transition: width .2s, background .2s; }
+.flip-dots button.on::after { width: 18px; border-radius: 4px; background: var(--accent-ink, var(--purple-3)); }
+.flip-scroll { touch-action: pan-y; }

@@ -695,13 +695,16 @@ function flipOpen(sel, back, opts = {}) {
   wrap.innerHTML = `<div class="flip-dim"></div><div class="flip-card" role="dialog" aria-modal="true" aria-label="${esc(opts.label || 'Details')}"><div class="flip-inner"><div class="flip-face flip-front" aria-hidden="true"></div><div class="flip-face flip-back ${opts.cls || ''}"><div class="flip-scroll"></div></div></div></div>`;
   const card = wrap.querySelector('.flip-card'), inner = wrap.querySelector('.flip-inner'), front = wrap.querySelector('.flip-front'), backFace = wrap.querySelector('.flip-back'), backEl = wrap.querySelector('.flip-scroll');
   front.appendChild(src.cloneNode(true));
+  if (opts.pick) front.querySelector(`[data-k="${opts.pick}"]`)?.classList.add('picked');
   backEl.innerHTML = back();
   document.body.appendChild(wrap);
   // As wide as where it sat (a bit wider on big screens), and one height for both sides so the turn is a clean flip.
-  const W = Math.min(innerWidth - 24, Math.max(r.width, 340), 480);
+  const W = r.width >= 300 ? r.width : Math.min(innerWidth - 24, 340);
   card.style.width = W + 'px';
   backFace.style.cssText = 'position:relative;height:auto'; backEl.style.height = 'auto';
-  const bh = backFace.offsetHeight, fh = front.firstElementChild.offsetHeight;
+  let bh = backFace.offsetHeight;
+  if (opts.pages) { const P = opts.pages, at = P.get(); for (let j = 0; j < P.n; j++) { P.set(j); backEl.innerHTML = back(); bh = Math.max(bh, backFace.offsetHeight); } P.set(at); backEl.innerHTML = back(); }
+  const fh = front.firstElementChild.offsetHeight;
   backFace.style.cssText = ''; backEl.style.height = '';
   const H = Math.min(Math.max(fh, bh, r.height), innerHeight - 96), L = (innerWidth - W) / 2, T = Math.max(52, (innerHeight - H) / 2);
   Object.assign(card.style, { left: L + 'px', top: T + 'px', height: H + 'px' });
@@ -714,6 +717,15 @@ function flipOpen(sel, back, opts = {}) {
   wrap.querySelector('.flip-dim').addEventListener('touchmove', e => e.preventDefault(), { passive: false });
   wrap.addEventListener('focusin', flipKb); wrap.addEventListener('focusout', () => setTimeout(flipKb, 60));
   addEventListener('keydown', flipKey);
+  if (opts.pages) {
+    let sx = 0, sy = 0, on = false;
+    backEl.addEventListener('touchstart', e => { const t = e.touches[0]; sx = t.clientX; sy = t.clientY; on = true; }, { passive: true });
+    backEl.addEventListener('touchend', e => {
+      if (!on) return; on = false;
+      const t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy;
+      if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.3) flipPage(dx < 0 ? 1 : -1);
+    }, { passive: true });
+  }
   buzz();
   requestAnimationFrame(() => wrap.classList.add('on'));
   if (calm) { inner.style.transform = 'rotateY(180deg)'; return; }
@@ -737,24 +749,40 @@ async function flipClose(quick) {
   F.card.style.transform = '';
   F.inner.getAnimations().forEach(x => x.cancel());
   F.inner.style.transform = '';
-  await flipWait(F.inner.animate([...FLIP_TURN].reverse(), { duration: 400, easing: 'cubic-bezier(.45,.05,.2,1)', fill: 'backwards' }), 520);
-  const r = src.getBoundingClientRect(), c = F.card.getBoundingClientRect();
-  F.wrap.classList.remove('on');
+  // It turns and shrinks back to its spot at the same time, so it's never big on the front side.
+  const r = src.getBoundingClientRect(), c = F.card.getBoundingClientRect(), rad = flipRad(F.front);
   const home = r.width && r.bottom > 0 && r.top < innerHeight;
+  F.wrap.classList.remove('on');
+  F.inner.animate([...FLIP_TURN].reverse(), { duration: 420, easing: 'cubic-bezier(.45,.05,.2,1)', fill: 'backwards' });
   await flipWait(home
-    ? F.card.animate([flipFull(flipRad(F.front)), flipFrom(r, c.left, c.top, c.width, c.height, flipRad(F.front))], { duration: 280, easing: 'cubic-bezier(.3,0,.2,1)', fill: 'forwards' })
-    : F.card.animate([{ opacity: 1 }, { opacity: 0, transform: 'scale(.96)' }], { duration: 200, fill: 'forwards' }), 400);
+    ? F.card.animate([flipFull(rad), flipFrom(r, c.left, c.top, c.width, c.height, rad)], { duration: 420, delay: 40, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'forwards' })
+    : F.card.animate([{ opacity: 1 }, { opacity: 0, transform: 'scale(.96)' }], { duration: 240, delay: 180, fill: 'forwards' }), 620);
   end();
 }
 function flipClick(e) {
   const x = e.target.closest('[data-flip]');
   if (e.target.classList.contains('flip-dim') || x?.dataset.flip === 'close') return flipClose();
   if (x?.dataset.flip === 'go') { flipClose(true); return quickGo(x.dataset.k); }
+  if (x?.dataset.flip === 'page') return flipPage(0, +x.dataset.j);
   if (x?.dataset.flip === 'goals') { flipClose(true); go('today'); return setTimeout(() => acts.heroFlip(), 380); }
   // Taps that change what the back shows (tracking chips, meds, timeline steps) redraw it.
   if (e.target.closest('[data-act]')) setTimeout(() => flipRefresh(true), 40);
 }
-const flipKey = e => { if (e.key === 'Escape') flipClose(); };
+const flipKey = e => { if (e.key === 'Escape') flipClose(); else if (e.key === 'ArrowRight') flipPage(1); else if (e.key === 'ArrowLeft') flipPage(-1); };
+// Swiping the back of the rings card moves to the next or previous ring.
+function flipPage(dir, to) {
+  const F = FLIP, P = F?.opts.pages;
+  if (!P || F.closing) return;
+  const j = to ?? P.get() + dir;
+  if (j === P.get()) return;
+  if (j < 0 || j >= P.n) { F.backEl.animate([{ transform: 'none' }, { transform: `translateX(${-dir * 10}px)` }, { transform: 'none' }], { duration: 260, easing: 'ease-out' }); return; }
+  const from = j > P.get() ? 1 : -1;
+  P.set(j);
+  F.backEl.innerHTML = F.back();
+  F.backEl.scrollTop = 0;
+  F.backEl.animate([{ transform: `translateX(${from * 40}px)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 240, easing: 'cubic-bezier(.2,.8,.2,1)' });
+  buzz();
+}
 // The keyboard covers the bottom half, so a focused field moves the card up near the top.
 function flipKb() {
   const F = FLIP;
@@ -3727,7 +3755,12 @@ const acts = {
   weekDone: d => saveProfile({ ['weekSeen-' + d.d]: true }),
   getIdeas: () => getIdeas(),
   heroFlip: () => flipOpen('.hero', goalsBack, { label: 'Your goals', cls: 'goals-back' }),
-  ringFlip: d => flipOpen('.card.rings', () => ringBack(d.k), { label: 'Today\'s details', live: true }),
+  ringFlip: d => {
+    const list = ringsFor(ui.date || dateStr()), keys = list.map(r => r.k);
+    let i = Math.max(0, keys.indexOf(d.k));
+    const dots = () => `<div class="flip-dots">${list.map((r, j) => `<button class="${j === i ? 'on' : ''}" data-flip="page" data-j="${j}" aria-label="${esc(r.l)}"></button>`).join('')}</div>`;
+    flipOpen('.card.rings', () => ringBack(keys[i]) + dots(), { label: 'Today\'s details', live: true, pick: d.k, pages: { n: keys.length, get: () => i, set: j => { i = j; } } });
+  },
   statFlip: (d, el) => { const sec = el.closest('section[id]'); if (sec) flipOpen('#' + sec.id, () => statBack(d.k), { label: 'How this number works', live: true }); },
   gtTick: d => {
     if (d.auto) return toast('Already checked from what you logged ✓');
