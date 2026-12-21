@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pulse · week review options</title>
+<!-- Design pass with unslop by Damir Sokolovsky (@heydamir), CC BY 4.0 -->
+<style>
+@font-face { font-family: Geist; src: url(fonts/geist.woff2) format('woff2'); font-weight: 100 900; }
+:root[data-theme="dark"] { --bg: #0e0d12; --card: #17161d; --raised: #211f29; --text: #efedf5; --text2: #b9b5c6; --muted: #8e8a9d; --acc: #a596f8; --acc-fill: #6e58e8; --on-acc: #fff; --line: rgba(239,237,245,.08); --good: #4cc38a; --ball: #e8823a; --track: rgba(239,237,245,.09); }
+:root[data-theme="light"] { --bg: #f3f1f8; --card: #ffffff; --raised: #efecf6; --text: #1c1830; --text2: #4d4862; --muted: #6b6680; --acc: #5a45d6; --acc-fill: #5a45d6; --on-acc: #fff; --line: rgba(28,24,48,.09); --good: #16a34a; --ball: #d0531f; --track: rgba(28,24,48,.08); }
+* { box-sizing: border-box; }
+body { margin: 0; font-family: Geist, system-ui, sans-serif; background: var(--bg); color: var(--text); padding: 24px 16px 64px; -webkit-font-smoothing: antialiased; }
+button { font: inherit; cursor: pointer; }
+.top { max-width: 1240px; margin: 0 auto 24px; display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap; }
+.top h1 { font-size: 20px; font-weight: 500; margin: 0; }
+.top p { margin: 4px 0 0; color: var(--muted); font-size: 14px; max-width: 560px; line-height: 1.45; }
+.tog { border: 1px solid var(--line); background: var(--card); color: var(--text); border-radius: 999px; padding: 8px 14px; font-size: 14px; }
+.grid { max-width: 1240px; margin: 0 auto; display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 40px 28px; justify-items: center; align-items: start; }
+.opt { width: 100%; max-width: 361px; }
+.opt-h { display: flex; align-items: baseline; gap: 8px; margin: 0 4px 4px; }
+.opt-h b { font-weight: 500; font-size: 16px; }
+.opt-h span { color: var(--acc); font-size: 14px; font-variant-numeric: tabular-nums; }
+.opt-p { margin: 0 4px 12px; color: var(--muted); font-size: 13px; line-height: 1.45; }
+.num { font-variant-numeric: tabular-nums; }
+
+/* shared card */
+.wk { position: relative; background: var(--card); border-radius: 16px; padding: 20px; box-shadow: 0 0 0 1px var(--line); }
+.wk-x { position: absolute; top: 16px; right: 16px; width: 28px; height: 28px; border: 0; border-radius: 8px; background: none; color: var(--muted); display: grid; place-items: center; }
+.wk-x svg { width: 14px; height: 14px; }
+.kick { font-size: 13px; color: var(--muted); }
+.title { font-size: 17px; font-weight: 500; margin: 2px 0 0; }
+.cta { display: flex; align-items: center; gap: 12px; margin-top: 20px; }
+.btn { height: 44px; border: 0; border-radius: 12px; padding: 0 18px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; font-size: 15px; font-weight: 500; }
+.btn.pri { background: var(--acc-fill); color: var(--on-acc); flex: 1; }
+.btn svg { width: 16px; height: 16px; }
+.lnk { border: 0; background: none; color: var(--acc); font-size: 15px; font-weight: 500; padding: 8px 4px; white-space: nowrap; }
+.ic { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.note { display: grid; grid-template-columns: 16px 1fr; gap: 10px; font-size: 14px; line-height: 1.45; color: var(--text2); }
+.note .ic { margin-top: 2px; color: var(--muted); }
+.note b { color: var(--text); font-weight: 500; }
+.notes { display: grid; gap: 12px; margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--line); }
+
+/* A · Box score */
+.bs { margin-top: 16px; display: grid; grid-template-columns: 64px repeat(7, 1fr); row-gap: 10px; align-items: center; }
+.bs .h { font-size: 12px; color: var(--muted); text-align: center; }
+.bs .h.g { color: var(--ball); }
+.bs .rl { font-size: 13px; color: var(--text2); }
+.bs .c { display: grid; place-items: center; }
+.bs .c i { width: 12px; height: 12px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--track); }
+.bs .c i.on { background: var(--acc); box-shadow: none; }
+.bs .c i.lo { background: color-mix(in srgb, var(--acc) 35%, transparent); box-shadow: none; }
+.bs { position: relative; }
+.bs > * { position: relative; z-index: 1; }
+.bs::before { content: ''; position: absolute; top: -6px; bottom: -6px; left: calc(64px + (100% - 64px) * 5 / 7); width: calc((100% - 64px) / 7); border-radius: 8px; background: color-mix(in srgb, var(--ball) 10%, transparent); }
+.bs-sum { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 18px; }
+.bs-sum b { display: block; font-size: 22px; font-weight: 500; font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
+.bs-sum span { display: block; font-size: 12px; color: var(--muted); margin-top: 2px; }
+.bs-sum em { font-style: normal; color: var(--good); }
+.ballic { width: 12px; height: 12px; vertical-align: -1px; }
+
+/* B · Week line */
+.lead { font-size: 22px; font-weight: 500; line-height: 1.25; margin: 10px 0 0; letter-spacing: -.01em; }
+.lead em { font-style: normal; color: var(--acc); }
+.chart { margin-top: 14px; }
+.chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+.chart .grid-l { stroke: var(--line); stroke-width: 1; }
+.chart .goal { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 3 4; opacity: .7; }
+.chart .area { fill: color-mix(in srgb, var(--acc) 14%, transparent); }
+.chart .ln { fill: none; stroke: var(--acc); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.chart .dot { fill: var(--card); stroke: var(--acc); stroke-width: 2; }
+.chart .gd { fill: var(--ball); }
+.chart text { font-size: 11px; fill: var(--muted); font-family: Geist, system-ui, sans-serif; }
+.chart text.g { fill: var(--ball); }
+.trio { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line); }
+.trio b { display: block; font-size: 17px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.trio span { display: block; font-size: 12px; color: var(--muted); margin-top: 2px; line-height: 1.35; }
+.up { color: var(--good); }
+
+/* C · Highlights */
+.hl-wrap { margin: 16px -20px 0; }
+.hl { display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 0 20px 4px; scrollbar-width: none; }
+.hl::-webkit-scrollbar { display: none; }
+.hl > div { flex: none; width: 236px; min-height: 150px; scroll-snap-align: start; border-radius: 14px; padding: 16px; background: var(--raised); display: flex; flex-direction: column; }
+.hl > div.win { background: color-mix(in srgb, var(--ball) 14%, var(--card)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ball) 28%, transparent); }
+.hl .k { font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+.hl .v { font-size: 34px; font-weight: 500; font-variant-numeric: tabular-nums; letter-spacing: -.02em; margin-top: auto; padding-top: 18px; }
+.hl .v small { font-size: 15px; color: var(--muted); font-weight: 400; letter-spacing: 0; }
+.hl .s { font-size: 13px; color: var(--text2); margin-top: 4px; line-height: 1.4; }
+.hl-dots { display: flex; justify-content: center; gap: 6px; margin-top: 12px; }
+.hl-dots i { width: 6px; height: 6px; border-radius: 3px; background: var(--track); }
+.hl-dots i.on { width: 16px; background: var(--acc); }
+
+/* D · Seven rings */
+.rings7 { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-top: 18px; }
+.r7 { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.r7 svg { width: 38px; height: 38px; }
+.r7 .bgc { fill: none; stroke: var(--track); stroke-width: 3.2; }
+.r7 .fgc { fill: none; stroke: var(--acc); stroke-width: 3.2; stroke-linecap: round; transform: rotate(-90deg); transform-origin: 50% 50%; }
+.r7 .full { stroke: var(--good); }
+.r7 span { font-size: 12px; color: var(--muted); }
+.r7.g span { color: var(--ball); }
+.r7 .mid { font-size: 10px; fill: var(--text2); font-family: Geist, system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+.legend { margin-top: 12px; font-size: 12px; color: var(--muted); text-align: center; }
+.big1 { display: flex; align-items: baseline; gap: 10px; margin-top: 18px; }
+.big1 b { font-size: 34px; font-weight: 500; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+.big1 span { font-size: 14px; color: var(--text2); }
+.mini { display: flex; gap: 16px; margin-top: 6px; font-size: 13px; color: var(--muted); }
+.mini b { color: var(--text); font-weight: 500; font-variant-numeric: tabular-nums; }
+.credit { max-width: 1240px; margin: 40px auto 0; color: var(--muted); font-size: 12px; text-align: center; }
+</style>
+</head>
+<body>
+<div class="top">
+  <div><h1>Your week, four ways</h1><p>The card that shows up on Today from Sunday evening through Monday. Same sample week in each (Dec 14 to 20, the Wyoming win). Pick one and I'll build it into the dev app. "Watch your week" still opens the story either way.</p></div>
+  <button class="tog" onclick="const h=document.documentElement;h.dataset.theme=h.dataset.theme==='dark'?'light':'dark';this.textContent=h.dataset.theme==='dark'?'Show light':'Show dark'">Show light</button>
+</div>
+
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="play" viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></symbol>
+  <symbol id="ball" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3v18M5.6 5.6c3 2.6 3 10.2 0 12.8M18.4 5.6c-3 2.6-3 10.2 0 12.8"/></g></symbol>
+  <symbol id="spark" viewBox="0 0 24 24"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+  <symbol id="check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="target" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1" fill="currentColor"/></g></symbol>
+</svg>
+
+<div class="grid">
+
+  <!-- A -->
+  <div class="opt">
+    <div class="opt-h"><span>A</span><b>Box score</b></div>
+    <p class="opt-p">The week as a stat sheet: one column per day, a dot when you hit the goal. Game day is the orange column. Three totals underneath.</p>
+    <section class="wk">
+      <button class="wk-x" aria-label="Close"><svg><use href="#x"/></svg></button>
+      <div class="kick num">Dec 14 – 20</div>
+      <h3 class="title">Your week</h3>
+      <div class="bs">
+        <span></span><span class="h">M</span><span class="h">T</span><span class="h">W</span><span class="h">T</span><span class="h">F</span><span class="h g"><svg class="ballic"><use href="#ball"/></svg></span><span class="h">S</span>
+        <span class="rl">Protein</span><span class="c"><i class="on"></i></span><span class="c"><i class="on"></i></span><span class="c"><i></i></span><span class="c"><i class="on"></i></span><span class="c"><i class="on"></i></span><span class="c g"><i class="on"></i></span><span class="c"><i class="on"></i></span>
+        <span class="rl">Sleep</span><span class="c"><i class="on"></i></span><span class="c"><i class="on"></i></span><span class="c"><i class="lo"></i></span><span class="c"><i class="on"></i></span><span class="c"><i class="on"></i></span><span class="c g"><i class="lo"></i></span><span class="c"><i class="on"></i></span>
+        <span class="rl">Water</span><span class="c"><i class="on"></i></span><span class="c"><i></i></span><span class="c"><i class="lo"></i></span><span class="c"><i class="on"></i></span><span class="c"><i></i></span><span class="c g"><i class="on"></i></span><span class="c"><i class="on"></i></span>
+        <span class="rl">Meds</span><span class="c"><i class="on"></i></span><span class="c"><i class="on"></i></span><span class="c"><i class="on"></i></span><span class="c"><i class="on"></i></span><span class="c"><i class="lo"></i></span><span class="c g"><i class="on"></i></span><span class="c"><i class="on"></i></span>
+      </div>
+      <div class="bs-sum">
+        <div><b>8h 27m</b><span>avg sleep · <em>+8 min</em></span></div>
+        <div><b>6 of 7</b><span>protein days · <em>+1</em></span></div>
+        <div><b>2,202</b><span>avg cal</span></div>
+      </div>
+      <div class="notes">
+        <div class="note"><svg class="ic"><use href="#check"/></svg><span><b>Logged every day</b> and beat Wyoming 88–58</span></div>
+        <div class="note"><svg class="ic"><use href="#target"/></svg><span>About 400 cal short a day. A snack after practice would close it</span></div>
+      </div>
+      <div class="cta"><button class="btn pri"><svg><use href="#play"/></svg>Watch your week</button><button class="lnk">Ask Pulse</button></div>
+    </section>
+  </div>
+
+  <!-- B -->
+  <div class="opt">
+    <div class="opt-h"><span>B</span><b>Headline and one chart</b></div>
+    <p class="opt-p">The week's best line as the headline, then sleep across the seven nights against your goal, with game night marked. Three numbers with how they compare to last week.</p>
+    <section class="wk">
+      <button class="wk-x" aria-label="Close"><svg><use href="#x"/></svg></button>
+      <div class="kick num">Your week · Dec 14 – 20</div>
+      <p class="lead">Your best sleep in a month, and a <em>win over Wyoming</em></p>
+      <div class="chart">
+        <svg viewBox="0 0 321 128" aria-label="Sleep each night">
+          <line class="grid-l" x1="0" y1="104" x2="321" y2="104"/>
+          <line class="goal" x1="0" y1="40" x2="321" y2="40"/>
+          <text x="0" y="34">9h goal</text>
+          <path class="area" d="M14 58 C40 50, 52 40, 61 38 S 94 64, 108 66 S 142 52, 155 50 S 190 32, 202 30 S 236 56, 249 58 S 284 30, 296 28 L296 104 L14 104 Z"/>
+          <path class="ln" d="M14 58 C40 50, 52 40, 61 38 S 94 64, 108 66 S 142 52, 155 50 S 190 32, 202 30 S 236 56, 249 58 S 284 30, 296 28"/>
+          <circle class="dot" cx="14" cy="58" r="3.5"/><circle class="dot" cx="61" cy="38" r="3.5"/><circle class="dot" cx="108" cy="66" r="3.5"/><circle class="dot" cx="155" cy="50" r="3.5"/><circle class="dot" cx="202" cy="30" r="3.5"/><circle class="gd" cx="249" cy="58" r="4.5"/><circle class="dot" cx="296" cy="28" r="3.5"/>
+          <text x="14" y="122" text-anchor="middle">M</text><text x="61" y="122" text-anchor="middle">T</text><text x="108" y="122" text-anchor="middle">W</text><text x="155" y="122" text-anchor="middle">T</text><text x="202" y="122" text-anchor="middle">F</text><text class="g" x="249" y="122" text-anchor="middle">Game</text><text x="296" y="122" text-anchor="middle">S</text>
+        </svg>
+      </div>
+      <div class="trio">
+        <div><b>8h 27m</b><span>avg sleep<br><span class="up">+8 min</span> vs last week</span></div>
+        <div><b>6 of 7</b><span>protein days<br><span class="up">+1</span> vs last week</span></div>
+        <div><b>85%</b><span>avg recovery<br>same as last week</span></div>
+      </div>
+      <div class="notes">
+        <div class="note"><svg class="ic"><use href="#target"/></svg><span><b>Next week</b> · You averaged 2,202 cal, under your 2,600 goal. Add a snack on heavy days</span></div>
+      </div>
+      <div class="cta"><button class="btn pri"><svg><use href="#play"/></svg>Watch your week</button><button class="lnk">Ask Pulse</button></div>
+    </section>
+  </div>
+
+  <!-- C -->
+  <div class="opt">
+    <div class="opt-h"><span>C</span><b>Highlights you swipe</b></div>
+    <p class="opt-p">A row of big-number cards you swipe through, like a preview of the story. The win gets the game color. Swipe the row below to try it.</p>
+    <section class="wk">
+      <button class="wk-x" aria-label="Close"><svg><use href="#x"/></svg></button>
+      <div class="kick num">Dec 14 – 20</div>
+      <h3 class="title">Your week</h3>
+      <div class="hl-wrap"><div class="hl" onscroll="const i=Math.round(this.scrollLeft/246);this.parentNode.nextElementSibling.querySelectorAll('i').forEach((d,j)=>d.classList.toggle('on',i===j))">
+        <div class="win"><span class="k"><svg class="ic"><use href="#ball"/></svg>Saturday</span><span class="v">88–58</span><span class="s">Beat Wyoming at home</span></div>
+        <div><span class="k">Sleep</span><span class="v">8h 27m</span><span class="s">a night, <span class="up">+8 min</span> vs last week</span></div>
+        <div><span class="k">Protein</span><span class="v">6<small> of 7 days</small></span><span class="s">One more than last week</span></div>
+        <div><span class="k">Logging</span><span class="v">7<small> of 7</small></span><span class="s">Every single day, plus 9 training sessions</span></div>
+        <div><span class="k">Next week</span><span class="v">+400<small> cal</small></span><span class="s">A snack after practice gets you to your 2,600 goal</span></div>
+      </div></div>
+      <div class="hl-dots"><i class="on"></i><i></i><i></i><i></i><i></i></div>
+      <div class="cta"><button class="btn pri"><svg><use href="#play"/></svg>Watch your week</button><button class="lnk">Ask Pulse</button></div>
+    </section>
+  </div>
+
+  <!-- D -->
+  <div class="opt">
+    <div class="opt-h"><span>D</span><b>Seven rings</b></div>
+    <p class="opt-p">The same rings as Today, one per day, so the week reads at a glance: the number in each is how many of your four rings you closed. Green means all four.</p>
+    <section class="wk">
+      <button class="wk-x" aria-label="Close"><svg><use href="#x"/></svg></button>
+      <div class="kick num">Dec 14 – 20</div>
+      <h3 class="title">Your week</h3>
+      <div class="rings7" id="r7"></div>
+      <div class="legend">Rings closed each day · protein, water, sleep, meds</div>
+      <div class="big1"><b>23</b><span>of 28 rings closed</span></div>
+      <div class="mini"><span><b>8h 27m</b> avg sleep</span><span><b>85%</b> recovery</span><span><b>2,202</b> cal</span></div>
+      <div class="notes">
+        <div class="note"><svg class="ic"><use href="#check"/></svg><span><b>All four rings</b> on Monday, Thursday and Sunday</span></div>
+        <div class="note"><svg class="ic"><use href="#target"/></svg><span>Water was the ring you missed most: 4 of 7 days</span></div>
+      </div>
+      <div class="cta"><button class="btn pri"><svg><use href="#play"/></svg>Watch your week</button><button class="lnk">Ask Pulse</button></div>
+    </section>
+  </div>
+</div>
+<p class="credit">Design pass with unslop by @heydamir</p>
+<script>
+// Seven rings: closed rings per day out of 4
+const days = [['M', 4], ['T', 3], ['W', 2], ['T', 4], ['F', 3], ['S', 3, true], ['S', 4]];
+const C = 2 * Math.PI * 15;
+document.getElementById('r7').innerHTML = days.map(([d, n, g]) => `<div class="r7${g ? ' g' : ''}"><svg viewBox="0 0 38 38"><circle class="bgc" cx="19" cy="19" r="15"/><circle class="fgc${n === 4 ? ' full' : ''}" cx="19" cy="19" r="15" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - n / 4)}"/><text class="mid" x="19" y="22.5" text-anchor="middle">${n}</text></svg><span>${g ? 'Game' : d}</span></div>`).join('');
+</script>
+</body>
+</html>
