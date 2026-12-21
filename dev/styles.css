@@ -1,7 +1,6 @@
 /* Pulse — University of Portland purple & white */
 /* Bottom inset. Zero when iOS already keeps the home-indicator strip outside the app (see iosGap). */
 :root { --sab: env(safe-area-inset-bottom, 0px); }
-html.ios-gap { --sab: 0px; }
 :root {
   --purple: #1E1656;
   --purple-2: #2D2080;
@@ -45,7 +44,10 @@ body {
   -webkit-user-select: none; user-select: none;
 }
 input, textarea { -webkit-user-select: text; user-select: text; }
-body.noscroll { overflow: hidden; position: fixed; left: 0; right: 0; }
+/* A pop-up holds the page still with overflow only. Pinning the body (position: fixed) made iOS Home Screen apps
+   shrink pop-ups and leave an empty strip at the bottom. */
+html:has(body.noscroll), body.noscroll { overflow: hidden; }
+.sheet-backdrop { touch-action: none; }
 button { font: inherit; color: inherit; cursor: pointer; }
 h1, h2, h3, h4 { margin: 0; }
 h3 { font-size: 17px; }
@@ -1218,7 +1220,6 @@ button.fb-row { width: 100%; border: 0; border-top: 1px solid var(--line); backg
 @media (prefers-reduced-motion: reduce) { .found { animation: none; outline: 3px solid var(--accent-ink, var(--purple-3)); outline-offset: 3px; } }
 
 /* iOS Home Screen bar (see iosGap in app.js): sheets end in their own color */
-html.ios-gap .sheet-foot { background: var(--bg); padding-bottom: 12px; }
 .srch-box input, .srch-box input:focus, .srch-box input.filled, .fg-in input, .fg-in input:focus, .fg-in input.filled { border: 0; box-shadow: none; background: none; min-height: 0; }
 
 /* ===== Pull to refresh: a ring in the theme color and the Pulse heartbeat ===== */
@@ -1277,14 +1278,3 @@ html.ios-gap .sheet-foot { background: var(--bg); padding-bottom: 12px; }
 .cz-done { font-size: 16px; font-weight: 500; padding: 6px 0; }
 .cz-reset { margin: 22px 0 8px; }
 .cz-dev { text-align: center; margin: 4px 0 0; font-variant-numeric: tabular-nums; }
-/* With the iOS bar there, pop-ups don't add space of their own on top of it. */
-html.ios-gap .sheet-body { padding-bottom: 8px; }
-html.ios-gap .sheet-foot { padding-bottom: 8px; }
-html.ios-gap .cz-reset { margin-bottom: 0; }
-/* With the iOS bar there, a pop-up's buttons sit under its title instead of floating above the bar.
-   A chat box, "Are you sure?" and short yes/later prompts keep theirs at the bottom. */
-html.ios-gap .sheet-grab { order: 0; }
-html.ios-gap .sheet-head { order: 1; }
-html.ios-gap .sheet-body { order: 3; }
-html.ios-gap .sheet-foot { order: 4; }
-html.ios-gap .sheet-foot:not(:has(form, input, textarea, .nudge-btns, [data-x="yes"])) { order: 2; margin-top: 0; border-top: 0; border-bottom: 1px solid var(--line); padding: 2px 16px 12px; }

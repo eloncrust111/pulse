@@ -172,8 +172,8 @@ function closeSheet(api) {
 let lockedY = 0;
 function lockScroll(on) {
   const b = document.body;
-  if (on) { lockedY = scrollY; b.classList.add('noscroll'); b.style.top = `-${lockedY}px`; }
-  else { b.classList.remove('noscroll'); b.style.top = ''; scrollTo(0, lockedY); }
+  if (on) { lockedY = scrollY; b.classList.add('noscroll'); }
+  else { b.classList.remove('noscroll'); if (Math.abs(scrollY - lockedY) > 1) scrollTo(0, lockedY); }
 }
 function closeAllSheets() { [...sheets].reverse().forEach(closeSheet); }
 
