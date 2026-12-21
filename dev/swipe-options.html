@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pulse · Loop swipe options</title>
+<style>
+@font-face { font-family: Geist; src: url(fonts/geist.woff2) format('woff2'); font-weight: 100 900; }
+:root { --bg: #0e0d12; --card: #1b1a22; --text: #efedf5; --text2: #b9b5c6; --muted: #8e8a9d; --acc: #a596f8; --line: rgba(239,237,245,.14); }
+* { box-sizing: border-box; }
+body { margin: 0; font-family: Geist, system-ui, sans-serif; background: var(--bg); color: var(--text); padding: 24px 16px 64px; -webkit-font-smoothing: antialiased; }
+.top { max-width: 1100px; margin: 0 auto 24px; }
+.top h1 { font-size: 20px; font-weight: 500; margin: 0; }
+.top p { margin: 6px 0 0; color: var(--muted); font-size: 14px; max-width: 620px; line-height: 1.5; }
+.grid { max-width: 1100px; margin: 0 auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 32px 24px; }
+.opt-h { display: flex; align-items: baseline; gap: 8px; margin: 0 4px 4px; }
+.opt-h span { color: var(--acc); font-size: 14px; }
+.opt-h b { font-weight: 500; font-size: 17px; }
+.opt-h em { font-style: normal; font-size: 12px; color: var(--muted); }
+.opt-p { margin: 0 4px 12px; color: var(--muted); font-size: 13.5px; line-height: 1.5; min-height: 60px; }
+.card { background: var(--card); border-radius: 20px; box-shadow: 0 0 0 1px rgba(239,237,245,.07), 0 12px 30px rgba(0,0,0,.35); overflow: hidden; user-select: none; -webkit-user-select: none; }
+.stage { position: relative; height: 196px; overflow: hidden; touch-action: pan-y; cursor: grab; }
+.page { position: absolute; inset: 0; padding: 20px 20px 0; will-change: transform; background: var(--card); }
+.ph { display: flex; align-items: center; gap: 14px; }
+.ph svg { width: 64px; height: 64px; flex: none; transform: rotate(-90deg); }
+.ph .k { font-size: 13px; color: var(--muted); }
+.ph .v { font-size: 26px; font-weight: 500; font-variant-numeric: tabular-nums; margin-top: 2px; }
+.ph .v small { font-size: 14px; color: var(--muted); font-weight: 400; }
+.lines { margin: 16px 0 0; padding: 0; list-style: none; }
+.lines li { font-size: 13.5px; color: var(--text2); line-height: 1.45; padding: 7px 0; border-top: 1px solid rgba(239,237,245,.07); }
+.pg { position: relative; padding: 4px 16px 14px; }
+.pager { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; }
+.side { border: 0; background: none; padding: 6px 2px; font: inherit; font-size: 13px; color: var(--acc); cursor: pointer; white-space: nowrap; }
+.side.l { justify-self: start; } .side.r { justify-self: end; }
+.dots { position: relative; display: flex; }
+.dots button { width: 22px; height: 22px; border: 0; padding: 0; background: none; display: grid; place-items: center; cursor: pointer; }
+.dots button::after { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--line); }
+.ind { position: absolute; left: 2px; top: 50%; width: 18px; height: 7px; margin-top: -3.5px; border-radius: 4px; background: var(--acc); pointer-events: none; }
+.note { position: absolute; left: 0; right: 0; bottom: -4px; text-align: center; font-size: 12px; color: var(--acc); opacity: 0; pointer-events: none; }
+.play { display: block; margin: 10px auto 0; border: 1px solid rgba(239,237,245,.12); background: none; color: var(--text2); font: inherit; font-size: 13px; padding: 8px 16px; border-radius: 10px; cursor: pointer; }
+.play:active { background: rgba(239,237,245,.06); }
+</style>
+</head>
+<body>
+<div class="top">
+  <h1>How the rings card loops</h1>
+  <p>Swipe each card past Meds, or back past Protein, to feel the loop. Normal swipes between rings are the same in all of them. "Show the loop" plays it for you.</p>
+</div>
+<div class="grid" id="grid"></div>
+
+<script>
+const P = [
+  { n: 'Protein', v: '112', of: '/ 130 g', p: .86, c: '#e8823a', l: ['The chicken bowl at lunch got you most of it', '18 g to go · a yogurt would close it'] },
+  { n: 'Water', v: '72', of: '/ 96 oz', p: .75, c: '#4aa8e0', l: ['Most of it came before practice', 'Two more bottles before bed'] },
+  { n: 'Sleep', v: '7h 40m', of: '/ 8h', p: .96, c: '#a596f8', l: ['In bed at 11:05, up at 6:45', '20 min more than your week average'] },
+  { n: 'Meds', v: '2', of: '/ 2', p: 1, c: '#4cc38a', l: ['Morning and night both checked off', 'Six days in a row'] },
+];
+const OPTS = [
+  { m: 'rewind', t: 'Rewind', now: true, d: 'The pages zip back through every ring to the other end, and the dot highlight zips across with them.' },
+  { m: 'back', t: 'Slide back', d: 'One long slide the opposite way. Protein comes back in from the left while the highlight glides all the way home.' },
+  { m: 'wrap', t: 'Endless loop', d: 'No end at all. Protein just slides in after Meds like any other page, and the highlight slides off one end and comes in from the other.' },
+  { m: 'flip', t: 'Card flips', d: 'The whole card turns over once and lands on Protein. The highlight shrinks away and pops back on the first dot.' },
+  { m: 'fade', t: 'Fade and bump', d: 'Meds fades and shrinks, then Protein fades in with a small bump, and a short "Back to the start" note shows under the dots.' },
+  { m: 'deck', t: 'Deck shuffle', d: 'Meds gets tossed to the side like a card off a deck, and Protein rises up from underneath.' },
+];
+const EASE = 'cubic-bezier(.2,.8,.2,1)';
+const C = 2 * Math.PI * 26;
+
+function pageEl(i) {
+  const r = P[i], el = document.createElement('div');
+  el.className = 'page';
+  el.innerHTML = `<div class="ph"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="26" fill="none" stroke="rgba(239,237,245,.1)" stroke-width="7"/><circle cx="32" cy="32" r="26" fill="none" stroke="${r.c}" stroke-width="7" stroke-linecap="round" stroke-dasharray="${(C * r.p).toFixed(1)} ${C.toFixed(1)}"/></svg><div><div class="k">${r.n}</div><div class="v">${r.v} <small>${r.of}</small></div></div></div><ul class="lines">${r.l.map(x => `<li>${x}</li>`).join('')}</ul>`;
+  return el;
+}
+const done = a => a.finished.catch(() => {});
+const wait = ms => new Promise(r => setTimeout(r, ms));
+
+class Demo {
+  constructor(o) {
+    this.m = o.m; this.i = 0; this.x = 0; this.busy = false; this.peek = null;
+    const box = document.createElement('section');
+    box.innerHTML = `<div class="opt-h"><span>${String.fromCharCode(65 + OPTS.indexOf(o))}</span><b>${o.t}</b>${o.now ? '<em>in the app now</em>' : ''}</div><p class="opt-p">${o.d}</p><div class="card"><div class="stage"></div><div class="pg"><div class="pager"><button class="side l"></button><div class="dots">${P.map((_, j) => `<button data-j="${j}" aria-label="${P[j].n}"></button>`).join('')}<i class="ind"></i></div><button class="side r"></button></div><div class="note"></div></div></div><button class="play">Show the loop</button>`;
+    grid.append(box);
+    this.card = box.querySelector('.card'); this.stage = box.querySelector('.stage');
+    this.ind = box.querySelector('.ind'); this.dots = box.querySelector('.dots'); this.note = box.querySelector('.note');
+    this.L = box.querySelector('.side.l'); this.R = box.querySelector('.side.r');
+    this.cur = pageEl(0); this.stage.append(this.cur);
+    this.setInd(0, 0); this.labels();
+    this.L.onclick = () => this.go(-1, 0);
+    this.R.onclick = () => this.go(1, 0);
+    this.dots.querySelectorAll('button').forEach(b => b.onclick = () => this.jump(+b.dataset.j));
+    box.querySelector('.play').onclick = () => this.play();
+    this.bind();
+  }
+  get W() { return this.stage.offsetWidth; }
+  setInd(j, ms, ease = EASE) { this.ind.style.transition = ms ? `transform ${ms}ms ${ease}` : 'none'; this.ind.style.transform = `translateX(${j * 22}px)`; }
+  labels() { this.L.textContent = '‹ ' + P[(this.i + 3) % 4].n; this.R.textContent = P[(this.i + 1) % 4].n + ' ›'; }
+  setX(x) { this.x = x; this.cur.style.transform = x ? `translate3d(${x}px,0,0)` : ''; }
+  dropPeek() { this.peek?.remove(); this.peek = null; }
+  bind() {
+    let sx = null, sy = 0, t0 = 0, drag = null, dx = 0;
+    const s = this.stage;
+    s.addEventListener('pointerdown', e => { if (this.busy) return; sx = e.clientX; sy = e.clientY; t0 = performance.now(); drag = null; dx = 0; try { s.setPointerCapture(e.pointerId); } catch {} });
+    s.addEventListener('pointermove', e => {
+      if (sx == null) return;
+      dx = e.clientX - sx; const dy = e.clientY - sy;
+      if (drag == null) { if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return; drag = Math.abs(dx) > Math.abs(dy); if (!drag) { sx = null; return; } }
+      this.dragTo(dx);
+    });
+    const up = () => {
+      if (sx == null) return; sx = null;
+      if (!drag) return;
+      const fast = Math.abs(dx) > 24 && performance.now() - t0 < 250;
+      if (Math.abs(dx) > this.W * .28 || fast) this.go(dx < 0 ? 1 : -1, this.x); else this.snap();
+    };
+    s.addEventListener('pointerup', up); s.addEventListener('pointercancel', up);
+  }
+  dragTo(dx) {
+    const W = this.W, dir = dx < 0 ? 1 : -1, j = this.i + dir, end = j < 0 || j > 3;
+    if (end && this.m !== 'wrap') { this.dropPeek(); this.setX(dx * .35); return; }
+    const tj = (j + 4) % 4;
+    if (!this.peek || this.peek.j !== tj) { this.dropPeek(); this.peek = pageEl(tj); this.peek.j = tj; this.stage.append(this.peek); }
+    this.peek.style.transform = `translate3d(${dir * W + dx}px,0,0)`;
+    this.setX(dx);
+    if (!end) this.setInd(this.i + dir * Math.min(1, Math.abs(dx) / W), 0);
+  }
+  async snap() {
+    const W = this.W, x = this.x, dir = x < 0 ? 1 : -1, anims = [this.cur.animate([{ transform: `translate3d(${x}px,0,0)` }, { transform: 'translate3d(0,0,0)' }], { duration: 220, easing: EASE })];
+    if (this.peek) anims.push(this.peek.animate([{ transform: `translate3d(${dir * W + x}px,0,0)` }, { transform: `translate3d(${dir * W}px,0,0)` }], { duration: 220, easing: EASE, fill: 'forwards' }));
+    this.setX(0); this.setInd(this.i, 220);
+    await Promise.all(anims.map(done)); this.dropPeek();
+  }
+  // one slide: pages move toward -sdir, new page tj comes in from the sdir side
+  async move(sdir, fromX, tj, ms, ease) {
+    const W = this.W;
+    let pk = this.peek && this.peek.j === tj ? this.peek : null;
+    if (!pk) { this.dropPeek(); pk = pageEl(tj); this.stage.append(pk); }
+    this.peek = null;
+    const a = this.cur.animate([{ transform: `translate3d(${fromX}px,0,0)` }, { transform: `translate3d(${-sdir * W}px,0,0)` }], { duration: ms, easing: ease, fill: 'forwards' });
+    const b = pk.animate([{ transform: `translate3d(${sdir * W + fromX}px,0,0)` }, { transform: 'translate3d(0,0,0)' }], { duration: ms, easing: ease, fill: 'forwards' });
+    await Promise.all([done(a), done(b)]);
+    this.cur.remove(); this.cur = pk; b.cancel(); pk.style.transform = ''; this.x = 0; this.i = tj; this.labels();
+  }
+  async go(dir, x) {
+    if (this.busy) return; this.busy = true;
+    const j = this.i + dir;
+    try {
+      if (j >= 0 && j <= 3) { this.setInd(j, 280); await this.move(dir, x, j, 280, EASE); }
+      else await this[this.m](dir, x, dir > 0 ? 0 : 3);
+      navigator.vibrate?.(8);
+    } finally { this.busy = false; }
+  }
+  async jump(j) {
+    if (this.busy || j === this.i) return; this.busy = true;
+    this.setInd(j, 280); await this.move(j > this.i ? 1 : -1, 0, j, 280, EASE); this.busy = false;
+  }
+  async play() {
+    if (this.busy) return;
+    if (this.i !== 3) { this.dropPeek(); this.cur.remove(); this.cur = pageEl(3); this.stage.append(this.cur); this.i = 3; this.x = 0; this.labels(); this.setInd(3, 0); await wait(450); }
+    const W = this.W;
+    if (this.m !== 'wrap') { // show the push at the end first
+      const a = this.cur.animate([{ transform: 'translate3d(0,0,0)' }, { transform: `translate3d(${-W * .3 * .35}px,0,0)` }], { duration: 220, easing: 'ease-out', fill: 'forwards' });
+      await done(a); a.cancel(); this.setX(-W * .3 * .35);
+    }
+    this.go(1, this.x);
+  }
+
+  // A · zip back through every page
+  async rewind(dir, x, t) {
+    const steps = []; for (let j = this.i - dir; j !== t - dir; j -= dir) steps.push(j);
+    for (let k = 0; k < steps.length; k++) {
+      const last = k === steps.length - 1, ms = last ? 300 : 110, e = last ? EASE : 'linear';
+      this.setInd(steps[k], ms, e);
+      await this.move(-dir, k ? 0 : x, steps[k], ms, e);
+    }
+  }
+  // B · one long slide the other way
+  async back(dir, x, t) { this.setInd(t, 440, 'cubic-bezier(.3,.7,.15,1)'); await this.move(-dir, x, t, 440, 'cubic-bezier(.3,.7,.15,1)'); }
+  // C · endless: normal slide, highlight wraps around
+  async wrap(dir, x, t) {
+    const g = this.ind.cloneNode(); this.dots.append(g);
+    const from = this.i * 22;
+    const ga = g.animate([{ transform: `translateX(${from}px)`, opacity: 1 }, { transform: `translateX(${from + dir * 22}px)`, opacity: 0 }], { duration: 220, easing: 'ease-in', fill: 'forwards' });
+    this.setInd(t, 0);
+    const ia = this.ind.animate([{ transform: `translateX(${(t - dir) * 22}px)`, opacity: 0 }, { transform: `translateX(${t * 22}px)`, opacity: 1 }], { duration: 300, easing: EASE, delay: 60, fill: 'backwards' });
+    await this.move(dir, x, t, 280, EASE);
+    await Promise.all([done(ga), done(ia)]); g.remove();
+  }
+  // D · whole card turns over
+  async flip(dir, x, t) {
+    if (x) { const a = this.cur.animate([{ transform: `translate3d(${x}px,0,0)` }, { transform: 'none' }], { duration: 120, easing: 'ease-out' }); this.setX(0); await done(a); }
+    const from = this.i * 22;
+    this.ind.animate([{ transform: `translateX(${from}px) scale(1)`, opacity: 1 }, { transform: `translateX(${from}px) scale(.3)`, opacity: 0 }], { duration: 180, easing: 'ease-in', fill: 'forwards' });
+    const a = this.card.animate([{ transform: 'perspective(900px) rotateY(0)' }, { transform: `perspective(900px) rotateY(${-dir * 90}deg)` }], { duration: 190, easing: 'cubic-bezier(.5,0,.9,.6)', fill: 'forwards' });
+    await done(a);
+    this.cur.remove(); this.cur = pageEl(t); this.stage.append(this.cur); this.i = t; this.labels();
+    this.ind.getAnimations().forEach(z => z.cancel()); this.setInd(t, 0);
+    const pop = this.ind.animate([{ transform: `translateX(${t * 22}px) scale(.3)`, opacity: 0 }, { transform: `translateX(${t * 22}px) scale(1.35)`, opacity: 1, offset: .6 }, { transform: `translateX(${t * 22}px) scale(1)`, opacity: 1 }], { duration: 340, easing: 'ease-out', delay: 80 });
+    const b = this.card.animate([{ transform: `perspective(900px) rotateY(${dir * 90}deg)` }, { transform: 'perspective(900px) rotateY(0)' }], { duration: 260, easing: 'cubic-bezier(.1,.5,.3,1)' });
+    a.cancel(); await Promise.all([done(b), done(pop)]);
+  }
+  // E · fade out, fade in with a bump, note
+  async fade(dir, x, t) {
+    const a = this.cur.animate([{ transform: `translate3d(${x}px,0,0) scale(1)`, opacity: 1 }, { transform: `translate3d(${x}px,0,0) scale(.92)`, opacity: 0 }], { duration: 180, easing: 'ease-in', fill: 'forwards' });
+    this.setInd(t, 420);
+    this.note.textContent = dir > 0 ? 'Back to the start' : 'Over to the end';
+    this.note.animate([{ opacity: 0, transform: 'translateY(4px)' }, { opacity: 1, transform: 'none', offset: .15 }, { opacity: 1, transform: 'none', offset: .8 }, { opacity: 0 }], { duration: 1600, easing: 'ease-out' });
+    await done(a);
+    this.cur.remove(); this.cur = pageEl(t); this.stage.append(this.cur); this.i = t; this.x = 0; this.labels();
+    await done(this.cur.animate([{ transform: 'scale(.94)', opacity: 0 }, { transform: 'scale(1.03)', opacity: 1, offset: .6 }, { transform: 'scale(1)', opacity: 1 }], { duration: 360, easing: 'ease-out' }));
+  }
+  // F · toss the card, next one rises from under
+  async deck(dir, x, t) {
+    const W = this.W, nx = pageEl(t); nx.style.zIndex = 0; this.cur.style.zIndex = 1; this.stage.prepend(nx);
+    this.setInd(t, 420);
+    const a = this.cur.animate([{ transform: `translate3d(${x}px,0,0) rotate(0)`, opacity: 1 }, { transform: `translate3d(${-dir * W * .9}px,-14px,0) rotate(${-dir * 10}deg)`, opacity: 0 }], { duration: 320, easing: 'cubic-bezier(.4,0,.7,.4)', fill: 'forwards' });
+    const b = nx.animate([{ transform: 'translateY(14px) scale(.88)', opacity: 0, filter: 'brightness(.6)' }, { transform: 'translateY(-3px) scale(1.01)', opacity: 1, filter: 'brightness(1)', offset: .7 }, { transform: 'none', opacity: 1, filter: 'brightness(1)' }], { duration: 420, delay: 70, easing: 'ease-out', fill: 'backwards' });
+    await Promise.all([done(a), done(b)]);
+    this.cur.remove(); this.cur = nx; nx.style.zIndex = ''; this.i = t; this.x = 0; this.labels();
+  }
+}
+window.D = OPTS.map(o => new Demo(o));
+</script>
+</body>
+</html>
