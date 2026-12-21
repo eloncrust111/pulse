@@ -1289,10 +1289,13 @@ button.fb-row { width: 100%; border: 0; border-top: 1px solid var(--line); backg
 .rings-hint { grid-column: 1 / -1; display: flex; justify-content: center; align-items: center; gap: 4px; margin-top: 6px; font-size: 12px; color: var(--muted); }
 .rings-hint .ic { width: 12px; height: 12px; }
 /* Page dots on the back of the rings card: swipe, or tap one */
-.flip-dots { display: flex; justify-content: center; gap: 4px; margin-top: 14px; }
+.flip-dots { position: relative; display: flex; justify-content: center; gap: 0; margin-top: 14px; }
 .flip-dots button { width: 22px; height: 22px; border: 0; padding: 0; background: none; display: grid; place-items: center; cursor: pointer; }
-.flip-dots button::after { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--line); transition: width .2s, background .2s; }
+.flip-dots button::after { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--line); }
 .flip-dots button.on::after { width: 18px; border-radius: 4px; background: var(--accent-ink, var(--purple-3)); }
+/* The fixed pager's highlight is its own piece, so it can glide from dot to dot. */
+.flip-pg .flip-dots button.on::after { width: 7px; border-radius: 50%; background: var(--line); }
+.fd-ind { position: absolute; left: 2px; top: 50%; width: 18px; height: 7px; margin-top: -3.5px; border-radius: 4px; background: var(--accent-ink, var(--purple-3)); pointer-events: none; transition: transform .32s cubic-bezier(.2,.8,.2,1); }
 .flip-scroll { touch-action: pan-y; }
 /* Rings back: the rings on either side, named, and a hint the first few times */
 .flip-pager { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; margin-top: 14px; }
@@ -1387,3 +1390,8 @@ button.fb-row { width: 100%; border: 0; border-top: 1px solid var(--line); backg
 .flip-back { overflow: hidden; }
 .flip-peek { position: absolute; top: 0; left: 0; width: 100%; overflow: hidden; pointer-events: none; }
 .flip-scroll { will-change: transform; }
+/* Rings back with a pager: the page scrolls and slides, the pager under it stays put */
+.flip-back.has-pager { display: flex; flex-direction: column; }
+.flip-back.has-pager > .flip-scroll:not(.flip-peek) { flex: 1 1 auto; height: auto; min-height: 0; padding-bottom: 4px; }
+.flip-pg { flex: none; padding: 0 16px 14px; position: relative; z-index: 2; background: inherit; }
+.flip-pg .flip-pager { margin-top: 6px; }
