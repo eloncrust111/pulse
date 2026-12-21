@@ -9,6 +9,7 @@ import { drawSummary } from './share-image.js';
 import { GAMES, gameOn, nextGame, teamLogo } from './games.js';
 import { parseHealth, SHORTCUT_NAME } from './health.js';
 import * as notify from './notify.js';
+import { playStory } from './story.js';
 import { CONFIG } from '../config.js';
 const CONFIG_PUSH = () => CONFIG.PUSH_URL.replace(/\/$/, '');
 
@@ -2646,10 +2647,45 @@ function weekCard(date) {
   </section>`;
 }
 
-// Weekly "Wrapped": a tap-through story of the week. Slides with no data are
+// The new look's "Watch your week" (story.js plays it). This gathers everything the week has.
+function openStory(from, to) {
+  if (document.querySelector('.wrapped')) return;
+  const dates = []; for (let d = from; d <= to; d = addDays(d, 1)) dates.push(d);
+  const g = goals(), inWeek = x => x.date >= from && x.date <= to, dn = (d, w) => parseDate(d).toLocaleDateString('en-US', { weekday: w });
+  const short = d => parseDate(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }), sameM = parseDate(from).getMonth() === parseDate(to).getMonth();
+  const days = dates.map(d => {
+    const x = db.get('days', d) || {}, e = dayEntries(d), t = e.length ? sumMacros(e.map(y => y.macros)) : null, pv = addDays(d, -1);
+    return { l: dn(d, 'narrow'), l2: dn(d, 'short'), full: dn(d, 'long'), nl: dn(pv, 'narrow'), nl2: dn(pv, 'short'), night: `${dn(pv, 'long')} night`,
+      sleep: x.sleepMin ?? null, bed: x.bed ? toMin(x.bed) : null, near: !!x.bed && nearPlan({ ...x, date: d }), water: x.water || 0, rec: x.recovery ?? null, active: x.active || 0,
+      p: t?.p ?? null, logged: !!t, acts: actsOf(x).filter(a => a !== 'rest').length, won: !!gameOn(d)?.result?.startsWith('W') };
+  });
+  // Foods she logged by name, most often first, with a photo when there is one.
+  const seen = new Map(), eaten = [], shot = e => e.photo || db.get(e.kind === 'recipe' ? 'recipes' : 'foods', e.refId)?.photo || '';
+  db.list('entries').filter(inWeek).sort((a, b) => (a.date + (a.time || '')).localeCompare(b.date + (b.time || ''))).forEach(e => {
+    const f = { name: e.name, e: foodEmoji(e.name, '🍽️'), photo: shot(e) };
+    eaten.push(f); if (e.kind === 'quick') return;
+    const o = seen.get(e.name) || { ...f, n: 0 }; o.n++; seen.set(e.name, o);
+  });
+  const w = weekStats([from, to]), games = GAMES.filter(x => inWeek(x) && x.result), gm = games.find(x => x.result.startsWith('W')) || games[games.length - 1];
+  const [, wl, us, them] = gm?.result.match(/^([WL])\s*(\d+)\s*[-–]\s*(\d+)/) || [];
+  const tip = w.cal != null && w.cal < g.cal * 0.9 ? 'a snack after practice' : w.foodDays && w.protein < w.foodDays - 1 ? 'a shake after practice' : w.sleep != null && w.sleep < sleepGoal() - 10 ? 'lights out 30 minutes earlier' : w.water < 4 ? 'a water bottle at every class' : 'keep this going';
+  const recs = dates.map(d => db.get('days', d)).filter(Boolean);
+  const st = playStory({
+    name: firstName(), number: profile()?.number || '11', span: `${short(from)} – ${sameM ? parseDate(to).getDate() : short(to)}`, week: Math.floor(parseDate(from) / 6048e5), tip,
+    goals: { p: g.p, water: g.water, sleep: sleepGoal() }, days, w, lw: lastWeek([from, to]), eaten,
+    foods: [...seen.values()].sort((a, b) => b.n - a.n), newFoods: [...new Set(w.newFoods)].map(n => ({ name: n, e: foodEmoji(n, '🍽️'), photo: db.list('foods').find(f => f.name === n)?.photo || '' })),
+    todos: db.list('todos').filter(x => x.done && x.due >= from && x.due <= to), acts: dates.flatMap(d => actsOf(db.get('days', d)).filter(a => a !== 'rest').map(a => ({ label: trainLabel(a), day: dn(d, 'narrow') }))),
+    game: wl ? { us: +us, them: +them, win: wl === 'W', opp: gm.opp, home: gm.home, venue: gm.venue, day: dn(gm.date, 'long'), logo: 'icons/icon-192.png', oppLogo: teamLogo(gm) } : null, gamesN: games.length,
+    words: recs.reduce((a, d) => a + (d.notes || '').split(/\s+/).filter(Boolean).length, 0), steps: recs.reduce((a, d) => a + (d.steps || 0), 0), streak: streak(), bedPlan: toMin(bedGoal(addDays(to, -1))),
+  }, { calm: calmMotion(), buzz, dev: DEV, look: DEV ? +PV.get('look') || 0 : 0 });
+  if (DEV) window.__story = st; // for testing
+}
+
+// Weekly "Wrapped" in the old look: a tap-through story of the week. Slides with no data are
 // skipped. Numbers count up, visuals grow in, emojis float, and big moments
 // get confetti.
 function openWrapped(from, to) {
+  if (NEWLOOK) return openStory(from, to);
   const w = weekStats([from, to]), dates = [];
   for (let d = from; d <= to; d = addDays(d, 1)) dates.push(d);
   const days = dates.map(d => ({ ...(db.get('days', d) || {}), date: d }));
@@ -2689,7 +2725,7 @@ function openWrapped(from, to) {
   const wkGames = GAMES.filter(x => x.date >= from && x.date <= to && x.result), gm = wkGames.find(x => x.result.startsWith('W')) || wkGames[wkGames.length - 1];
   if (gm) {
     const [, wl, us, them] = gm.result.match(/^([WL])\s*(\d+)\s*[-–]\s*(\d+)/) || [];
-    if (wl) pool.push({ score: 10, c: 'w5 wt-game', fx: ['🏀', '🏆', '🔥'], k: wd(gm.date), big: `${us}–${them}`, sub: `${wl === 'W' ? 'Pilots win' : 'Pilots fall'} ${gm.home ? 'vs' : 'at'} ${esc(gm.opp)}`, foot: [gm.venue, gm.where].filter(Boolean).map(esc).join(' · ') + (wkGames.length > 1 ? `<br>${wkGames.length} games this week` : ''), art: 'ball', party: wl === 'W' });
+    if (wl) pool.push({ score: 10, c: 'w5 wt-game', fx: ['🏀', '🏆', '🔥'], k: wd(gm.date), big: `${us}–${them}`, sub: `${wl === 'W' ? 'Pilots win' : 'Pilots fall'} ${gm.home ? 'vs' : 'at'} ${esc(gm.opp)}`, foot: [gm.venue, gm.where].filter(Boolean).map(esc).join(' · ') + (wkGames.length > 1 ? `<br>${wkGames.length} games this week` : ''), party: wl === 'W' });
   }
   const br = best('recovery');
   if (br) pool.push({ score: 5, c: 'w6 wt-rec', fx: ['💚', '🔋', '✨'], k: say('rec', ['💚 Recovery', '🔋 Your best day', '💚 Peak recovery']), count: [br.recovery, x => `${Math.round(x)}%`], sub: `your best, on ${wd(br.date)}`, foot: w.rec != null ? `${Math.round(w.rec)}% average${lw.rec != null ? ` · ${vsLast(w.rec, lw.rec, v => Math.round(v), '%')}` : ''}` : '', art: '<div class="wr-orb beat">💚</div>', stamp: br.recovery >= 90 ? '90%+ day' : '' });
@@ -2709,16 +2745,6 @@ function openWrapped(from, to) {
   const winsMixed = wins.sort(() => Math.random() - 0.5);
   slides.push({ c: 'w7 wt-final', fx: ['🏆', '🎉', '💜', '✨'], k: wins.length ? say('final', ['🏆 Best of the week', '🏆 Highlights', '🎉 Week wins', '🏆 What you nailed']) : say('final0', ['🎯 Next week', '🎯 Fresh start', '🎯 New week ahead']), big: wins.length ? winsMixed[0] : 'New week', sub: wins.length ? winsMixed.slice(1, 3).join(' · ') : '', foot: `#${esc(profile()?.number || '11')} · Pulse`, party: true });
 
-  if (NEWLOOK) {
-    // Color blocks: the intro and the wrap-up read the whole week.
-    const sameM = parseDate(from).getMonth() === parseDate(to).getMonth();
-    Object.assign(slides[0], { k: `${short(from)} – ${sameM ? parseDate(to).getDate() : short(to)}`, big: `Your<br>week,<br>${esc(firstName())}`, sub: `${slides.length - 2} things worth seeing`, foot: 'Tap to go on', art: 'beat' });
-    const g = goals(), win = wkGames.find(x => x.result.startsWith('W'));
-    const chips = [w.foodDays && [`${w.protein}/${w.foodDays}`, 'protein days'], w.sleep != null && [fmtSleep(Math.round(w.sleep)), 'sleep'], [`${w.logged}/7`, 'days logged'], w.train && [w.train, w.train === 1 ? 'session' : 'sessions'], win && ['W', `vs ${esc(win.opp)}`]].filter(Boolean);
-    const tip = w.cal != null && w.cal < g.cal * 0.9 ? 'a snack after practice' : w.foodDays && w.protein < w.foodDays - 1 ? 'a shake after practice' : w.sleep != null && w.sleep < sleepGoal() - 10 ? 'lights out 30 minutes earlier' : w.water < 4 ? 'a water bottle at every class' : 'keep this going';
-    Object.assign(slides[slides.length - 1], { k: wins.length ? 'What you nailed' : 'Next week', big: wins.length >= 3 ? 'A strong<br>week' : wins.length ? 'A good<br>week' : 'New<br>week', sub: '',
-      foot: `<div class="cb-chips">${chips.map(([v, l]) => `<span><b>${v}</b> ${l}</span>`).join('')}</div><div class="cb-tip">Next week · ${tip}</div>`, art: 'sign' });
-  }
   const el = document.createElement('div');
   el.className = 'wrapped';
   document.body.appendChild(el);
@@ -2732,10 +2758,9 @@ function openWrapped(from, to) {
   const show = () => {
     clearTimeout(timer); cancelAnimationFrame(raf);
     const x = slides[i], last = i === slides.length - 1;
-    el.className = `wrapped ${NEWLOOK ? 'cb ' : ''}${x.c}`;
+    el.className = `wrapped ${x.c}`;
     const floaters = Array.from({ length: 14 }, (_, j) => `<span class="wr-fl" style="left:${Math.random() * 100}%;font-size:${16 + Math.random() * 22}px;animation-duration:${5 + Math.random() * 5}s;animation-delay:${-Math.random() * 8}s">${x.fx[j % x.fx.length]}</span>`).join('');
-    if (NEWLOOK) return showCb(x, last);
-    el.innerHTML = `${NEWLOOK ? '' : '<div class="wr-blob a"></div><div class="wr-blob b"></div>'}${floaters}
+    el.innerHTML = `<div class="wr-blob a"></div><div class="wr-blob b"></div>${floaters}
       <div class="wr-bars">${slides.map((_, j) => `<i class="${j < i ? 'done' : j === i ? 'on' : ''}"></i>`).join('')}</div>
       <button class="wr-x" aria-label="Close">✕</button>
       <div class="wr-body">
@@ -2746,31 +2771,6 @@ function openWrapped(from, to) {
         ${x.stamp ? `<div class="wr-stamp">${x.stamp}</div>` : ''}
         <div class="wr-foot">${x.foot}</div></div>
       ${last ? `<div class="wr-end">📸 Screenshot to share · tap to close</div>` : ''}`;
-    if (x.count) countUp(el.querySelector('.wr-big'), x.count[0], x.count[1]);
-    if (x.party) setTimeout(() => celebrate('', last), x.count ? 1000 : 400);
-    if (!last) timer = setTimeout(() => { i++; show(); }, 6000);
-  };
-  // Color blocks (new look): one solid color, one big number, one simple drawing. No emoji.
-  const noEmo = s => String(s ?? '').replace(/[\p{Extended_Pictographic}\uFE0F\u200D]/gu, '').replace(/^\s+/, '');
-  const DRAW = {
-    beat: '<svg class="cb-beat" viewBox="0 0 240 80" aria-hidden="true"><path pathLength="100" d="M0 40 H88 l8 -20 l10 44 l10 -58 l10 38 l6 -4 H240"/></svg>',
-    ball: '<svg class="cb-draw cb-ball" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="45"/><path d="M5 50h90M50 5v90M19 19c13 12 13 50 0 62M81 19c-13 12-13 50 0 62"/></svg>',
-    drop: '<svg class="cb-draw" viewBox="0 0 100 100" aria-hidden="true"><path d="M50 8C50 8 20 44 20 63a30 30 0 0 0 60 0C80 44 50 8 50 8z"/><path d="M35 66a15 15 0 0 0 13 13"/></svg>',
-    sign: `<div class="cb-sign">#${esc(profile()?.number || '11')} · Pulse</div>`,
-  };
-  const cbArt = x => DRAW[x.art] || (/wr-orb/.test(x.art || '') ? (/wt-water/.test(x.c) ? DRAW.drop : /wt-rec/.test(x.c) ? DRAW.beat : '') : x.art || '');
-  const showCb = (x, last) => {
-    const big = x.big || '', long = !x.count && big.replace(/<[^>]+>/g, '').length > 12 && !/<br>/.test(big);
-    el.innerHTML = `<div class="wr-bars">${slides.map((_, j) => `<i class="${j < i ? 'done' : j === i ? 'on' : ''}"></i>`).join('')}</div>
-      <button class="wr-x" aria-label="Close">✕</button>
-      <div class="wr-body">
-        <div class="wr-k">${noEmo(x.k)}</div>
-        <div class="wr-big${long ? ' long' : ''}">${noEmo(big)}</div>
-        ${x.sub ? `<div class="wr-sub">${noEmo(x.sub)}</div>` : ''}
-        ${x.stamp ? `<div class="wr-stamp">${noEmo(String(x.stamp).replace(' ✓', ' hit'))}</div>` : ''}
-        ${x.foot ? `<div class="wr-foot">${noEmo(x.foot)}</div>` : ''}
-        ${cbArt(x) ? `<div class="wr-art">${cbArt(x)}</div>` : ''}</div>
-      ${last ? '<div class="wr-end">Screenshot to share · tap to close</div>' : ''}`;
     if (x.count) countUp(el.querySelector('.wr-big'), x.count[0], x.count[1]);
     if (x.party) setTimeout(() => celebrate('', last), x.count ? 1000 : 400);
     if (!last) timer = setTimeout(() => { i++; show(); }, 6000);
@@ -5457,7 +5457,9 @@ function startApp({ first = false } = {}) {
     if (ui.tab === 'me') queueRender();
     let due = false;
     try { due = tourDue(); } catch {}
-    if (!quiet && !first && !due) setTimeout(() => updateDue() ? showUpdate() : maybeNudge(), 2600);
+    // Opened from the Sunday notification? Let her watch the story first.
+    const news = () => document.querySelector('.wrapped') ? setTimeout(news, 1000) : updateDue() ? showUpdate() : maybeNudge();
+    if (!quiet && !first && !due) setTimeout(news, 2600);
   });
   refreshResults();
   syncCals();
@@ -6327,7 +6329,7 @@ function splash(first) {
   setTimeout(done, ms);
   let due = false;
   try { due = first || tourDue(); } catch {}
-  if (due) { markSeen(); setTimeout(() => startTour(), ms + 500); }
+  if (due) { markSeen(); const go = () => document.querySelector('.wrapped') ? setTimeout(go, 1000) : startTour(); setTimeout(go, ms + 500); }
 }
 
 // ---------- pull to refresh ----------
