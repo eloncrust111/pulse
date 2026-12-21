@@ -711,8 +711,7 @@ function flipOpen(sel, back, opts = {}) {
   const W = r.width >= 300 ? r.width : Math.min(innerWidth - 24, 340);
   card.style.width = W + 'px';
   backFace.style.cssText = 'position:relative;height:auto'; backEl.style.height = 'auto';
-  let bh = backFace.offsetHeight;
-  if (opts.pages) { const P = opts.pages, at = P.get(); for (let j = 0; j < P.n; j++) { P.set(j); backEl.innerHTML = back(); bh = Math.max(bh, backFace.offsetHeight); } P.set(at); backEl.innerHTML = back(); }
+  const bh = backFace.offsetHeight;
   const fh = front.firstElementChild.offsetHeight;
   backFace.style.cssText = ''; backEl.style.height = '';
   const H = Math.min(Math.max(fh, bh, r.height), innerHeight - 96), L = (innerWidth - W) / 2, T = Math.max(52, (innerHeight - H) / 2);
@@ -721,7 +720,7 @@ function flipOpen(sel, back, opts = {}) {
   hide.textContent = `#main ${sel} { visibility: hidden !important; }`;
   document.head.appendChild(hide);
   document.documentElement.classList.add('flip-lock');
-  FLIP = { sel, back, opts, wrap, card, inner, front, backEl, hide };
+  FLIP = { sel, back, opts, wrap, card, inner, front, backFace, backEl, hide, minH: Math.max(fh, r.height) };
   wrap.addEventListener('click', flipClick);
   wrap.querySelector('.flip-dim').addEventListener('touchmove', e => e.preventDefault(), { passive: false });
   wrap.addEventListener('focusin', flipKb); wrap.addEventListener('focusout', () => setTimeout(flipKb, 60));
@@ -779,6 +778,19 @@ function flipClick(e) {
   if (e.target.closest('[data-act]')) setTimeout(() => flipRefresh(true), 40);
 }
 const flipKey = e => { if (e.key === 'Escape') flipClose(); else if (e.key === 'ArrowRight') flipPage(1); else if (e.key === 'ArrowLeft') flipPage(-1); };
+// After the back changes, the card grows or shrinks to fit it, staying centered.
+function flipFit() {
+  const F = FLIP;
+  if (!F || F.closing) return;
+  const { card, backFace, backEl } = F;
+  backFace.style.cssText = 'position:relative;height:auto'; backEl.style.height = 'auto';
+  const bh = backFace.offsetHeight;
+  backFace.style.cssText = ''; backEl.style.height = '';
+  const H = Math.min(Math.max(F.minH, bh), innerHeight - 96), T = Math.max(52, (innerHeight - H) / 2);
+  if (Math.abs(H - parseFloat(card.style.height)) < 2) return;
+  card.style.transition = calmMotion() ? 'none' : 'height .32s cubic-bezier(.2,.8,.2,1), top .32s cubic-bezier(.2,.8,.2,1), transform .28s cubic-bezier(.2,.8,.2,1)';
+  Object.assign(card.style, { height: H + 'px', top: T + 'px' });
+}
 // Swiping the back of the rings card moves to the next or previous ring.
 function flipPage(dir, to) {
   const F = FLIP, P = F?.opts.pages;
@@ -790,6 +802,7 @@ function flipPage(dir, to) {
   P.set(j);
   F.backEl.innerHTML = F.back();
   F.backEl.scrollTop = 0;
+  flipFit();
   F.backEl.animate([{ transform: `translateX(${from * 40}px)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 240, easing: 'cubic-bezier(.2,.8,.2,1)' });
   buzz();
 }
@@ -808,6 +821,7 @@ function flipRefresh(force) {
   const y = F.backEl.scrollTop;
   F.backEl.innerHTML = F.back();
   F.backEl.scrollTop = y;
+  if (F.opts.pages) flipFit();
 }
 // The back of the calorie card: every goal in a tight grid, saved as she types.
 function goalsBack() {
@@ -2564,7 +2578,7 @@ function openWrapped(from, to) {
     const good = w.sleep >= goal - 10;
     pool.push({ score: 9, c: 'w2 wt-sleep', fx: ['💤', '🌙', '⭐'], k: say('sleep', ['😴 Sleep', '😴 How you slept', '🌙 Your nights', '😴 Rest']), count: [w.sleep, sleepStr], sub: 'average a night', stamp: good ? 'Sleep goal ✓' : '',
       art: `<div class="wr-bars7" style="--goal:${hgt(goal)}">${bars}<div class="wr-goal"></div></div>`,
-      foot: `Best night: <b>${fmtSleep(b.sleepMin)}</b>, ${wd(addDays(b.date, -1))} night${lw.sleep != null ? `<br>${vsLast(w.sleep, lw.sleep, v => fmtSleep(Math.round(v)))}` : ''}`, party: good });
+      foot: `Best night: <b>${fmtSleep(b.sleepMin)}</b>, ${wd(addDays(b.date, -1))} night${lw.sleep != null ? `<br>${vsLast(w.sleep, lw.sleep, v => v >= 60 ? fmtSleep(Math.round(v)) : `${Math.round(v)} min`)}` : ''}`, party: good });
   }
   if (w.foodDays) {
     const pct = w.protein / w.foodDays, C = 2 * Math.PI * 54;
@@ -2577,7 +2591,13 @@ function openWrapped(from, to) {
   if (fav && fav[1] >= 2) pool.push({ score: 6, c: 'w4 wt-food', fx: ['🍽️', '😋', '🔥'], k: say('fav', ['🍽️ Your go-to', '😋 On repeat', '🍽️ Most logged', '😋 Can\'t stop, won\'t stop']), big: esc(fav[0]), sub: `you had it <b>${fav[1]}×</b> this week`, foot: '', art: `<div class="wr-orb spin">${foodEmoji(fav[0], '😋')}</div>` });
   if (w.newFoods.length) pool.push({ score: 4, c: 'w4 wt-food', fx: ['🆕', '🍽️', '✨'], k: say('new', ['🆕 Something new', '🆕 New on your plate', '🆕 You tried']), big: esc(w.newFoods[0]), sub: w.newFoods.length > 1 ? `plus ${w.newFoods.length - 1} other new food${w.newFoods.length === 2 ? '' : 's'}` : 'first time logging it', foot: '' });
   if (w.train || w.games.length) pool.push({ score: 7, c: 'w5 wt-train', fx: ['🏀', '💪', '⚡'], k: say('grind', ['💪 The grind', '🏀 Work put in', '💪 Sessions', '🏀 On the court']), count: [w.train, x => String(Math.round(x))], sub: `training session${w.train === 1 ? '' : 's'}`,
-    stamp: w.games.some(x => x.startsWith('W')) ? 'Pilots W 🏆' : '', foot: w.games.length ? w.games.map(x => `🏀 ${esc(x)}`).join('<br>') : (lw.train != null ? vsLast(w.train, lw.train) : ''), party: w.games.some(x => x.startsWith('W')) });
+    stamp: '', foot: lw.train != null ? vsLast(w.train, lw.train) : '', party: false });
+  // The game: the score, big, on the court color.
+  const wkGames = GAMES.filter(x => x.date >= from && x.date <= to && x.result), gm = wkGames.find(x => x.result.startsWith('W')) || wkGames[wkGames.length - 1];
+  if (gm) {
+    const [, wl, us, them] = gm.result.match(/^([WL])\s*(\d+)\s*[-–]\s*(\d+)/) || [];
+    if (wl) pool.push({ score: 10, c: 'w5 wt-game', fx: ['🏀', '🏆', '🔥'], k: wd(gm.date), big: `${us}–${them}`, sub: `${wl === 'W' ? 'Pilots win' : 'Pilots fall'} ${gm.home ? 'vs' : 'at'} ${esc(gm.opp)}`, foot: [gm.venue, gm.where].filter(Boolean).map(esc).join(' · ') + (wkGames.length > 1 ? `<br>${wkGames.length} games this week` : ''), art: 'ball', party: wl === 'W' });
+  }
   const br = best('recovery');
   if (br) pool.push({ score: 5, c: 'w6 wt-rec', fx: ['💚', '🔋', '✨'], k: say('rec', ['💚 Recovery', '🔋 Your best day', '💚 Peak recovery']), count: [br.recovery, x => `${Math.round(x)}%`], sub: `your best, on ${wd(br.date)}`, foot: w.rec != null ? `${Math.round(w.rec)}% average${lw.rec != null ? ` · ${vsLast(w.rec, lw.rec, v => Math.round(v), '%')}` : ''}` : '', art: '<div class="wr-orb beat">💚</div>', stamp: br.recovery >= 90 ? '90%+ day' : '' });
   if (w.todos) pool.push({ score: 6, c: 'w7 wt-plan', fx: ['✅', '📚', '✨'], k: say('todos', ['✅ Checked off', '📚 Got it done', '✅ Off the list']), count: [w.todos, x => String(Math.round(x))], sub: `to-do${w.todos === 1 ? '' : 's'} done`, foot: lw.todos != null ? vsLast(w.todos, lw.todos) : '', party: w.todos >= 5 });
@@ -2596,6 +2616,16 @@ function openWrapped(from, to) {
   const winsMixed = wins.sort(() => Math.random() - 0.5);
   slides.push({ c: 'w7 wt-final', fx: ['🏆', '🎉', '💜', '✨'], k: wins.length ? say('final', ['🏆 Best of the week', '🏆 Highlights', '🎉 Week wins', '🏆 What you nailed']) : say('final0', ['🎯 Next week', '🎯 Fresh start', '🎯 New week ahead']), big: wins.length ? winsMixed[0] : 'New week', sub: wins.length ? winsMixed.slice(1, 3).join(' · ') : '', foot: `#${esc(profile()?.number || '11')} · Pulse`, party: true });
 
+  if (NEWLOOK) {
+    // Color blocks: the intro and the wrap-up read the whole week.
+    const sameM = parseDate(from).getMonth() === parseDate(to).getMonth();
+    Object.assign(slides[0], { k: `${short(from)} – ${sameM ? parseDate(to).getDate() : short(to)}`, big: `Your<br>week,<br>${esc(firstName())}`, sub: `${slides.length - 2} things worth seeing`, foot: 'Tap to go on', art: 'beat' });
+    const g = goals(), win = wkGames.find(x => x.result.startsWith('W'));
+    const chips = [w.foodDays && [`${w.protein}/${w.foodDays}`, 'protein days'], w.sleep != null && [fmtSleep(Math.round(w.sleep)), 'sleep'], [`${w.logged}/7`, 'days logged'], w.train && [w.train, w.train === 1 ? 'session' : 'sessions'], win && ['W', `vs ${esc(win.opp)}`]].filter(Boolean);
+    const tip = w.cal != null && w.cal < g.cal * 0.9 ? 'a snack after practice' : w.foodDays && w.protein < w.foodDays - 1 ? 'a shake after practice' : w.sleep != null && w.sleep < sleepGoal() - 10 ? 'lights out 30 minutes earlier' : w.water < 4 ? 'a water bottle at every class' : 'keep this going';
+    Object.assign(slides[slides.length - 1], { k: wins.length ? 'What you nailed' : 'Next week', big: wins.length >= 3 ? 'A strong<br>week' : wins.length ? 'A good<br>week' : 'New<br>week', sub: '',
+      foot: `<div class="cb-chips">${chips.map(([v, l]) => `<span><b>${v}</b> ${l}</span>`).join('')}</div><div class="cb-tip">Next week · ${tip}</div>`, art: 'sign' });
+  }
   const el = document.createElement('div');
   el.className = 'wrapped';
   document.body.appendChild(el);
@@ -2609,8 +2639,9 @@ function openWrapped(from, to) {
   const show = () => {
     clearTimeout(timer); cancelAnimationFrame(raf);
     const x = slides[i], last = i === slides.length - 1;
-    el.className = `wrapped ${x.c}`;
+    el.className = `wrapped ${NEWLOOK ? 'cb ' : ''}${x.c}`;
     const floaters = Array.from({ length: 14 }, (_, j) => `<span class="wr-fl" style="left:${Math.random() * 100}%;font-size:${16 + Math.random() * 22}px;animation-duration:${5 + Math.random() * 5}s;animation-delay:${-Math.random() * 8}s">${x.fx[j % x.fx.length]}</span>`).join('');
+    if (NEWLOOK) return showCb(x, last);
     el.innerHTML = `${NEWLOOK ? '' : '<div class="wr-blob a"></div><div class="wr-blob b"></div>'}${floaters}
       <div class="wr-bars">${slides.map((_, j) => `<i class="${j < i ? 'done' : j === i ? 'on' : ''}"></i>`).join('')}</div>
       <button class="wr-x" aria-label="Close">✕</button>
@@ -2622,6 +2653,31 @@ function openWrapped(from, to) {
         ${x.stamp ? `<div class="wr-stamp">${x.stamp}</div>` : ''}
         <div class="wr-foot">${x.foot}</div></div>
       ${last ? `<div class="wr-end">📸 Screenshot to share · tap to close</div>` : ''}`;
+    if (x.count) countUp(el.querySelector('.wr-big'), x.count[0], x.count[1]);
+    if (x.party) setTimeout(() => celebrate('', last), x.count ? 1000 : 400);
+    if (!last) timer = setTimeout(() => { i++; show(); }, 6000);
+  };
+  // Color blocks (new look): one solid color, one big number, one simple drawing. No emoji.
+  const noEmo = s => String(s ?? '').replace(/[\p{Extended_Pictographic}\uFE0F\u200D]/gu, '').replace(/^\s+/, '');
+  const DRAW = {
+    beat: '<svg class="cb-beat" viewBox="0 0 240 80" aria-hidden="true"><path pathLength="100" d="M0 40 H88 l8 -20 l10 44 l10 -58 l10 38 l6 -4 H240"/></svg>',
+    ball: '<svg class="cb-draw cb-ball" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="45"/><path d="M5 50h90M50 5v90M19 19c13 12 13 50 0 62M81 19c-13 12-13 50 0 62"/></svg>',
+    drop: '<svg class="cb-draw" viewBox="0 0 100 100" aria-hidden="true"><path d="M50 8C50 8 20 44 20 63a30 30 0 0 0 60 0C80 44 50 8 50 8z"/><path d="M35 66a15 15 0 0 0 13 13"/></svg>',
+    sign: `<div class="cb-sign">#${esc(profile()?.number || '11')} · Pulse</div>`,
+  };
+  const cbArt = x => DRAW[x.art] || (/wr-orb/.test(x.art || '') ? (/wt-water/.test(x.c) ? DRAW.drop : /wt-rec/.test(x.c) ? DRAW.beat : '') : x.art || '');
+  const showCb = (x, last) => {
+    const big = x.big || '', long = !x.count && big.replace(/<[^>]+>/g, '').length > 12 && !/<br>/.test(big);
+    el.innerHTML = `<div class="wr-bars">${slides.map((_, j) => `<i class="${j < i ? 'done' : j === i ? 'on' : ''}"></i>`).join('')}</div>
+      <button class="wr-x" aria-label="Close">✕</button>
+      <div class="wr-body">
+        <div class="wr-k">${noEmo(x.k)}</div>
+        <div class="wr-big${long ? ' long' : ''}">${noEmo(big)}</div>
+        ${x.sub ? `<div class="wr-sub">${noEmo(x.sub)}</div>` : ''}
+        ${x.stamp ? `<div class="wr-stamp">${noEmo(String(x.stamp).replace(' ✓', ' hit'))}</div>` : ''}
+        ${x.foot ? `<div class="wr-foot">${noEmo(x.foot)}</div>` : ''}
+        ${cbArt(x) ? `<div class="wr-art">${cbArt(x)}</div>` : ''}</div>
+      ${last ? '<div class="wr-end">Screenshot to share · tap to close</div>' : ''}`;
     if (x.count) countUp(el.querySelector('.wr-big'), x.count[0], x.count[1]);
     if (x.party) setTimeout(() => celebrate('', last), x.count ? 1000 : 400);
     if (!last) timer = setTimeout(() => { i++; show(); }, 6000);
@@ -5926,7 +5982,8 @@ function openCustomize(start = '') {
       const all = QUICK.map(q => q[0]), order = orderOf(all, c.quickOrder), hid = c.quickHidden || [];
       const cards = orderOf(TODAY_CARDS.map(x => x[0]), c.todayOrder), cHid = c.todayHidden || [];
       const CARD_IC = { rings: 'target', fuel: 'bolt', win: 'trophy', game: 'ball', nextup: 'calendar', quick: 'plus', week: 'chart' };
-      html = `<h4 class="sec">Home buttons</h4><p class="muted tiny">Hold and drag to move. Tap to hide or show.</p>
+      html = `<div class="cz-lead"><b>Rearrange your app</b><span>Put your home buttons, Today cards and tabs in the order you want. Hold one and drag it to move it, or tap it to hide or show it.</span></div>
+        <h4 class="sec">Home buttons</h4><p class="muted tiny">Hold and drag to move. Tap to hide or show.</p>
         <div class="quick cz-edit" id="qg">${order.map(k => { const [, ic, label] = QUICK.find(q => q[0] === k); return `<button class="cz-q ${hid.includes(k) ? 'off' : ''}" data-q="${k}"><span>${ic === 'brick' ? brickIc() : icon(ic)}</span>${label}${hid.includes(k) ? `<i class="cz-hid">${icon('eyeoff')}</i>` : ''}</button>`; }).join('')}</div>
         <h4 class="sec">Today cards</h4><p class="muted tiny">Hold and drag to move. Tap to hide or show.</p>
         <div class="cz-card cz-pinned" aria-label="Calories, always first">${icon('food')}<span class="grow">Calories</span><span class="muted tiny">Always first</span></div>

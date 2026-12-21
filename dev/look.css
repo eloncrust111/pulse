@@ -691,9 +691,6 @@ button.link { background: none; border: 0; -webkit-appearance: none; appearance:
 .pain-range::-moz-range-track { height: 6px; border-radius: 3px; background: var(--lav-2); }
 .pain-range::-moz-range-progress { height: 6px; border-radius: 3px; background: var(--accent-ink); }
 .pain-range::-moz-range-thumb { width: 18px; height: 18px; border-radius: 50%; background: var(--accent-ink); border: 3px solid var(--card); }
-@media (max-height: 760px) {
-  .sheet[data-pg="layout"] .cz-top { position: static; }
-}
 /* Narrow layouts (a 320 px phone, or Larger text on a small one): the date row clears the gear and Ask buttons. */
 html.narrow .top .datenav { gap: 4px; margin-top: 18px; }
 html.narrow .top .dn-btn { width: 36px; height: 36px; font-size: 22px; }
@@ -732,7 +729,6 @@ html.short .cz-preview .pv-screen { zoom: .74; }
 html.short .cz-preview .pv-evs { display: none; }
 html.short .cz-modes { flex-direction: column; align-items: stretch; margin: 0 0 8px; }
 html.short .cz-modes button { justify-content: center; padding: 9px 12px; }
-html.short .sheet[data-pg="layout"] .cz-top { position: static; }
 @media (max-height: 600px) { html.short .cz-preview .pv-screen { zoom: .62; } }
 
 /* =====================================================================
