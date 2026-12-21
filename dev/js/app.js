@@ -497,7 +497,16 @@ const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 function fmtIn(v) { return v == null || v === '' ? '' : String(Math.round(v * 10) / 10); }
 
 // ---------- rendering ----------
-const screens = { today: screenToday, food: screenFood, plan: screenPlan, body: screenBody, trends: screenTrends, me: screenMe };
+const screens = { today: screenToday, food: screenFood, plan: screenPlan, body: screenBody, trends: trendsCached, me: screenMe };
+// Trends only changes when her data, the day, the range or light/dark does, so it's built once per change.
+let dbVer = 0;
+db.onChange(() => { dbVer++; });
+const trCache = { k: '', h: '' };
+function trendsCached() {
+  const k = [dbVer, dateStr(), new Date().getHours(), ui.range, ui.gutWindow, isDark(), document.documentElement.dataset.style || ''].join('|');
+  if (trCache.k !== k) { trCache.h = screenTrends(); trCache.k = k; }
+  return trCache.h;
+}
 let renderQueued = false;
 function render() {
   renderQueued = false;
@@ -672,21 +681,21 @@ function flipOpen(sel, back, opts = {}) {
   const r = src.getBoundingClientRect(), calm = calmMotion() || !src.animate;
   const wrap = document.createElement('div');
   wrap.className = 'flip-wrap';
-  wrap.innerHTML = `<div class="flip-dim"></div><div class="flip-card" role="dialog" aria-modal="true" aria-label="${esc(opts.label || 'Details')}"><div class="flip-inner"><div class="flip-face flip-front" aria-hidden="true"></div><div class="flip-face flip-back ${opts.cls || ''}"></div></div></div>`;
-  const card = wrap.querySelector('.flip-card'), inner = wrap.querySelector('.flip-inner'), front = wrap.querySelector('.flip-front'), backEl = wrap.querySelector('.flip-back');
+  wrap.innerHTML = `<div class="flip-dim"></div><div class="flip-card" role="dialog" aria-modal="true" aria-label="${esc(opts.label || 'Details')}"><div class="flip-inner"><div class="flip-face flip-front" aria-hidden="true"></div><div class="flip-face flip-back ${opts.cls || ''}"><div class="flip-scroll"></div></div></div></div>`;
+  const card = wrap.querySelector('.flip-card'), inner = wrap.querySelector('.flip-inner'), front = wrap.querySelector('.flip-front'), backFace = wrap.querySelector('.flip-back'), backEl = wrap.querySelector('.flip-scroll');
   front.appendChild(src.cloneNode(true));
   backEl.innerHTML = back();
   document.body.appendChild(wrap);
   // As wide as where it sat (a bit wider on big screens), and one height for both sides so the turn is a clean flip.
   const W = Math.min(innerWidth - 24, Math.max(r.width, 340), 480);
   card.style.width = W + 'px';
-  backEl.style.cssText = 'position:relative;height:auto';
-  const bh = backEl.offsetHeight, fh = front.firstElementChild.offsetHeight;
-  backEl.style.cssText = '';
+  backFace.style.cssText = 'position:relative;height:auto'; backEl.style.height = 'auto';
+  const bh = backFace.offsetHeight, fh = front.firstElementChild.offsetHeight;
+  backFace.style.cssText = ''; backEl.style.height = '';
   const H = Math.min(Math.max(fh, bh, r.height), innerHeight - 96), L = (innerWidth - W) / 2, T = Math.max(52, (innerHeight - H) / 2);
   Object.assign(card.style, { left: L + 'px', top: T + 'px', height: H + 'px' });
   const hide = document.createElement('style');
-  hide.textContent = `${sel} { visibility: hidden !important; }`;
+  hide.textContent = `#main ${sel} { visibility: hidden !important; }`;
   document.head.appendChild(hide);
   document.documentElement.classList.add('flip-lock');
   FLIP = { sel, back, opts, wrap, card, inner, front, backEl, hide };
@@ -827,19 +836,6 @@ const sNorm = s => String(s ?? '').toLowerCase().normalize('NFD').replace(/[̀-�
 // "eggs" finds "egg", "meds" finds "med".
 const sWords = q => sNorm(q).split(/[^a-z0-9'%]+/).filter(Boolean)
   .map(w => w.length > 5 && /ing$/.test(w) ? w.slice(0, -3) : w.length > 5 && /ed$/.test(w) ? w.slice(0, -2) : w.length > 3 && /[^s]s$/.test(w) ? w.slice(0, -1) : w);
-// Every word has to show up. A whole word or the start of one counts more than the middle of one.
-function sScore(text, ws) {
-  if (!ws.length) return 0;
-  const t = ' ' + sNorm(text).replace(/[^a-z0-9'%]+/g, ' ') + ' ';
-  let s = 0;
-  for (const w of ws) {
-    const i = t.indexOf(' ' + w);
-    if (i >= 0) s += t.startsWith(w + ' ', i + 1) ? 3 : 2;
-    else if (w.length > 3 && t.includes(w)) s += 1;
-    else return 0;
-  }
-  return s;
-}
 function sMark(text, ws) {
   const h = esc(text), parts = [...new Set(ws)].filter(w => w.length > 1).sort((a, b) => b.length - a.length).map(w => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
   return parts.length ? h.replace(new RegExp(`(^|[^a-z0-9&#])(${parts.join('|')})`, 'gi'), '$1<mark>$2</mark>') : h;
@@ -1002,86 +998,120 @@ const SEARCH_SPOTS = () => [
   ['Ask Pulse', 'Top right', 'askp', 'ask question ai help chat', () => openAsk()],
 ];
 const S_GROUPS = [['day', 'Go to'], ['spots', 'In the app'], ['plan', 'Plan'], ['foods', 'Foods & recipes'], ['log', 'Food log'], ['body', 'Body & journal']];
-function searchAll(q) {
-  const ws = sWords(q), g = {}, t = dateStr();
-  if (!ws.length) return g;
-  const add = (k, score, r) => { if (score > 0) (g[k] ||= []).push({ ...r, score }); };
+// Text she can search, already lowercased and spaced, so typing only has to score it.
+const sPrep = s => ' ' + sNorm(s).replace(/[^a-z0-9'%]+/g, ' ') + ' ';
+function sHit(t, ws) {
+  let s = 0;
+  for (const w of ws) {
+    const i = t.indexOf(' ' + w);
+    if (i >= 0) s += t.startsWith(w + ' ', i + 1) ? 3 : 2;
+    else if (w.length > 3 && t.includes(w)) s += 1;
+    else return 0;
+  }
+  return s;
+}
+// Everything search can find, built once each time Search opens.
+function searchIndex() {
+  const items = [], t = dateStr();
+  // how: 'spot' = the title counts double, 'title' = only the title counts, 'fav' = a favorite gets a nudge up
+  const put = (g, title, all, r, how) => items.push({ g, t: sPrep(title), x: all == null ? null : sPrep(all), how, r });
   const snip = (txt, w) => { const s = String(txt), i = Math.max(0, s.toLowerCase().indexOf(w)); return (i > 30 ? '…' : '') + s.slice(Math.max(0, i - 30), i + 70).trim() + (s.length > i + 70 ? '…' : ''); };
-  // Days
-  const d = sDate(q);
-  if (d) add('day', 99, { ic: 'calendar', t: sDay(d), sub: sDaySub(d), go: () => { closeAllSheets(); ui.date = d; go('today'); window.scrollTo(0, 0); } });
-  // Spots in the app
-  SEARCH_SPOTS().forEach(([title, where, ic, more, goTo]) => add('spots', Math.max(sScore(title, ws) * 2, sScore(`${title} ${where} ${more}`, ws)), { ic, t: title, sub: where, go: goTo }));
-  // Plan: games, her events, linked calendars, to-dos
   const when = date => date >= t ? 1e9 - parseDate(date) / 864e5 : parseDate(date) / 864e5; // soonest upcoming first, then most recent
-  GAMES.forEach(x => add('plan', sScore(`game ${x.home ? 'home vs' : 'away at'} ${x.opp} ${x.venue || ''} ${x.where || ''}`, ws), {
+  SEARCH_SPOTS().forEach(([title, where, ic, more, goTo]) => put('spots', title, `${title} ${where} ${more}`, { ic, t: title, sub: where, go: goTo }, 'spot'));
+  GAMES.forEach(x => put('plan', '', `game ${x.home ? 'home vs' : 'away at'} ${x.opp} ${x.venue || ''} ${x.where || ''}`, {
     ic: 'ball', t: `${vsAt(x)} ${x.opp}`, sub: [sDay(x.date), x.result || (x.time ? gameTime(x, true) : ''), x.venue || x.where].filter(Boolean).join(' · '), rank: when(x.date),
     go: () => x.result ? openGames() : spotlight('today', ['.game-banner', '.win-card'], { date: x.date }) }));
   const lo = addDays(t, -90), hi = addDays(t, 180), seen = new Set();
   const own = db.list('events'), gone = new Set(own.map(e => e.replaces).filter(Boolean));
   [...own.filter(e => !e.deleted), ...calLinks().flatMap(l => (calCache(l.id)?.events || []).filter(e => !gone.has(e.id)).map(e => ({ ...e, cal: l.name })))]
     .filter(e => e.date >= lo && e.date <= hi && !seen.has(e.id + e.date) && seen.add(e.id + e.date))
-    .forEach(e => add('plan', sScore(`${e.title} ${e.where || ''} ${e.cal || ''}`, ws), {
+    .forEach(e => put('plan', '', `${e.title} ${e.where || ''} ${e.cal || ''}`, {
       ic: 'calendar', t: sPlain(e.title) || 'Event', sub: [sDay(e.date), e.start ? fmtTime(e.start) : 'All day', e.where].filter(Boolean).join(' · '), rank: when(e.date), go: () => openEvent(e.id, e.date) }));
-  db.list('todos').forEach(x => add('plan', sScore(`to-do todo ${x.title} ${x.cls || ''}`, ws), {
+  db.list('todos').forEach(x => put('plan', '', `to-do todo ${x.title} ${x.cls || ''}`, {
     ic: 'todo', t: x.title, sub: [x.done ? 'Done' : '', x.cls, x.due ? sDay(x.due) : ''].filter(Boolean).join(' · '), rank: x.due ? when(x.due) : 0, go: () => openTodo(x.id, x.due) }));
-  // Saved foods, recipes and meal preps, each with a Log button
   const log = (kind, obj) => () => openAmount({ item: itemFor(kind, obj), meal: defaultMeal(), date: dateStr(), onAdded: () => go('today') });
-  db.list('foods').forEach(f => { const sc = sScore(`${f.name} ${f.brand || ''}`, ws); add('foods', sc && sc + (f.fav ? 1 : 0), { ic: 'food', t: f.name, sub: `${f.brand ? f.brand + ' · ' : ''}${fmt(num(f.cal))} cal / ${fmt(num(f.servingG))} g`, go: () => openFoodDetail(f.id), log: log('food', f) }); });
-  db.list('recipes').forEach(r => add('foods', sScore(`recipe ${r.name}`, ws), { ic: 'utensils', t: r.name, sub: `Recipe${r.ingredients?.length ? ` · ${plural(r.ingredients.length, 'ingredient')}` : ''}`, go: () => openRecipeDetail(r.id), log: log('recipe', r) }));
-  activePreps().forEach(p => { const it = prepItem(p); add('foods', sScore(`meal prep ${it.name}`, ws), { ic: 'bowl', t: it.name, sub: `Meal prep · ${fmt(p.left)} left`, go: () => openPrep({ prep: p }) }); });
+  db.list('foods').forEach(f => put('foods', '', `${f.name} ${f.brand || ''}`, { ic: 'food', t: f.name, sub: `${f.brand ? f.brand + ' · ' : ''}${fmt(num(f.cal))} cal / ${fmt(num(f.servingG))} g`, go: () => openFoodDetail(f.id), log: log('food', f) }, f.fav ? 'fav' : ''));
+  db.list('recipes').forEach(r => put('foods', '', `recipe ${r.name}`, { ic: 'utensils', t: r.name, sub: `Recipe${r.ingredients?.length ? ` · ${plural(r.ingredients.length, 'ingredient')}` : ''}`, go: () => openRecipeDetail(r.id), log: log('recipe', r) }));
+  activePreps().forEach(p => { const it = prepItem(p); put('foods', '', `meal prep ${it.name}`, { ic: 'bowl', t: it.name, sub: `Meal prep · ${fmt(p.left)} left`, go: () => openPrep({ prep: p }) }); });
   // Food log: one row per food, from her latest time logging it
   const byName = {};
   db.list('entries').forEach(e => { if (!e.name) return; const k = sNorm(e.name).trim(), b = byName[k] ||= { e, n: 0 }; b.n++; if ((e.date + (e.time || '')) > (b.e.date + (b.e.time || ''))) b.e = e; });
-  Object.values(byName).forEach(({ e, n }) => add('log', sScore(e.name, ws), {
+  Object.values(byName).forEach(({ e, n }) => put('log', '', e.name, {
     ic: e.macros?.caf && !e.macros?.p ? 'bolt' : 'food', t: e.name, rank: parseDate(e.date) / 864e5,
     sub: [sDay(e.date), mealById(e.meal).name, e.macros?.cal ? `${fmt(Math.round(e.macros.cal))} cal` : '', n > 1 ? `logged ${n} times` : ''].filter(Boolean).join(' · '),
     go: () => spotlight('food', [`[data-act="editEntry"][data-id="${e.id}"]`, '.card.meal'], { date: e.date }) }));
-  // Body: journal, stomach, feeling off, injuries, training, meds
   db.list('days').forEach(day => {
-    if (day.notes) add('body', sScore(`journal ${day.notes}`, ws), { ic: 'journal', t: `Journal · ${sDay(day.date)}`, sub: snip(day.notes, ws[0]), rank: parseDate(day.date) / 864e5, go: () => openJournal(day.date) });
-    actsOf(day).forEach(k => add('body', sScore(`training ${trainLabel(k)}`, ws) && sScore(trainLabel(k), ws), { ic: k === 'shoot' ? 'hoop' : k === 'rest' ? 'rest' : 'train', t: trainLabel(k), sub: `${sDay(day.date)} · Training`, rank: parseDate(day.date) / 864e5, go: () => spotlight('body', '.train-card', { date: day.date }) }));
+    if (day.notes) put('body', '', `journal ${day.notes}`, { ic: 'journal', t: `Journal · ${sDay(day.date)}`, notes: day.notes, rank: parseDate(day.date) / 864e5, go: () => openJournal(day.date) });
+    actsOf(day).forEach(k => put('body', trainLabel(k), null, { ic: k === 'shoot' ? 'hoop' : k === 'rest' ? 'rest' : 'train', t: trainLabel(k), sub: `${sDay(day.date)} · Training`, rank: parseDate(day.date) / 864e5, go: () => spotlight('body', '.train-card', { date: day.date }) }, 'title'));
   });
-  db.list('stomach').forEach(x => add('body', sScore(`stomach log gut ${[].concat(x.symptoms || [], x.context || []).join(' ')} ${x.where || ''} ${x.notes || ''}`, ws), {
+  db.list('stomach').forEach(x => put('body', '', `stomach log gut ${[].concat(x.symptoms || [], x.context || []).join(' ')} ${x.where || ''} ${x.notes || ''}`, {
     ic: 'gut', t: [].concat(x.symptoms || []).join(', ') || 'Stomach log', sub: [sDay(x.date), x.time ? fmtTime(x.time) : '', 'Stomach log'].filter(Boolean).join(' · '), rank: parseDate(x.date) / 864e5, go: () => openGut({ ep: x }) }));
-  db.list('feel').forEach(x => add('body', sScore(`feeling off ${[].concat(x.feelings || [], x.context || []).join(' ')} ${x.notes || ''}`, ws), {
+  db.list('feel').forEach(x => put('body', '', `feeling off ${[].concat(x.feelings || [], x.context || []).join(' ')} ${x.notes || ''}`, {
     ic: 'feel', t: [].concat(x.feelings || []).join(', ') || 'Feeling off', sub: [sDay(x.date), x.time ? fmtTime(x.time) : '', 'Feeling off'].filter(Boolean).join(' · '), rank: parseDate(x.date) / 864e5, go: () => openFeel({ log: x }) }));
-  db.list('injuries').forEach(x => add('body', sScore(`injury hurt ${spotName(x)} ${x.kind || ''} ${x.notes || ''}`, ws), {
+  db.list('injuries').forEach(x => put('body', '', `injury hurt ${spotName(x)} ${x.kind || ''} ${x.notes || ''}`, {
     ic: 'hurt', t: `${spotName(x)[0].toUpperCase()}${spotName(x).slice(1)} · ${String(x.kind || 'pain').toLowerCase()}`, sub: [sDay(x.date), x.pain ? `${x.pain}/10` : '', 'Injury'].filter(Boolean).join(' · '), rank: parseDate(x.date) / 864e5, go: () => openInjury(x.id) }));
-  medList().forEach(m => add('body', sScore(`meds vitamin ${m.name}`, ws), { ic: 'meds', t: m.name, sub: 'Meds & vitamins', go: () => openMeds() }));
+  medList().forEach(m => put('body', '', `meds vitamin ${m.name}`, { ic: 'meds', t: m.name, sub: 'Meds & vitamins', go: () => openMeds() }));
+  return { items, snip };
+}
+function searchAll(q, idx = searchIndex()) {
+  const ws = sWords(q), g = {};
+  if (!ws.length) return g;
+  const d = sDate(q);
+  if (d) g.day = [{ ic: 'calendar', t: sDay(d), sub: sDaySub(d), score: 99, go: () => { closeAllSheets(); ui.date = d; go('today'); window.scrollTo(0, 0); } }];
+  for (const it of idx.items) {
+    let s;
+    if (it.how === 'spot') s = Math.max(sHit(it.t, ws) * 2, sHit(it.x, ws));
+    else if (it.how === 'title') s = sHit(it.t, ws);
+    else { s = sHit(it.x, ws); if (s && it.how === 'fav') s += 1; }
+    if (!s) continue;
+    const r = it.r.notes ? { ...it.r, sub: idx.snip(it.r.notes, ws[0]) } : it.r;
+    (g[it.g] ||= []).push({ ...r, score: s });
+  }
   for (const k in g) g[k].sort((a, b) => b.score - a.score || (b.rank || 0) - (a.rank || 0));
   return g;
 }
 const recentSearches = () => { try { return JSON.parse(localStorage.getItem('pulseSearch') || '[]'); } catch { return []; } };
 function openSearch(q0 = '') {
-  let q = q0, more = {}, rows = [];
+  let q = q0, more = {}, rows = [], shown = new Set(), first = true, raf = 0, idx = null;
+  // Built after the sheet has slid up, or on the first letter, whichever comes first.
+  const index = () => idx ||= searchIndex();
+  setTimeout(index, 360);
   const s = openSheet({ title: 'Search', full: true,
     body: `<div class="srch-top"><label class="srch-box">${icon('search')}<input id="sq" type="search" placeholder="Search Pulse" aria-label="Search Pulse" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" value="${esc(q)}"><button type="button" class="srch-clr" data-x="clr" aria-label="Clear" hidden>${icon('x')}</button></label></div><div id="sr" aria-live="polite"></div>` });
   s.$('.sheet').classList.add('search-sheet');
   const inp = s.$('#sq'), box = s.$('#sr');
   const remember = () => { const v = q.trim(); if (v.length < 2) return; try { localStorage.setItem('pulseSearch', JSON.stringify([v, ...recentSearches().filter(x => sNorm(x) !== sNorm(v))].slice(0, 6))); } catch {} };
-  const chips = list => `<div class="chips">${list.map(x => `<button class="chip" data-q="${esc(x)}">${esc(x)}</button>`).join('')}</div>`;
-  const row = (r, ws) => { const i = rows.push(r) - 1;
-    return `<div class="sr-row"><button class="sr" data-r="${i}"><span class="sr-ic">${icon(r.ic)}</span><span class="grow"><span class="sr-t">${sMark(r.t, ws)}</span>${r.sub ? `<span class="sr-s">${esc(r.sub)}</span>` : ''}</span></button>${r.log ? `<button class="btn soft sr-log" data-log="${i}">Log</button>` : ''}</div>`; };
+  const chips = (list, from = 0) => `<div class="chips">${list.map((x, i) => `<button class="chip" data-q="${esc(x)}" style="--i:${from + i}">${esc(x)}</button>`).join('')}</div>`;
+  // Rows that weren't on screen a moment ago rise in, one after another; the rest stay put.
+  let fresh = 0, now = new Set();
+  const row = (r, ws) => {
+    const i = rows.push(r) - 1, key = r.t + '|' + (r.sub || ''), isNew = !shown.has(key);
+    now.add(key);
+    return `<div class="sr-row${isNew ? ' sr-new' : ''}"${isNew ? ` style="--i:${Math.min(fresh++, 9)}"` : ''}><button class="sr" data-r="${i}"><span class="sr-ic">${icon(r.ic)}</span><span class="grow"><span class="sr-t">${sMark(r.t, ws)}</span>${r.sub ? `<span class="sr-s">${esc(r.sub)}</span>` : ''}</span></button>${r.log ? `<button class="btn soft sr-log" data-log="${i}">Log</button>` : ''}</div>`;
+  };
   const draw = () => {
-    rows = [];
+    rows = []; fresh = 0; now = new Set();
     s.$('[data-x="clr"]').hidden = !q;
+    box.classList.toggle('sr-first', first); first = false;
     const ws = sWords(q);
     if (!ws.length) {
       const rec = recentSearches();
-      box.innerHTML = `${rec.length ? `<h4 class="sec">Recent</h4>${chips(rec)}` : ''}<h4 class="sec">Try</h4>${chips(['Protein goal', 'Next game', 'Yesterday', 'Stomach logs', 'Dark mode', 'Link calendar', 'Text size', 'Chicken'])}`;
+      box.innerHTML = `${rec.length ? `<h4 class="sec">Recent</h4>${chips(rec)}` : ''}<h4 class="sec">Try</h4>${chips(['Protein goal', 'Next game', 'Yesterday', 'Stomach logs', 'Dark mode', 'Link calendar', 'Text size', 'Chicken'], rec.length)}`;
+      shown = now;
       return;
     }
-    const g = searchAll(q), order = S_GROUPS.filter(([k]) => g[k]?.length).sort((a, b) => (a[0] === 'day' ? -1 : b[0] === 'day' ? 1 : g[b[0]][0].score - g[a[0]][0].score));
+    const g = searchAll(q, index()), order = S_GROUPS.filter(([k]) => g[k]?.length).sort((a, b) => (a[0] === 'day' ? -1 : b[0] === 'day' ? 1 : g[b[0]][0].score - g[a[0]][0].score));
     const tail = [{ ic: 'askp', t: `Ask Pulse "${q.trim()}"`, sub: 'Answers from your logs', go: () => openAsk(q.trim()) },
       { ic: 'search', t: `Look up "${q.trim()}" online`, sub: 'Nutrition for any food', go: () => openOnline({ q: q.trim(), onSaved: f => openFoodDetail(f.id) }) }];
     box.innerHTML = (order.length ? '' : `<p class="sr-none">Nothing in Pulse matches "${esc(q.trim())}" yet.</p>`) + order.map(([k, label]) => {
       const list = g[k], n = more[k] ? list.length : Math.min(list.length, k === 'spots' ? 5 : 4);
       return `<div class="sr-g"><h4 class="sec">${label}</h4><div class="sr-list">${list.slice(0, n).map(r => row(r, ws)).join('')}${list.length > n ? `<button class="sr-more" data-more="${k}">Show all ${list.length}</button>` : ''}</div></div>`;
-    }).join('') + `<div class="sr-g"><div class="sr-list">${tail.map(r => row(r, [])).join('')}</div></div>`;
+    }).join('') + `<div class="sr-g sr-tail"><div class="sr-list">${tail.map(r => row(r, [])).join('')}</div></div>`;
+    shown = now;
   };
   const pick = (r, how = 'go') => { remember(); s.close(); setTimeout(r[how], 0); };
-  inp.addEventListener('input', () => { q = inp.value; more = {}; draw(); s.$('.sheet-body').scrollTop = 0; });
+  // One redraw per frame, however fast she types.
+  inp.addEventListener('input', () => { q = inp.value; more = {}; if (!raf) raf = requestAnimationFrame(() => { raf = 0; draw(); s.$('.sheet-body').scrollTop = 0; }); });
   inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); if (rows[0] && q.trim()) pick(rows[0]); else inp.blur(); } });
   s.on('click', '[data-r]', el => pick(rows[+el.dataset.r]));
   s.on('click', '[data-log]', el => pick(rows[+el.dataset.log], 'log'));
@@ -1095,22 +1125,31 @@ function openSearch(q0 = '') {
 }
 
 // iOS 26-27 Home Screen apps can open shorter than the screen, with a bar iOS paints
-// under the page that nothing can draw into (WebKit bug 301994). Sheets then end in
-// their own background color, so the bar reads as part of the sheet, not a gap.
+// under the page that nothing can draw into (WebKit bug 301994). When that happens the
+// home-indicator space is already outside the app, so nothing adds it again, and sheets
+// end in their own color so the bar reads as part of them.
+let gapProbe = null;
+const gapH = () => {
+  if (!gapProbe) { gapProbe = document.createElement('div'); gapProbe.setAttribute('aria-hidden', 'true'); gapProbe.style.cssText = 'position:fixed;left:0;top:0;width:1px;height:100%;visibility:hidden;pointer-events:none'; document.body.appendChild(gapProbe); }
+  return gapProbe.getBoundingClientRect().height;
+};
 function iosGap() {
-  if (!isStandalone() || !/iPhone|iPad/.test(navigator.userAgent) || !matchMedia('(orientation: portrait)').matches) return 0;
+  if (!isStandalone() || !/iPhone|iPad|iPod/.test(navigator.userAgent) || !matchMedia('(orientation: portrait)').matches) return 0;
   if (window.visualViewport && visualViewport.height < innerHeight - 80) return 0; // keyboard up
-  return Math.max(0, screen.height - innerHeight);
+  const h = Math.min(innerHeight, gapH() || innerHeight, document.documentElement.clientHeight || innerHeight);
+  return Math.max(0, Math.round(screen.height - h));
 }
 function fitGap() { const gap = iosGap(); document.documentElement.classList.toggle('ios-gap', gap > 16 && gap < 160); }
 addEventListener('resize', fitGap);
 addEventListener('pageshow', fitGap);
+addEventListener('orientationchange', () => setTimeout(fitGap, 300));
+document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(fitGap, 200); });
 // Dev only: what the phone reports, to check the bar above.
 function screenCheck() {
   const pr = document.createElement('div');
   pr.style.cssText = 'position:fixed;visibility:hidden;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)';
   document.body.appendChild(pr);
-  const cs = getComputedStyle(pr), out = `Screen ${screen.height} · app ${innerHeight} · iOS bar ${iosGap()} · safe area ${parseFloat(cs.paddingTop)}/${parseFloat(cs.paddingBottom)} · ${isStandalone() ? 'Home Screen app' : 'browser'}`;
+  const cs = getComputedStyle(pr), out = `Screen ${screen.height} · app ${innerHeight}/${Math.round(gapH())} · iOS bar ${iosGap()}${document.documentElement.classList.contains('ios-gap') ? ' (fixed)' : ''} · safe area ${parseFloat(cs.paddingTop)}/${parseFloat(cs.paddingBottom)} · ${isStandalone() ? 'Home Screen app' : 'browser'}`;
   pr.remove();
   return out;
 }
@@ -2570,7 +2609,7 @@ function askContext() {
   // Things she typed in herself with "Other", so the model treats them as hers and not as typos.
   { const mine = Object.entries(profile()?.myOpts || {}).filter(([, v]) => v.length), names = { feel: 'feelings', sym: 'stomach symptoms', ctx: 'what was going on', where: 'stomach spots', duration: 'how long', hurt: 'kinds of hurt', spot: 'body spots', tags: 'food tags', train: 'training' };
     if (mine.length) lines.push(`Options she added herself: ${mine.map(([k, v]) => `${names[k] || k}: ${v.join(', ')}`).join('; ')}.`); }
-  lines.push('About the app, if she asks how to do something: tabs are Today, Food, Plan, Body and Trends, plus Settings behind the gear (top left on every tab; Ask Pulse is top right). The magnifying glass next to the gear searches everything: spots in the app, foods, logs, plans and days, and takes her right to it. On game day, What\'s next on the game card opens a timeline of her day that checks off from her logs, and she can tap a step to check it. The + button (on every tab except Settings) opens the log menu: Food, Water, Caffeine, Sleep, Meds, Training, Brick, Hurt, Stomach, Feeling off, Journal and To-do; the same buttons sit on Today. Swipe between tabs; hold a tab for its shortcuts. Inside each log, the lists (symptoms, feelings, what was going on, where it hurts, kind of hurt, training, food tags) end with an Other chip: tap it, type her own, and it stays in that list. Only describe app steps listed here; do not invent menus. Settings > Customize has Match phone, Light or Dark at the top, then tabs Theme (styles Courtside, Arena, Jersey; color themes; Custom; accent; background), Icons (colors for each kind of log and calendar event) and Layout (button, card and tab order). Tap the calorie card on Today to flip it and change goals (calories, macros, water, caffeine limit, sleep); they save as she types, then Done flips it back. Goals are also in Settings. Tapping a ring (Protein, Water, Sleep, Meds) flips that card over to today\'s details, and tapping a number on Trends flips it to show how it is figured.')
+  lines.push('About the app, if she asks how to do something: tabs are Today, Food, Plan, Body and Trends, plus Settings behind the gear (top left on every tab; Ask Pulse is top right). The magnifying glass next to the gear searches everything: spots in the app, foods, logs, plans and days, and takes her right to it. Pulling down from the top of any screen refreshes. On game day, What\'s next on the game card opens a timeline of her day that checks off from her logs, and she can tap a step to check it. The + button (on every tab except Settings) opens the log menu: Food, Water, Caffeine, Sleep, Meds, Training, Brick, Hurt, Stomach, Feeling off, Journal and To-do; the same buttons sit on Today. Swipe between tabs; hold a tab for its shortcuts. Inside each log, the lists (symptoms, feelings, what was going on, where it hurts, kind of hurt, training, food tags) end with an Other chip: tap it, type her own, and it stays in that list. Only describe app steps listed here; do not invent menus. Settings > Customize has Match phone, Light or Dark at the top, then tabs Theme (styles Courtside, Arena, Jersey; color themes; Custom; accent; background), Icons (colors for each kind of log and calendar event) and Layout (button, card and tab order). Tap the calorie card on Today to flip it and change goals (calories, macros, water, caffeine limit, sleep); they save as she types, then Done flips it back. Goals are also in Settings. Tapping a ring (Protein, Water, Sleep, Meds) flips that card over to today\'s details, and tapping a number on Trends flips it to show how it is figured.')
   lines.push(`App how-to questions ("how do I...", "where is..."): skip the usual What I'm seeing / Try this sections. Reply with 2 to 4 short numbered steps and nothing else, then put the single most direct place on its own last line as [[show:KEY]]. Pick the place where she actually does it, not Settings when the thing lives elsewhere. Where things are, as KEY = place, tab: what it does: ${Object.entries(SHOW_ME).map(([k, [, t, n, tab]]) => `${k} = ${t}, ${TAB_NAME[tab] || tab} tab: ${n}`).join('; ')}. Base the steps on this map; for example linking a calendar is the Link calendar button on the Plan tab. Only use those keys, never put [[show:KEY]] inside a sentence, and leave it off if none fit.`);
   lines.push(' Settings has Show me around and What\'s new. Reminders include bedtime, meds, game day, the night before something is due, water on game day, and a refuel nudge about 30 minutes after a game ends.');
   const opt = OPTIONAL_MACROS.filter(([k]) => tracks(k)).map(([k, l]) => `${g[k]} g ${l.toLowerCase()}`), off = OPTIONAL_MACROS.filter(([k]) => !tracks(k)).map(([, l]) => l.toLowerCase());
@@ -2773,19 +2812,21 @@ function openAsk(q = '') {
 // ---------- tour ----------
 // A quick look around after setup: one spotlight at a time, two lines each.
 const TOUR = [
-  ['.hero', "Today's numbers", 'Calories and protein so far, out of your goal. Fills in as you log food.'],
+  ['.hero', "Today's numbers", 'Calories and protein so far, out of your goal. Tap the card and it flips over so you can change your goals.'],
   ['#fab', 'The + button', 'Log anything from here: food, water, sleep, meds, training or how you feel.'],
-  ['.rings', 'Daily rings', 'Protein, water, sleep and meds. Tap one to jump to it.'],
-  ['.game-banner, .next-game', 'Games', 'Your next game shows up here. On game day, tap What\'s next for a timeline of your day.'],
+  ['.rings', 'Daily rings', "Protein, water, sleep and meds. Tap one and it flips over to today's details."],
+  ['.game-banner, .next-game', 'Games', "Your next game shows up here. On game day, tap What's next and it flips over to a timeline of your day."],
   ['.nextup, .nextup-empty', 'Up next', "What's left on today's schedule and what's due soon."],
   ['.quick', 'Quick log', 'Water, caffeine, Brick and anything that hurts, in one tap.'],
   ['.ask-pill', 'Ask Pulse', 'Ask about your sleep, food, stomach or games. Answers come from what you log. Tap the mic to talk.'],
+  ['.today-top', 'Refresh', 'Pull down from the top of any screen to refresh scores, your schedule and calendars.'],
   ['#nav', 'Your tabs', 'Swipe left or right anywhere to move between tabs. Hold a tab for its shortcuts.'],
   ['#nav [data-tab="food"]', 'Food', 'Meals, water and caffeine for the day, plus your saved foods and recipes. Foods show GF, May contain or Gluten, so you can check before you eat.'],
   ['#nav [data-tab="plan"]', 'Plan', 'Your week like a planner: practices, class, games and everything due.'],
   ['#nav [data-tab="body"]', 'Body', 'Sleep, recovery, training, meds, anything that hurts, and your journal.'],
-  ['#nav [data-tab="trends"]', 'Trends', 'Your week and month, what helps you recover, and what might bother your stomach.'],
+  ['#nav [data-tab="trends"]', 'Trends', "Your week and month, what helps you recover, and what might bother your stomach. Tap a number to see how it's figured."],
   ['.me-btn', 'Settings', 'Goals, meds, wake-up times, reminders and linked calendars. You can replay this tour here too.'],
+  ['.search-btn', 'Search', 'Find anything in Pulse: a food, a log, a game, a to-do or a setting. Tap a result and it takes you right there.'],
   ['.cz-entry', 'Customize', 'Pick a style, a color theme or your own colors, dark or light, bigger text, and the order of your buttons and tabs.', 'me'],
 ];
 // A step is [selector, title, text] or [selector, title, text, tab] to show it on another tab.
@@ -2881,15 +2922,18 @@ const UPDATES = {
   '1.6': {
     kicker: 'Pulse 1.6', title: 'A whole new look',
     sub: 'Same Pulse and every log you saved, with a fresh design you can make your own.',
-    lines: [['ball', 'Courtside: court lines and a basketball + button, in purple'], ['palette', 'Make it yours in Settings → Customize: styles, themes, your own colors, and light, dark or match your phone'], ['target', 'Tap the calorie card, a ring or a Trends number: it floats up and flips over to your goals or the details'], ['sun', 'Bigger text, and your own button and tab order'], ['plus', 'An Other option on every list for your own entries'], ['todo', 'Reminders the night before something is due, for water on game day, and to refuel after games'], ['ball', "Game day: tap What's next and the game card flips over to a timeline of your day. Check things off as you go"], ['askp', 'Ask Pulse sits in the same corner on every tab, and can show you how to do things in the app'], ['search', 'Search anything from the magnifying glass next to the gear: a food, a log, a game, a to-do or a setting']],
+    lines: [['ball', 'Courtside: court lines and a basketball + button, in purple'], ['palette', 'Make it yours in Settings → Customize: styles, themes, your own colors, and light, dark or match your phone'], ['target', 'Tap the calorie card, a ring or a Trends number: it floats up and flips over to your goals or the details'], ['sun', 'Bigger text, and your own button and tab order'], ['plus', 'An Other option on every list for your own entries'], ['todo', 'Reminders the night before something is due, for water on game day, and to refuel after games'], ['ball', "Game day: tap What's next and the game card flips over to a timeline of your day. Check things off as you go"], ['askp', 'Ask Pulse sits in the same corner on every tab, and can show you how to do things in the app'], ['search', 'Search anything from the magnifying glass next to the gear: a food, a log, a game, a to-do or a setting'], ['refresh', 'Pull down on any screen to refresh, with a heartbeat in your colors']],
     steps: [
       ['#fab', 'The + button', 'Log anything from here: food, water, sleep, meds, training or how you feel.'],
       ['.hero', 'Your goals', 'Tap this card to flip it over and change any goal.'],
+      ['.rings', 'Daily rings', "Tap a ring and it flips over to today's details. You can check off meds right on the back."],
       ['#nav', 'Your tabs', 'Same tabs as before. Swipe left or right to move between them, and hold one for its shortcuts.'],
       ['.me-btn', 'Settings', 'Your goals, meds and reminders are behind the gear, in this corner on every tab.'],
       ['.search-btn', 'Search', 'Find anything in Pulse: a food, a log, a game, a to-do or a setting. It takes you right to it.'],
       ['.ask-pill', 'Ask Pulse', 'Ask about your food, sleep, stomach or games, or how to do something in the app. It sits in this corner on every tab now.'],
+      ['.today-top', 'Refresh', 'Pull down from the top of any screen to refresh. The app no longer reloads to do it.'],
       ['.game-banner.gd', 'Game-day timeline', "Tap What's next to see your whole game day. Things you log check off on their own, and you can tap the rest."],
+      ['#nav [data-tab="trends"]', 'Trends', "Tap any number in Trends and it flips over to show how it's figured and how it compares with before."],
       ['.cz-entry', 'Customize', 'Pick a style (Courtside, Arena, Jersey), a color theme or your own colors, and switch dark or light.', 'me'],
     ],
   },
@@ -3953,6 +3997,8 @@ function applyTheme() {
   // The phone's status bar matches the page.
   applyCustom();
   if (NEWLOOK) document.querySelector('meta[name="theme-color"]')?.setAttribute('content', getComputedStyle(document.body).backgroundColor);
+  document.documentElement.style.background = '';
+  try { localStorage.setItem('pulseBg', getComputedStyle(document.body).backgroundColor); } catch {}
 }
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', () => { applyTheme(); queueRender(); });
 
@@ -5156,6 +5202,7 @@ function startApp({ first = false } = {}) {
   applySchedule();
   applyTheme();
   appEl.classList.add('ready');
+  fitGap();
   // A refresh comes back to the same tab, scrolled to the top.
   try { const t = sessionStorage.getItem('pulseTab'); if (!first && PV_STYLE === null && t && screens[t]) ui.tab = t; } catch {}
   render();
@@ -5182,6 +5229,7 @@ function startApp({ first = false } = {}) {
   syncCals();
   pullBrick();
   scheduleNotify();
+  setTimeout(() => { if (ui.tab !== 'trends') screens.trends(); }, 3000);
 }
 
 // ---------- games list (editable) ----------
@@ -5652,6 +5700,7 @@ async function addJournalPhoto(date, file) {
 const WHATS_NEW = [
   ['update', "What's new (1.6)", 'The card and tour she gets on her first open of the new look'],
   ['search', 'Search', 'Magnifying glass next to the gear: spots in the app, logs, plans, foods and days'],
+  ['ptr', 'Pull to refresh', 'Ring and heartbeat in her colors; refreshes in place, reloads only for a new version'],
   ['firstOpen', 'Her first open, start to finish', 'Reloads: the intro, then the what\'s new card'],
   ['nNotify', 'Notifications pop-up', 'Every 3rd open while they are off'],
   ['nHealth', 'Apple Health suggestion', 'Every 2 weeks if not set up, one at a time'],
@@ -5679,6 +5728,7 @@ function devShow(k) {
     nNotify: () => showNudge('notify'), nHealth: () => showNudge('health'), nCal: () => showNudge('cal'),
     allOn: () => scrollTo2('me', '.all-row'),
     search: () => openSearch(),
+    ptr: () => { go('today'); setTimeout(() => ptrRun?.(), 300); },
     water: () => { ui.date = dateStr(); ui.foodView = 'log'; scrollTo2('food', '.card.water'); setTimeout(openWater, 700); },
     layout: () => { ui.date = dateStr(); go('today'); },
     update: () => showUpdate(true),
@@ -5730,10 +5780,12 @@ function openCustomize(start = '') {
   const s = openSheet({ title: 'Customize', full: true,
     body: `<div class="cz-top"><div id="czv"></div><div class="cz-modes">${[['system', 'phone', 'Match phone'], ['light', 'sun', 'Light'], ['dark', 'sleep', 'Dark']].map(([m, ic, l]) => `<button data-x="mode" data-m="${m}">${icon(ic)} ${l}</button>`).join('')}</div>
       <div class="seg cz-tabs">${[['theme', 'Theme'], ['colors', 'Icons'], ['layout', 'Layout']].map(([k, l]) => `<button data-x="page" data-k="${k}">${l}</button>`).join('')}</div></div><div id="cz"></div>`,
-    footer: `<button class="btn ghost" data-x="reset">${icon('refresh')} Reset to default</button><button class="btn primary grow" data-x="close">Done</button>` });
+  });
   // Preview the other mode while she's in here; her real setting comes back on close.
   const showMode = m => { mode = m; if (m) document.documentElement.dataset.theme = m; applyCustom(); };
   s.onClose = () => { applyTheme(); queueRender(); };
+  s.$('.sheet').classList.add('cz-sheet');
+  s.$('.sheet-head-r').innerHTML = '<button class="link cz-done" data-x="close">Done</button>';
   fitShort();
   requestAnimationFrame(() => { const top = s.$('.cz-top'), b = s.$('.sheet-body');
     if (top && b && top.offsetHeight > b.clientHeight * .5) document.documentElement.classList.add('short'); });
@@ -5795,7 +5847,7 @@ function openCustomize(start = '') {
         <h4 class="sec">Tabs</h4><p class="muted tiny">Hold and drag to reorder.</p>
         <div class="cz-tabsbar" id="tg">${navOrder().map(t => `<button data-q="${t}">${$(`#nav [data-tab="${t}"] svg`)?.outerHTML || ''}<span>${({ today: 'Today', food: 'Food', plan: 'Plan', body: 'Body', trends: 'Trends' })[t]}</span></button>`).join('')}</div>`;
     }
-    s.$('#cz').innerHTML = html;
+    s.$('#cz').innerHTML = html + `<button class="btn ghost full cz-reset" data-x="reset">${icon('refresh')} Reset to default</button>`;
     if (page === 'layout') {
       dragOrder(s.$('#qg'), keys => setCustom({ quickOrder: keys }), k => { const h = new Set(custom().quickHidden || []); h.has(k) ? h.delete(k) : h.add(k); setCustom({ quickHidden: [...h] }); });
       dragOrder(s.$('#cg'), keys => setCustom({ todayOrder: keys }), k => { const h = new Set(custom().todayHidden || []); h.has(k) ? h.delete(k) : h.add(k); setCustom({ todayHidden: [...h] }); });
@@ -6042,27 +6094,107 @@ function splash(first) {
 }
 
 // ---------- pull to refresh ----------
-// Pull down from the top of any screen: checks for scores and reloads the app.
+// Pull down from the top of any screen. The page follows her finger with a little give, a ring
+// fills in her theme color and the Pulse heartbeat draws in. Past the line it clicks, and letting
+// go refreshes in place (scores, the schedule, calendars, Brick, sync) while the heartbeat beats,
+// then a check, and the page settles back. Only a new version of the app reloads the page.
+let ptrRun = null;
 (() => {
-  let y0 = null, dy = 0;
+  const LINE = 68, MAX = 118;
+  let y0 = null, x0 = 0, dy = 0, busy = false, armed = false, decided = false;
   const ptr = document.createElement('div');
-  ptr.className = 'ptr'; ptr.innerHTML = '<span class="spin"></span>';
+  ptr.className = 'ptr';
+  ptr.setAttribute('aria-hidden', 'true');
+  ptr.innerHTML = `<svg viewBox="0 0 40 40"><g transform="rotate(-90 20 20)"><circle class="ptr-track" cx="20" cy="20" r="16"/><circle class="ptr-ring" cx="20" cy="20" r="16" pathLength="100"/></g>
+    <path class="ptr-beat" pathLength="100" d="M9 20.5h5.2l2.3-5.5 3.7 11 2.8-8 1.7 2.5H31"/><path class="ptr-check" pathLength="100" d="M13.6 20.6l4.3 4.3 8.6-8.9"/></svg>`;
   document.body.appendChild(ptr);
-  const blocked = () => sheets.length || document.querySelector('.tour, .wrapped, .winscreen, .splash, .ob');
-  addEventListener('touchstart', e => { y0 = scrollY <= 0 && !blocked() ? e.touches[0].clientY : null; dy = 0; }, { passive: true });
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  const blocked = () => busy || sheets.length || FLIP || document.querySelector('.tour, .wrapped, .winscreen, .splash, .ob, .tab-menu, .log-menu');
+  const give = d => MAX * (1 - Math.exp(-d / (MAX * 1.25)));
+  const place = (y, p, content = true) => {
+    const k = Math.min(1, p), st = ptr.style;
+    st.setProperty('--y', y.toFixed(1) + 'px'); st.setProperty('--s', (.55 + .45 * k).toFixed(3)); st.setProperty('--o', Math.min(1, k * 2).toFixed(3));
+    st.setProperty('--off', (100 - 100 * k).toFixed(1)); st.setProperty('--bo', (.35 + .65 * k).toFixed(3));
+    if (content && !calmMotion()) main.style.transform = y > .5 ? `translate3d(0, ${(y * .42).toFixed(1)}px, 0)` : '';
+  };
+  const settle = () => {
+    ptr.classList.remove('pulling');
+    main.style.transition = 'transform .5s cubic-bezier(.2,.9,.25,1)';
+    place(0, 0);
+    setTimeout(() => { main.style.transition = ''; if (!busy) ptr.classList.remove('ready', 'go', 'done'); }, 520);
+  };
+  // A newer copy of the app is on the server: the page itself has to reload to get it.
+  const newer = async () => {
+    try {
+      const cur = document.querySelector('script[type=module]')?.src.match(/[?&]v=(\d+)/)?.[1];
+      if (!cur) return true;
+      const html = await (await fetch(location.pathname + '?fresh=' + Date.now(), { cache: 'no-store' })).text();
+      const v = html.match(/js\/app\.js\?v=(\d+)/)?.[1];
+      return !!v && v !== cur;
+    } catch { return false; }
+  };
+  async function refresh() {
+    if (busy) return;
+    busy = true;
+    ptr.classList.remove('pulling', 'done');
+    ptr.classList.add('ready', 'go');
+    main.style.transition = 'transform .35s cubic-bezier(.2,.9,.25,1)';
+    place(LINE * .82, 1);
+    buzz();
+    const t0 = Date.now(), update = newer();
+    const jobs = [refreshResults(), refreshSchedule(), syncCals(true), pullBrick(), sync.enabled && sync.currentUser() ? sync.syncNow() : null].map(p => Promise.resolve(p).catch(() => {}));
+    await Promise.race([Promise.all(jobs), wait(6000)]);
+    const reload = await Promise.race([update, wait(2500).then(() => false)]);
+    await wait(Math.max(0, 1100 - (Date.now() - t0))); // one full beat, even when it's quick
+    ptr.classList.add('done');
+    if (reload) {
+      try { sessionStorage.setItem('pulseQuiet', '1'); sessionStorage.setItem('pulsePtr', '1'); } catch {}
+      await wait(380);
+      return location.reload();
+    }
+    render();
+    await wait(480);
+    busy = false;
+    settle();
+    setTimeout(() => growIn(main), 160);
+  }
+  ptrRun = () => { window.scrollTo({ top: 0 }); refresh(); };
+  addEventListener('touchstart', e => {
+    if (busy || e.touches.length > 1) { y0 = null; return; }
+    y0 = scrollY <= 0 && !blocked() ? e.touches[0].clientY : null;
+    x0 = e.touches[0].clientX; dy = 0; armed = false; decided = false;
+  }, { passive: true });
   addEventListener('touchmove', e => {
     if (y0 == null) return;
-    dy = Math.max(0, e.touches[0].clientY - y0);
-    if (scrollY > 0) { y0 = null; dy = 0; }
-    ptr.style.transform = `translate(-50%, ${Math.min(dy * 0.5, 70) - 50}px) rotate(${dy * 2}deg)`;
-    ptr.classList.toggle('ready', dy > 120);
+    const t = e.touches[0], d = t.clientY - y0, dx = Math.abs(t.clientX - x0);
+    // A sideways swipe is a tab change, not a pull.
+    if (!decided && (dx > 10 || Math.abs(d) > 10)) { decided = true; if (dx > Math.abs(d) || d < 0) { y0 = null; return; } }
+    if (scrollY > 0) { y0 = null; settle(); return; }
+    dy = Math.max(0, d);
+    if (!decided) return;
+    ptr.classList.add('pulling');
+    main.style.transition = '';
+    const y = give(dy);
+    place(y, y / LINE);
+    if (!armed && y >= LINE) { armed = true; ptr.classList.add('ready'); buzz(); }
+    else if (armed && y < LINE - 8) { armed = false; ptr.classList.remove('ready'); }
   }, { passive: true });
-  addEventListener('touchend', () => {
+  const end = () => {
     if (y0 == null) return;
     y0 = null;
-    if (dy > 120) { ptr.classList.add('go'); buzz(); try { sessionStorage.setItem('pulseQuiet', '1'); } catch {} setTimeout(() => location.reload(), 350); }
-    else ptr.style.transform = '';
-  });
+    if (armed) refresh(); else if (dy > 0) settle();
+  };
+  addEventListener('touchend', end);
+  addEventListener('touchcancel', () => { if (y0 != null) { y0 = null; settle(); } });
+  // Coming back from a reload for a new version: the check is already there, then it tucks away.
+  try {
+    if (sessionStorage.getItem('pulsePtr')) {
+      sessionStorage.removeItem('pulsePtr');
+      ptr.classList.add('pulling', 'ready', 'go', 'done');
+      place(LINE * .82, 1, false);
+      setTimeout(() => { ptr.classList.remove('pulling'); place(0, 0, false); setTimeout(() => ptr.classList.remove('ready', 'go', 'done'), 520); }, 650);
+    }
+  } catch {}
 })();
 
 // ---------- boot ----------

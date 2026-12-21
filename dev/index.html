@@ -19,14 +19,16 @@
     try { if (localStorage.getItem('pulseDev') === '1' && !location.pathname.includes('/dev/')) location.replace('dev/' + location.search); } catch {}
     // Pull-to-refresh reloads quietly: no logo placeholder while it boots.
     try { if (sessionStorage.getItem('pulseQuiet')) document.documentElement.classList.add('quiet'); } catch {}
+    // Her last background color, so a reload never flashes white before the styles arrive.
+    try { const bg = localStorage.getItem('pulseBg'); if (bg) document.documentElement.style.background = bg; } catch {}
     // ?demo installs as its own Home Screen app ("Pulse Demo") with sample data.
     if (new URLSearchParams(location.search).has('demo')) {
       document.getElementById('mf').href = 'manifest-demo.webmanifest';
       document.querySelector('meta[name="apple-mobile-web-app-title"]').content = 'Pulse Demo';
     }
   </script>
-  <link rel="stylesheet" href="styles.css?v=202612180019">
-  <link rel="stylesheet" href="look.css?v=202612180019" id="lookcss">
+  <link rel="stylesheet" href="styles.css?v=202612202017">
+  <link rel="stylesheet" href="look.css?v=202612202017" id="lookcss">
 </head>
 <body>
   <div id="app">
@@ -41,6 +43,6 @@
     </nav>
   </div>
   <div id="toast" role="status" aria-live="polite"></div>
-  <script type="module" src="js/app.js?v=202612180019"></script>
+  <script type="module" src="js/app.js?v=202612202017"></script>
 </body>
 </html>
