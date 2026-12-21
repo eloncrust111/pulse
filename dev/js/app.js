@@ -1459,6 +1459,7 @@ function goalRings(d, day, t, g) {
   return `<section class="card rings">
     ${rs.map(r => `<button class="gr ${r.v >= 1 ? 'done' : ''}" data-act="ringFlip" data-k="${r.k}" aria-label="${r.l} details"><div class="gr-ring">${miniRing(r.v, r.k)}<span>${r.v >= 1 ? '✓' : NEWLOOK ? icon(RING_IC[r.k] || 'todo') : r.e}</span></div><b>${r.l}</b><small>${r.s}</small></button>`).join('')}
     ${closed === rs.length ? `<div class="rings-all">🔥 All rings closed</div>` : ''}
+    <div class="rings-hint">Tap a ring for details <span aria-hidden="true">›</span></div>
   </section>`;
 }
 // Remembers which rings were already closed so each one celebrates once a day.
