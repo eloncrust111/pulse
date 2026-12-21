@@ -684,6 +684,14 @@ const flipFrom = (r, L, T, W, H, rad) => {
   const s = r.width / W, e = Math.max(0, (H - r.height / s) / 2);
   return { transform: `translate(${r.left - L}px, ${r.top - T - s * e}px) scale(${s})`, clipPath: `inset(${e}px 0px ${e}px 0px round ${rad / s}px)` };
 };
+// The front side takes the card's own color and outline (the game card is orange-tinted), so as the
+// big card shrinks home there's never a plain band around it.
+function flipSkin(front, src) {
+  const cs = getComputedStyle(src);
+  front.style.backgroundColor = cs.backgroundColor;
+  front.style.backgroundImage = cs.backgroundImage;
+  front.style.boxShadow = (cs.boxShadow && cs.boxShadow !== 'none' ? cs.boxShadow + ', ' : '') + '0 18px 44px rgba(0, 0, 0, .32)';
+}
 const flipFull = rad => ({ transform: 'none', clipPath: `inset(0px 0px 0px 0px round ${rad}px)` });
 function flipOpen(sel, back, opts = {}) {
   if (FLIP) return;
@@ -695,6 +703,7 @@ function flipOpen(sel, back, opts = {}) {
   wrap.innerHTML = `<div class="flip-dim"></div><div class="flip-card" role="dialog" aria-modal="true" aria-label="${esc(opts.label || 'Details')}"><div class="flip-inner"><div class="flip-face flip-front" aria-hidden="true"></div><div class="flip-face flip-back ${opts.cls || ''}"><div class="flip-scroll"></div></div></div></div>`;
   const card = wrap.querySelector('.flip-card'), inner = wrap.querySelector('.flip-inner'), front = wrap.querySelector('.flip-front'), backFace = wrap.querySelector('.flip-back'), backEl = wrap.querySelector('.flip-scroll');
   front.appendChild(src.cloneNode(true));
+  flipSkin(front, src);
   if (opts.pick) front.querySelector(`[data-k="${opts.pick}"]`)?.classList.add('picked');
   backEl.innerHTML = back();
   document.body.appendChild(wrap);
@@ -745,6 +754,7 @@ async function flipClose(quick) {
   if (quick || calmMotion() || !src || !src.animate) return end();
   // A fresh front: what's behind may have changed while she was on the back.
   F.front.replaceChildren(src.cloneNode(true));
+  flipSkin(F.front, src);
   document.activeElement?.blur?.();
   F.card.style.transform = '';
   F.inner.getAnimations().forEach(x => x.cancel());
