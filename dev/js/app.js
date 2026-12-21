@@ -5847,7 +5847,7 @@ function openCustomize(start = '') {
         <h4 class="sec">Tabs</h4><p class="muted tiny">Hold and drag to reorder.</p>
         <div class="cz-tabsbar" id="tg">${navOrder().map(t => `<button data-q="${t}">${$(`#nav [data-tab="${t}"] svg`)?.outerHTML || ''}<span>${({ today: 'Today', food: 'Food', plan: 'Plan', body: 'Body', trends: 'Trends' })[t]}</span></button>`).join('')}</div>`;
     }
-    s.$('#cz').innerHTML = html + `<button class="btn ghost full cz-reset" data-x="reset">${icon('refresh')} Reset to default</button>`;
+    s.$('#cz').innerHTML = html + `<button class="btn ghost full cz-reset" data-x="reset">${icon('refresh')} Reset to default</button>${DEV ? `<p class="muted tiny cz-dev">${screenCheck()}</p>` : ''}`;
     if (page === 'layout') {
       dragOrder(s.$('#qg'), keys => setCustom({ quickOrder: keys }), k => { const h = new Set(custom().quickHidden || []); h.has(k) ? h.delete(k) : h.add(k); setCustom({ quickHidden: [...h] }); });
       dragOrder(s.$('#cg'), keys => setCustom({ todayOrder: keys }), k => { const h = new Set(custom().todayHidden || []); h.has(k) ? h.delete(k) : h.add(k); setCustom({ todayHidden: [...h] }); });
@@ -6142,10 +6142,12 @@ let ptrRun = null;
     place(LINE * .82, 1);
     buzz();
     const t0 = Date.now(), update = newer();
-    const jobs = [refreshResults(), refreshSchedule(), syncCals(true), pullBrick(), sync.enabled && sync.currentUser() ? sync.syncNow() : null].map(p => Promise.resolve(p).catch(() => {}));
-    await Promise.race([Promise.all(jobs), wait(6000)]);
-    const reload = await Promise.race([update, wait(2500).then(() => false)]);
-    await wait(Math.max(0, 1100 - (Date.now() - t0))); // one full beat, even when it's quick
+    // Whatever is back within a second shows now; anything slower redraws the screen when it lands.
+    const jobs = Promise.all([refreshResults(), refreshSchedule(), syncCals(true), pullBrick(), sync.enabled && sync.currentUser() ? sync.syncNow() : null].map(p => Promise.resolve(p).catch(() => {})));
+    jobs.then(() => queueRender());
+    await Promise.race([jobs, wait(1000)]);
+    const reload = await Promise.race([update, wait(250).then(() => false)]);
+    await wait(Math.max(0, 600 - (Date.now() - t0))); // one beat, even when it's quick
     ptr.classList.add('done');
     if (reload) {
       try { sessionStorage.setItem('pulseQuiet', '1'); sessionStorage.setItem('pulsePtr', '1'); } catch {}
@@ -6153,10 +6155,10 @@ let ptrRun = null;
       return location.reload();
     }
     render();
-    await wait(480);
+    await wait(320);
     busy = false;
     settle();
-    setTimeout(() => growIn(main), 160);
+    setTimeout(() => growIn(main), 120);
   }
   ptrRun = () => { window.scrollTo({ top: 0 }); refresh(); };
   addEventListener('touchstart', e => {

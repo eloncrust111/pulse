@@ -1276,3 +1276,4 @@ html.ios-gap .sheet-foot { background: var(--bg); padding-bottom: 12px; }
 .cz-sheet .sheet-head > .icon-btn { margin-right: 20px; }
 .cz-done { font-size: 16px; font-weight: 500; padding: 6px 0; }
 .cz-reset { margin: 22px 0 8px; }
+.cz-dev { text-align: center; margin: 4px 0 0; font-variant-numeric: tabular-nums; }
