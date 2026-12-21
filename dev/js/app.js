@@ -694,7 +694,7 @@ function flipSkin(front, src) {
 }
 const flipFull = rad => ({ transform: 'none', clipPath: `inset(0px 0px 0px 0px round ${rad}px)` });
 function flipOpen(sel, back, opts = {}) {
-  if (FLIP) return;
+  if (FLIP || document.querySelector('.winscreen')) return;
   const src = $(sel);
   if (!src) return;
   const r = src.getBoundingClientRect(), calm = calmMotion() || !src.animate;
@@ -862,21 +862,26 @@ function flipSnap(dx) {
 }
 // Next or previous ring (it loops past the ends), or straight to one with `to`.
 // The current page slides off one side while the new one slides in from the other.
+// Looping past an end slides the opposite way in one long glide, and the dot highlight glides
+// all the way back with it, so it's clear she's back at the start (or the end).
 async function flipPage(dir, to, fromX = 0) {
   const F = FLIP, P = F?.opts.pages;
   if (!P || F.closing || F.sliding || P.n < 2) return;
   const cur = P.get(), j = to ?? (cur + dir + P.n) % P.n;
   if (j === cur) return flipSnap(fromX);
   if (to != null) dir = j > cur ? 1 : -1;
-  if (to == null && !calmMotion() && ((dir > 0 && cur === P.n - 1) || (dir < 0 && cur === 0))) return flipRewind(dir, F.backEl.style.transform ? parseFloat(F.backEl.style.transform.slice(12)) || 0 : fromX);
+  const loop = to == null && P.n > 2 && (cur + dir < 0 || cur + dir >= P.n);
+  if (loop) { fromX = parseFloat(F.backEl.style.transform.slice(12)) || 0; dir = -dir; }
   F.sliding = true;
-  const W = F.card.offsetWidth, out = dir > 0 ? -W : W, ease = 'cubic-bezier(.2,.8,.2,1)', ms = calmMotion() ? 0 : Math.max(180, 300 * (1 - Math.abs(fromX) / W));
+  const W = F.card.offsetWidth, out = dir > 0 ? -W : W, ease = loop ? 'cubic-bezier(.3,.7,.15,1)' : 'cubic-bezier(.2,.8,.2,1)', ms = calmMotion() ? 0 : loop ? 440 : Math.max(180, 300 * (1 - Math.abs(fromX) / W));
   // The page coming in, built for the ring she's going to.
   if (!F.peek || F.peek.dir !== dir || to != null) { F.peek?.el.remove(); F.peek = null; }
   let peek = F.peek?.el;
   if (!peek) { P.set(j); peek = document.createElement('div'); peek.className = 'flip-scroll flip-peek'; peek.style.height = F.backEl.offsetHeight + 'px'; peek.innerHTML = F.back(); P.set(cur); F.backFace.appendChild(peek); }
   buzz();
   if (P.labels) flipPagerSet(F.backFace, P, j);
+  const ind = loop && F.backFace.querySelector('.fd-ind');
+  if (ind) ind.style.transition = `transform ${ms}ms ${ease}`;
   const a1 = F.backEl.animate([{ transform: `translate3d(${fromX}px,0,0)` }, { transform: `translate3d(${out}px,0,0)` }], { duration: ms, easing: ease, fill: 'forwards' });
   const a2 = peek.animate([{ transform: `translate3d(${fromX - out}px,0,0)` }, { transform: 'none' }], { duration: ms, easing: ease, fill: 'forwards' });
   await Promise.all([a1.finished, a2.finished].map(p => p.catch(() => {})));
@@ -887,39 +892,7 @@ async function flipPage(dir, to, fromX = 0) {
   F.backEl.style.transform = '';
   a1.cancel();
   peek.remove(); F.peek = null; F.sliding = false;
-  flipFit();
-}
-// Past the end (or before the start): the pages zip back through every ring to the other end,
-// and the dot highlight zips across with them, so it's clear she's back at the start.
-async function flipRewind(dir, fromX = 0) {
-  const F = FLIP, P = F.opts.pages, n = P.n, W = F.card.offsetWidth, step = -dir, vis = dir > 0 ? W : -W;
-  F.sliding = true; F.peek?.el.remove(); F.peek = null;
-  const path = []; for (let k = P.get() + step; k >= 0 && k < n; k += step) path.push(k);
-  const ind = F.backFace.querySelector('.fd-ind');
-  buzz();
-  let curEl = F.backEl, x = fromX;
-  for (let s = 0; s < path.length; s++) {
-    const last = s === path.length - 1, ms = last ? 300 : 110, ease = last ? 'cubic-bezier(.2,.8,.2,1)' : 'linear';
-    const pk = document.createElement('div');
-    pk.className = 'flip-scroll flip-peek'; pk.style.height = F.backEl.offsetHeight + 'px';
-    const at = P.get(); P.set(path[s]); pk.innerHTML = F.back(); P.set(at);
-    F.backFace.appendChild(pk);
-    if (P.labels) { flipPagerSet(F.backFace, P, path[s]); if (ind) ind.style.transition = last ? '' : `transform ${ms}ms linear`; }
-    const a1 = curEl.animate([{ transform: `translate3d(${x}px,0,0)` }, { transform: `translate3d(${vis}px,0,0)` }], { duration: ms, easing: ease, fill: 'forwards' });
-    const a2 = pk.animate([{ transform: `translate3d(${x - vis}px,0,0)` }, { transform: 'none' }], { duration: ms, easing: ease, fill: 'forwards' });
-    await Promise.all([a1.finished, a2.finished].map(p => p.catch(() => {})));
-    if (FLIP !== F) return;
-    if (curEl === F.backEl) F.backEl.style.visibility = 'hidden'; else curEl.remove();
-    curEl = pk; x = 0;
-  }
-  P.set(path[path.length - 1]);
-  F.backEl.innerHTML = F.back();
-  F.backEl.scrollTop = 0;
-  F.backEl.getAnimations().forEach(x2 => x2.cancel());
-  F.backEl.style.transform = ''; F.backEl.style.visibility = '';
-  curEl.remove();
-  F.sliding = false;
-  buzz();
+  if (ind) ind.style.transition = '';
   flipFit();
 }
 // The keyboard covers the bottom half, so a focused field moves the card up near the top.
@@ -1707,10 +1680,14 @@ function recentWin(date) {
 const winPartied = () => { try { return JSON.parse(localStorage.getItem('pulseWinParty') || '[]'); } catch { return []; } };
 const setWinPartied = d => { try { localStorage.setItem('pulseWinParty', JSON.stringify([...winPartied(), d])); } catch {} };
 // Full-screen final score the first time she opens the app after a W.
-function winScreen(g) {
+// It waits its turn: the final can come in while a flip card, pop-up, story or the tour is open,
+// so it shows once she closes that. `now` skips the wait (the preview button).
+let winDue = null;
+function winScreen(g, now) {
   if (document.querySelector('.winscreen')) return;
-  // Wait for the welcome splash to finish first.
-  if (document.querySelector('.splash')) return setTimeout(() => winScreen(g), 300);
+  if (document.querySelector('.splash') || (!now && (FLIP || sheets.length || document.querySelector('.tour, .wrapped, .ob')))) return setTimeout(() => winScreen(g, now), 300);
+  // Counted as seen only once it's really on screen, so closing the app early doesn't lose it.
+  if (!now) { setWinPartied(g.date); winDue = null; }
   const [us, them] = (g.result.match(/(\d+)-(\d+)/) || []).slice(1);
   const el = document.createElement('div');
   el.className = 'winscreen';
@@ -1735,7 +1712,7 @@ function winScreen(g) {
 function winCard(date) {
   const g = recentWin(date);
   if (!g) return '';
-  if (!winPartied().includes(g.date)) { setWinPartied(g.date); setTimeout(() => winScreen(g), 400); }
+  if (winDue !== g.date && !winPartied().includes(g.date)) { winDue = g.date; setTimeout(() => winScreen(g), 400); }
   return `<section class="card win-card"><button class="pr-x" data-act="winDone" data-d="${g.date}" aria-label="Close">✕</button>
     <div class="win-big">🏆</div><div class="win-t">Pilots win!</div>
     <div class="win-s">${vsAt(g)} ${esc(g.opp)} · ${esc(g.result)}</div>
@@ -3952,7 +3929,7 @@ const acts = {
   },
   lookSwap: () => { try { localStorage.setItem('pulseLook', NEWLOOK ? 'old' : 'new'); sessionStorage.setItem('pulseQuiet', '1'); } catch {} location.reload(); },
   devLeave: () => { try { localStorage.removeItem('pulseDev'); } catch {} location.replace('../'); },
-  winPreview: () => winScreen(GAMES.find(g => g.result?.startsWith('W')) || { ...GAMES[0], result: 'W 72-65' }),
+  winPreview: () => winScreen(GAMES.find(g => g.result?.startsWith('W')) || { ...GAMES[0], result: 'W 72-65' }, true),
   winDone: d => { try { localStorage.setItem('pulseWinSeen', JSON.stringify([...winSeen(), d.d])); } catch {} queueRender(); },
   notifyOn: () => turnOnNotify(),
   eatPrep: d => eatPrep(d.id),
