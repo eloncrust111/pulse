@@ -109,7 +109,7 @@ function toast(msg, ms = 2200, keep = false) {
     const sheets = [...document.querySelectorAll('.sheet-wrap.open > .sheet')].filter(vis), sh = sheets[sheets.length - 1];
     // A pop-up's buttons count only while they're at its bottom (with the iOS bar they move up under the title).
     const ft = sh?.querySelector('.sheet-foot'), low = ft && ft.getBoundingClientRect().bottom >= sh.getBoundingClientRect().bottom - 2 ? ft : null;
-    const below = sh ? (low || sh) : [$('#nav'), $('#fab')].filter(el => vis(el) && !el.hidden).sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top)[0];
+    const below = sh ? (low || sh) : [$('#nav'), $('#fab'), $('.ob-foot')].filter(el => vis(el) && !el.hidden).sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top)[0];
     const top = below ? below.getBoundingClientRect().top : innerHeight;
     t.style.bottom = Math.max(12, innerHeight - (sh && !low ? innerHeight : top) + 10) + 'px';
   }
@@ -148,11 +148,14 @@ function openSheet({ title = '', body = '', footer = '', full = false, lock = fa
     el: wrap,
     $: s => wrap.querySelector(s),
     $$: s => [...wrap.querySelectorAll(s)],
-    on(evt, sel, fn) { wrap.addEventListener(evt, e => { const t = e.target.closest(sel); if (t && wrap.contains(t)) fn(t, e); }); },
+    // Once it's closing, extra taps don't count, so a double tap on Save adds one thing.
+    on(evt, sel, fn) { wrap.addEventListener(evt, e => { if (evt === 'click' && !sheets.includes(api)) return; const t = e.target.closest(sel); if (t && wrap.contains(t)) fn(t, e); }); },
     close() { closeSheet(api); },
     onClose: null,
   };
-  if (!lock) wrap.querySelector('.sheet-backdrop').onclick = () => api.close();
+  // The second tap of a double tap lands on the backdrop, so it can't close what just opened.
+  const born = performance.now();
+  if (!lock) wrap.querySelector('.sheet-backdrop').onclick = () => { if (performance.now() - born > 450) api.close(); };
   api.on('click', '[data-x="close"]', () => api.close());
   if (!sheets.length) lockScroll(true);
   requestAnimationFrame(() => growIn(wrap.querySelector('.sheet')));
@@ -2056,8 +2059,10 @@ const cafOf = e => e.macros?.caf || 0;
 const hasCaf = e => cafOf(e) > 0 || entryTags(e).includes('Caffeine');
 function lateCaffeine(date) {
   if (date !== dateStr()) return null;
-  const cut = fromMin(toMin(bedGoal(date)) - 480);
-  const late = dayEntries(date).filter(e => hasCaf(e) && e.time && toMin(e.time) >= toMin(cut));
+  // Plain clock time, so a morning coffee is early. A bedtime past midnight counts as tonight's.
+  const at = t => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
+  const bed = at(bedGoal(date)), cut = bed + (bed < 720 ? 1440 : 0) - 480;
+  const late = dayEntries(date).filter(e => hasCaf(e) && e.time && at(e.time) >= cut);
   return late.length ? late[late.length - 1] : null;
 }
 function sleepCard(date, day) {
@@ -3417,7 +3422,7 @@ function bodyCard(d) {
   ].filter(i => i[2] != null);
   const burn = d.burned ?? (d.active != null && d.resting != null ? d.active + d.resting : null);
   return `<section class="card body-card">
-    <div class="card-head"><h3>${lab('⌚', 'watch')}Recovery</h3><button class="link" data-act="body">${items.length || burn != null ? 'Edit' : ''}</button></div>
+    <div class="card-head"><h3>${lab('⌚', 'watch')}Recovery</h3>${items.length || burn != null ? '<button class="link" data-act="body">Edit</button>' : ''}</div>
     <button class="burn" data-act="body">
       <div class="burn-total"><b>${burn != null ? fmt(burn) : '–'}</b><span>🔥 cal burned</span></div>
       <div class="burn-split"><div><b>${d.active != null ? fmt(d.active) : '–'}</b><span>active</span></div><div><b>${d.resting != null ? fmt(d.resting) : '–'}</b><span>resting</span></div></div>
@@ -3621,7 +3626,7 @@ function screenTrends() {
 
     <section class="card">
       <div class="card-head"><h3>Recovery</h3><span class="muted small">${recov.length ? 'avg ' + Math.round(recov.reduce((a, b) => a + b, 0) / recov.length) + '%' : ''}</span></div>
-      ${barChart({ values: dv('recovery').map(x => x || 0), labels, dates, colorFn: x => x >= 67 ? 'var(--good)' : x >= 34 ? 'var(--mid)' : 'var(--bad)', fmtY: x => x + '%' })}
+      ${barChart({ values: dv('recovery').map(x => x || 0), labels, dates, top: 100, colorFn: x => x >= 67 ? 'var(--good)' : x >= 34 ? 'var(--mid)' : 'var(--bad)', fmtY: x => x + '%' })}
     </section>
 
     <section class="card">
@@ -3741,7 +3746,7 @@ function feelTrends(dates) {
   const all = db.list('feel');
   const inRange = all.filter(e => e.date >= dates[0]);
   if (!all.length) return `<section class="card"><div class="card-head"><h3>${lab('😵‍💫', 'feel')}Feeling off</h3></div>
-    <p class="muted small">Feeling off? Log it on Today. After a few, this shows what's different on those days.</p></section>`;
+    <p class="muted small">Feeling off? Log it in Body. After a few, this shows what's different on those days.</p></section>`;
   const fc = new Map();
   inRange.forEach(e => (e.feelings || []).forEach(f => fc.set(f, (fc.get(f) || 0) + 1)));
   const offDates = new Set(all.map(e => e.date));
@@ -3790,8 +3795,8 @@ function screenMe() {
     <section class="card">
       <h3>Your setup</h3>
       ${OWNER?.glutenFree ? '' : switchRow('glutenFree', '🌾 I eat gluten-free', 'Flags foods and recipes that contain or may contain gluten.')}
-      ${switchRow('showWeight', '⚖️ Show body weight', 'Off by default. Adds a weight card to Today.')}
-      ${switchRow('showPeriod', '🌸 Period tracking', 'A small row at the bottom of Today. It never shows up on summary images.', true)}
+      ${switchRow('showWeight', '⚖️ Show body weight', 'Off by default. Adds a weight card to Body.')}
+      ${switchRow('showPeriod', '🌸 Period tracking', 'A small row in Body. It never shows up on summary images.', true)}
       <div class="kv-row"><span>🌙 Sleep goal<div class="muted tiny">Bedtime each night works back from this</div></span><select class="time-in" data-change="sleepGoal" aria-label="Sleep goal">${[420, 450, 480, 510, 540, 570, 600].map(m => `<option value="${m}" ${m === sleepGoal() ? 'selected' : ''}>${fmtSleep(m)}</option>`).join('')}</select></div>
       <button class="btn soft full mt" data-act="wakeTimes">⏰ Usual wake-up times</button>
       <button class="btn soft full mt" data-act="editMeds">💊 Edit meds & vitamins</button>
@@ -4378,7 +4383,7 @@ function openAmount({ item, entry = null, prep = null, meal, date, onAdded }) {
     footer: `${entry ? `<button class="btn ghost danger-t" data-x="del">Delete</button>` : ''}<button class="btn primary grow" data-x="save" id="saveBtn"></button>`,
   });
   const inp = s.$('#amt');
-  const grams = () => num(inp.value) * per(unit);
+  const grams = () => Math.max(0, num(inp.value)) * per(unit);
   function update() {
     const g = grams(), m = scale(item.per, g);
     s.$('#prev').innerHTML = !g && unit === 'g' ? `<div class="prev-cal">Type what the scale says</div>` : `<div class="prev-cal"><b>${fmt(m.cal)}</b> cal</div>
@@ -4537,7 +4542,7 @@ function openFoodForm({ food = null, prefill = {}, onSaved } = {}) {
       <div class="muted small center" id="ocrMsg"></div>
       <div class="field"><label for="ff-name">Name *</label><input id="ff-name" data-t="name" value="${esc(f.name)}" placeholder="e.g. Fage 0% Greek Yogurt" autocomplete="off"></div>
       <div class="field"><label for="ff-brand">Brand</label><input id="ff-brand" data-t="brand" value="${esc(f.brand || '')}" placeholder="optional" autocomplete="off"></div>
-      <h4 class="sec">Nutrition facts <span class="muted">— copy straight from the label</span></h4>
+      <h4 class="sec">Nutrition facts <span class="muted">from the label</span></h4>
       <div class="grid2">
         ${fld('servingG', 'Serving size *', 'g', '28')}
         <div class="field"><label for="ff-sl">Serving name</label><input id="ff-sl" data-t="servingLabel" value="${esc(f.servingLabel || '')}" placeholder="1 cup, 2 tbsp"></div>
@@ -5018,7 +5023,7 @@ function openFeel({ log = null, date = ui.date } = {}) {
     body: `<h4 class="sec">How off?</h4>
       <div class="sev">${OFF_LEVELS.map(x => `<button class="${e.level === x.v ? 'on' : ''}" data-x="lvl" data-v="${x.v}"><span>${x.e}</span>${x.t}</button>`).join('')}</div>
       <h4 class="sec">What does it feel like? <span class="muted">(pick any)</span></h4>
-      <div class="chips">${optsFor('feel', FEELINGS.map(f => f[1]), e.feelings).map(x => `<button class="chip sm ${fl.has(x) ? 'on' : ''}" data-x="fl" data-v="${esc(x)}">${feelEmoji(x) ? feelEmoji(x) + ' ' : ''}${esc(x)}</button>`).join('')}${otherChip('feel')}</div>
+      <div class="chips keep-emo">${optsFor('feel', FEELINGS.map(f => f[1]), e.feelings).map(x => `<button class="chip sm ${fl.has(x) ? 'on' : ''}" data-x="fl" data-v="${esc(x)}">${feelEmoji(x) ? feelEmoji(x) + ' ' : ''}${esc(x)}</button>`).join('')}${otherChip('feel')}</div>
       <div class="grid2 mt"><div class="field"><label>Date</label><input type="date" id="fd" value="${e.date}"></div><div class="field"><label>Time</label><input type="time" id="ft" value="${e.time}"></div></div>
       <div id="why"></div>
       <h4 class="sec">Anything else going on? <span class="muted">(optional)</span></h4>
@@ -5132,7 +5137,9 @@ async function restoreBackup(file) {
   try {
     const j = JSON.parse(await file.text());
     if (j.app !== 'pulse' || !Array.isArray(j.records)) throw new Error();
-    const n = await db.applyRemote(j.records, { markDirty: true });
+    // Things deleted since the backup come back too; newer edits stay as they are.
+    const back = j.records.map(r => db.KINDS.includes(r.kind) && !r.deleted && !db.get(r.kind, r.id) ? { ...r, updatedAt: Date.now() } : r);
+    const n = await db.applyRemote(back, { markDirty: true });
     sync.schedule(200);
     toast(`Restored ${n} items`);
   } catch { toast("That doesn't look like a Pulse backup"); }
@@ -5280,7 +5287,7 @@ function showWelcome() {
           ${opt('goalsFrom', 'mine', src, '📋', 'Yes, I have my numbers', "I'll type them in")}
           ${src === 'guess' ? `<div class="ob-plan">
               <div><b>${fmt(d.cal)}</b><span>calories</span></div><div><b>${d.p}g</b><span>protein</span></div><div><b>${d.water} oz</b><span>water</span></div></div>
-            <p class="muted tiny">A typical starting point for a college basketball player. Every body is different, so swap in your dietitian's numbers anytime in <b>Me</b>.</p>
+            <p class="muted tiny">A typical starting point for a college basketball player. Every body is different, so swap in your dietitian's numbers anytime in <b>Settings</b>.</p>
             <label class="ob-lbl">Also track <span class="muted">(optional)</span></label>${chips}`
           : `<div class="grid2 mt">${f('cal', 'Calories', 'cal')}${f('p', 'Protein', 'g')}${f('water', 'Water', 'oz')}${OPTIONAL_MACROS.filter(([k]) => tr(k)).map(([k, l]) => f(k, l, 'g')).join('')}</div>
             <label class="ob-lbl">Did they give you any of these too? <span class="muted">(optional)</span></label>${chips}`}`; },
@@ -5311,12 +5318,12 @@ function showWelcome() {
       b: () => { const cur = profile()?.burnFrom || 'type';
         return `<p class="ob-sub">Active + resting calories, heart rate and recovery from your Whoop or Apple Watch.</p>
         ${opt('burnFrom', 'type', cur, '✏️', 'I\'ll type it in', 'Quick and easy. Takes 10 seconds a day.')}
-        ${opt('burnFrom', 'health', cur, '🍎', 'Auto-fill from Apple Health', 'One-time 5-minute setup, right after this')}
+        ${opt('burnFrom', 'health', cur, '🍎', 'Auto-fill from Apple Health', 'One-time 2-minute setup, right after this')}
         <p class="muted tiny">You can switch anytime from the Recovery card.</p>`; } },
     { k: 'extras', e: '✨', t: 'Extras',
       b: () => { const p = profile() || {};
         return `<p class="ob-sub">Turn on what you want. Both stay private.</p>
-        ${tog('showPeriod', p.showPeriod ?? true, '🌸 Period tracking', 'A small row at the bottom of Today')}
+        ${tog('showPeriod', p.showPeriod ?? true, '🌸 Period tracking', 'A small row in Body')}
         ${tog('showWeight', !!p.showWeight, '⚖️ Body weight', 'A weight card with a 7-day average')}`; } },
     { k: 'notify', e: '🔔', t: 'Reminders',
       b: () => `<p class="ob-sub">Just a few, at the right moments. Never spammy.</p>
@@ -5582,7 +5589,7 @@ async function syncCals(force = false) {
 function eventsOn(date) {
   const own = db.list('events'), gone = new Set(own.map(e => e.replaces).filter(Boolean));
   const linked = calLinks().flatMap(l => (calCache(l.id)?.events || []).filter(e => e.date === date && !gone.has(e.id)).map(e => ({ ...e, cal: l.name })));
-  const g = gameOn(date), game = g && !g.result ? [{ id: 'game', date, start: g.time, title: `🏀 ${vsAt(g)} ${g.opp}`, where: g.venue || g.where, game: true }] : [];
+  const g = gameOn(date), game = g && !g.result ? [{ id: 'game', date, start: g.time, title: `${NEWLOOK ? '' : '🏀 '}${vsAt(g)} ${g.opp}`, where: g.venue || g.where, game: true }] : [];
   return [...game, ...linked, ...own.filter(e => e.date === date && !e.deleted)].sort((a, b) => (a.start || '00:00').localeCompare(b.start || '00:00'));
 }
 const todosDue = date => db.list('todos').filter(t => t.due === date).sort((a, b) => (a.done - b.done) || (a.time || '99').localeCompare(b.time || '99'));

@@ -921,3 +921,20 @@ html.short .cz-modes button { justify-content: center; padding: 9px 12px; }
 .stat-v, .pday-dow, .pday-n, .pday-tag, .pday-done, .wn-n, .med-when, .todo-main b, .burn-total b, .rp-n, .avatar, .gf, .pain, .tonight .link, .pr-top > span,
 .gb-k, .gb-t, .period-row span { font-weight: 500 !important; }
 .ic[data-i="hoop"] { color: var(--k-train); }
+
+/* ===== small fixes from the full test pass ===== */
+.sheet .chips + .field { margin-top: 16px; }
+.amt-input > .muted { align-self: center; }
+.card > h3 + .grid2, .card > h3 + .seg { margin-top: 12px; }
+.ob-tog.on .sw { background: var(--purple-3); }
+.ob-sum + .ob-sub { margin-top: 18px; }
+/* dev only: the look switch stays out of the way of pop-ups */
+body.noscroll .look-swap, body.noscroll .demo-tag { display: none; }
+/* labels on tinted buttons stay readable in the dark */
+.sev button.on, .talk-big:not(.on) { color: var(--accent-ink); }
+/* wake-up times: one column of equal boxes */
+.sheet .kv-row:has(> .time-in) { align-items: center; }
+.sheet .kv-row > .time-in { flex: none; width: 148px; }
+/* small phones: buttons keep their words on one line */
+.sheet-foot .btn, .med-edit .chip { white-space: nowrap; }
+@media (max-width: 374px) { .sheet-foot { gap: 8px; padding-left: 12px; padding-right: 12px; } .sheet-foot .btn { padding-left: 12px; padding-right: 12px; } }

@@ -35,8 +35,10 @@ export function fmtTime(t) {
 
 export const fmtSleep = min => min == null ? '–' : `${Math.floor(min / 60)}h ${pad(Math.round(min % 60))}m`;
 
-export const num = v => { const n = parseFloat(String(v ?? '').replace(',', '.')); return isFinite(n) ? n : 0; };
-export const optNum = v => { const n = parseFloat(String(v ?? '').replace(',', '.')); return isFinite(n) ? n : null; };
+// "1,500" is fifteen hundred; "1,5" is one and a half.
+const plainNum = v => { const s = String(v ?? '').trim(); return parseFloat(/^-?\d{1,3}(,\d{3})+(\.\d*)?$/.test(s) ? s.replace(/,/g, '') : s.replace(',', '.')); };
+export const num = v => { const n = plainNum(v); return isFinite(n) ? n : 0; };
+export const optNum = v => { const n = plainNum(v); return isFinite(n) ? n : null; };
 
 // Human-friendly number: whole numbers at 10+, one decimal below that.
 export function fmt(n) {

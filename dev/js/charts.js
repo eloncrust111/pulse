@@ -9,14 +9,15 @@ function niceMax(v) {
 function xLabels(labels, n, L, bw, H) {
   const want = n <= 7 ? n : 4;
   const idx = want === n ? [...Array(n).keys()] : [...Array(want).keys()].map(i => Math.round(i * (n - 1) / (want - 1)));
-  return idx.map(i => `<text x="${L + i * bw + bw / 2}" y="${H - 6}" class="xlab" text-anchor="middle">${labels[i]}</text>`).join('');
+  // The last date lines up with the edge when centering it would cut it off (charts are 340 wide).
+  return idx.map(i => { const x = L + i * bw + bw / 2, end = n > 7 && x > 322; return `<text x="${end ? 339 : x}" y="${H - 6}" class="xlab" text-anchor="${end ? 'end' : 'middle'}">${labels[i]}</text>`; }).join('');
 }
 
-export function barChart({ values, labels, dates, goal = null, color = 'var(--purple-3)', colorFn = null, fmtY = v => Math.round(v).toLocaleString('en-US'), height = 150 }) {
+export function barChart({ values, labels, dates, goal = null, color = 'var(--purple-3)', colorFn = null, fmtY = v => Math.round(v).toLocaleString('en-US'), height = 150, top = 0 }) {
   const W = 340, H = height, L = 34, R = 8, T = 12, B = 22, n = values.length;
   const vmax = Math.max(goal || 0, ...values.map(v => v || 0));
   if (!values.some(v => v)) return `<div class="chart-empty">Nothing logged in this range yet</div>`;
-  const max = niceMax(vmax * 1.05);
+  const max = top || niceMax(vmax * 1.05);
   const iw = W - L - R, ih = H - T - B, bw = iw / n, gap = Math.min(bw * 0.28, 5);
   const y = v => T + ih - (v / max) * ih;
   let s = `<svg class="chart" viewBox="0 0 ${W} ${H}">`;
