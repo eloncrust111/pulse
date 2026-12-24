@@ -666,6 +666,7 @@ function tabBack(x) {
   appEl.classList.remove('tabbing-drag');
   tabLight(ui.tab);
   tabSlide(main, x, 0, pk, x + o, o, 280);
+  tabWarm();
 }
 // Each tab keeps its scroll spot while the app is open. A refresh or a fresh
 // launch starts every tab at the top: the spots live in memory only.
@@ -4227,9 +4228,10 @@ const touchDone = e => {
     if (e.type === 'touchend' && calmMotion() && t && Math.abs(dx) > 70 && Math.abs(c.clientY - T.y0) < Math.abs(dx) * .5) go(t);
     return;
   }
-  const [t0, p0] = T.pts[0] || [0, 0], [t1, p1] = T.pts[T.pts.length - 1] || [0, 0], still = e.timeStamp - t1 > 90;
+  // How fast she was going just before letting go, not over the whole drag.
+  const [t1, p1] = T.pts[T.pts.length - 1] || [0, 0], [t0, p0] = T.pts.find((x, i) => t1 - x[0] <= 80 || i === T.pts.length - 2) || [0, 0], still = e.timeStamp - t1 > 130;
   const v = still || t1 === t0 ? 0 : (p1 - p0) / (t1 - t0), pk = TS.peek, dir = T.x < 0 ? 1 : -1;
-  const past = Math.abs(T.x) > innerWidth * .33 && v * dir < .25, flick = Math.abs(T.x) > 16 && -v * dir > .3;
+  const past = Math.abs(T.x) > innerWidth * .33 && v * dir < .25, flick = Math.abs(T.x) > 24 && -v * dir > .18;
   if (e.type === 'touchend' && pk && T.x && (past || flick)) { buzz(); go(pk.tab, dir, T.x); }
   else tabBack(T.x);
 };
