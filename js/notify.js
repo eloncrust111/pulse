@@ -4,7 +4,8 @@
 // times. Nothing personal leaves the phone.
 import { CONFIG } from '../config.js';
 
-const CACHE = 'pulse-notify', FILE = 'notify.json';
+// Dev keeps its own copy so it never mixes with the real app's schedule.
+const CACHE = location.pathname.includes('/dev/') ? 'pulse-notify-dev' : 'pulse-notify', FILE = 'notify.json';
 export const pushReady = () => !!(CONFIG.PUSH_URL && CONFIG.VAPID_PUBLIC);
 export const supported = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
 export const installed = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
@@ -22,7 +23,7 @@ async function subscription(create) {
 export async function turnOn() {
   if (!supported()) throw new Error(installed() ? "This phone can't do notifications" : 'Add Pulse to your Home Screen first');
   if (!pushReady()) throw new Error("Notifications aren't set up yet");
-  if (await Notification.requestPermission() !== 'granted') throw new Error('Allow notifications for Pulse in Settings');
+  if (await Notification.requestPermission() !== 'granted') throw new Error('Notifications are blocked. Turn them on in iPhone Settings → Notifications → Pulse.');
   await subscription(true);
   localStorage.removeItem('pulseNotifySent');
 }

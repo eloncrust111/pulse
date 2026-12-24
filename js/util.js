@@ -23,25 +23,27 @@ export function fmtDay(s) {
   if (s === t) return 'Today';
   if (s === addDays(t, -1)) return 'Yesterday';
   if (s === addDays(t, 1)) return 'Tomorrow';
-  return parseDate(s).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+  return parseDate(s).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
 }
 
 export function fmtTime(t) {
   if (!t) return '';
   const [h, m] = t.split(':').map(Number);
   const ap = h >= 12 ? 'PM' : 'AM';
-  return `${((h + 11) % 12) + 1}:${pad(m)} ${ap}`;
+  return `${((h + 11) % 12) + 1}:${pad(m || 0)} ${ap}`;
 }
 
 export const fmtSleep = min => min == null ? '–' : `${Math.floor(min / 60)}h ${pad(Math.round(min % 60))}m`;
 
-export const num = v => { const n = parseFloat(String(v ?? '').replace(',', '.')); return isFinite(n) ? n : 0; };
-export const optNum = v => { const n = parseFloat(String(v ?? '').replace(',', '.')); return isFinite(n) ? n : null; };
+// "1,500" is fifteen hundred; "1,5" is one and a half.
+const plainNum = v => { const s = String(v ?? '').trim(); return parseFloat(/^-?\d{1,3}(,\d{3})+(\.\d*)?$/.test(s) ? s.replace(/,/g, '') : s.replace(',', '.')); };
+export const num = v => { const n = plainNum(v); return isFinite(n) ? n : 0; };
+export const optNum = v => { const n = plainNum(v); return isFinite(n) ? n : null; };
 
 // Human-friendly number: whole numbers at 10+, one decimal below that.
 export function fmt(n) {
   if (n == null || !isFinite(n)) return '–';
-  if (Math.abs(n) >= 10) return Math.round(n).toLocaleString();
+  if (Math.abs(n) >= 10) return Math.round(n).toLocaleString('en-US');
   return String(Math.round(n * 10) / 10);
 }
 
