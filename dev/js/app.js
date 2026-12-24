@@ -10,6 +10,7 @@ import { GAMES, gameOn, nextGame, teamLogo } from './games.js';
 import { parseHealth, SHORTCUT_NAME } from './health.js';
 import * as notify from './notify.js';
 import { playStory } from './story.js';
+import { hello, handsOn, finish } from './tour.js';
 import { CONFIG } from '../config.js';
 const CONFIG_PUSH = () => CONFIG.PUSH_URL.replace(/\/$/, '');
 
@@ -319,7 +320,7 @@ function glyphize(root) {
   }
 }
 const EMO_RE = new RegExp('^(\\s*)(' + Object.keys(EMO_IC).sort((a, b) => b.length - a.length).map(e => e.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')\uFE0F?\\s*');
-const EMO_SKIP = '.thumb, .meal-ico, .wrapped, .winscreen, .splash, .e-name, .row-name, .amt-name, .msg, textarea, input, .journal-txt, .tour, .demo-tag, .look-swap, .keep-emo, .cal-c, .pr-tag, .ob, .welcome';
+const EMO_SKIP = '.thumb, .meal-ico, .wrapped, .winscreen, .splash, .e-name, .row-name, .amt-name, .msg, textarea, input, .journal-txt, .tour, .try, .hi, .demo-tag, .look-swap, .keep-emo, .cal-c, .pr-tag, .ob, .welcome';
 function iconize(root) {
   if (!NEWLOOK || !root || root.nodeType !== 1 || root.closest?.(EMO_SKIP)) return;
   const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), hits = [];
@@ -513,15 +514,16 @@ function trendsCached() {
   if (trCache.k !== k) { trCache.h = screenTrends(); trCache.k = k; }
   return trCache.h;
 }
+const viewKey = () => [ui.tab, ui.date, ui.foodView || 'log', ui.planWeek || 0].join('|');
 let renderQueued = false;
 function render() {
   renderQueued = false;
   if (!appEl.classList.contains('ready')) return;
-  const key = [ui.tab, ui.date, ui.foodView || 'log', ui.planWeek || 0].join('|');
+  const key = viewKey();
   const html = screens[ui.tab]();
   // Nothing changed: leave the screen alone, so bars and rings that are still
   // growing in don't start over (the double jump).
-  if (key === ui.renderKey && html === ui.renderHtml && main.firstChild) { syncChrome(); return; }
+  if (key === ui.renderKey && html === ui.renderHtml && main.firstChild) { tabChrome(); syncChrome(); return; }
   // Something changed mid grow-in: finish it as a glide from where it is now, not a restart.
   const same = key === ui.renderKey;
   if (same && main.classList.contains('enter')) { main.classList.remove('enter'); clearTimeout(main._growT); }
@@ -531,19 +533,139 @@ function render() {
   labelFields(main);
   ui.renderKey = key;
   if (before) glideFrom(before);
-  $$('#nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === ui.tab));
+  tabWarm();
+  tabChrome();
   syncChrome();
-  $('#fab').hidden = ui.tab === 'me' || (ui.tab === 'food' && (ui.foodView || 'log') !== 'log');
   checkRings();
   flipRefresh();
 }
 const queueRender = () => { if (!renderQueued) { renderQueued = true; queueMicrotask(render); } };
-function go(tab) {
+// The tab bar matches the screen: which tab is lit, where its highlight sits, and the +.
+function tabChrome() {
+  tabLight(ui.tab);
+  $('#fab').hidden = ui.tab === 'me' || (ui.tab === 'food' && (ui.foodView || 'log') !== 'log');
+}
+// Lights a tab. Part way to the next one (p from 0 to 1) the highlight sits between the two.
+function tabLight(tab, next = tab, p = 0) {
+  const nav = $('#nav'), at = t => nav.querySelector(`button[data-tab="${t}"]`), a = at(tab), b = at(next) || a, lit = p > .5 ? next : tab;
+  nav.querySelectorAll('button').forEach(x => x.classList.toggle('on', x.dataset.tab === lit));
+  nav.classList.toggle('no-tab', !a);
+  if (!a) return;
+  // Measured once: asking for sizes while her finger moves makes the phone lay the page out again.
+  navAt ||= Object.fromEntries([...nav.querySelectorAll('button')].map(x => [x.dataset.tab, [x.offsetLeft, x.offsetWidth]]));
+  const [ax, w] = navAt[a.dataset.tab], [bx] = navAt[b.dataset.tab];
+  if (!w) { navAt = null; return; }
+  nav.style.setProperty('--nx', (ax + (bx - ax) * p).toFixed(1) + 'px');
+  nav.style.setProperty('--nw', w + 'px');
+}
+let navAt = null;
+addEventListener('resize', () => { navAt = null; if (appEl.classList.contains('ready')) tabLight(ui.tab); });
+// Opens a tab. With a direction (1 = the one to the right) the two pages slide past each other,
+// starting from x0 if her finger already dragged them part of the way.
+function go(tab, dir = 0, x0 = 0) {
   rememberScroll();
+  if (calmMotion() || !NEWLOOK) dir = 0;
+  tabSettle();
+  const peek = TS.peek?.tab === tab ? TS.peek : null, out = dir ? tabLayer(tab, [...main.childNodes], scrollY) : null;
   ui.tab = tab;
   try { sessionStorage.setItem('pulseTab', tab); } catch {}
+  if (peek && dir) { main.replaceChildren(...peek.inner.childNodes); ui.renderHtml = peek.html; ui.renderKey = viewKey(); }
+  tabPeekOff();
   render(); restoreScroll(); syncChrome();
-  growIn(main);
+  if (!dir) return growIn(main);
+  main.classList.remove('enter');
+  // A tap brings a page she hasn't seen yet, so its rings and numbers fill as it arrives.
+  if (!x0) growIn(main, true);
+  tabSlide(main, x0 + dir * innerWidth, 0, out, x0, -dir * innerWidth, x0 ? Math.max(200, 340 * (1 - Math.abs(x0) / innerWidth)) : 340);
+}
+// ----- pages side by side -----
+// While tabs change there are two pages: the real one in main, and a still copy of the other
+// in a layer the size of the screen. TS keeps track of the copy and whatever is moving.
+const TS = { peek: null, out: null, anims: [], warm: {}, warmT: 0 };
+const TAB_EASE = 'cubic-bezier(.2,.8,.2,1)';
+function tabLayer(tab, content, y, html) {
+  const el = document.createElement('div');
+  el.className = 'tab-layer'; el.setAttribute('aria-hidden', 'true'); el.inert = true;
+  el.innerHTML = '<div class="tl-y"><div class="tl-in"></div></div>';
+  const inner = el.querySelector('.tl-in');
+  inner.append(...content);
+  el.firstChild.style.transform = `translateY(${-y}px)`;
+  appEl.classList.add('tabbing');
+  appEl.appendChild(el);
+  return { el, inner, tab, html };
+}
+function tabPeekOff() { TS.peek?.el.remove(); TS.peek = null; }
+// Finishes whatever is still sliding, right now.
+function tabSettle() {
+  TS.anims.forEach(a => a.cancel()); TS.anims = [];
+  TS.out?.el.remove(); TS.out = null;
+  main.style.transform = '';
+  if (!TS.peek) appEl.classList.remove('tabbing');
+}
+function tabSlide(a, a0, a1, layer, b0, b1, ms) {
+  const x = v => `translate3d(${v}px,0,0)`, opt = { duration: ms, easing: TAB_EASE, fill: 'forwards' };
+  main.style.transform = '';
+  TS.out = layer;
+  const an = [a.animate([{ transform: x(a0) }, { transform: x(a1) }], opt)];
+  if (layer) an.push(layer.el.animate([{ transform: x(b0) }, { transform: x(b1) }], opt));
+  TS.anims = an;
+  const end = () => { if (TS.anims === an) { tabPeekOff(); tabSettle(); } };
+  an[0].finished.then(end, () => {});
+  setTimeout(end, ms + 120);
+}
+// The page beside this one, built when a drag starts that way.
+function tabPeek(dir) {
+  const o = navOrder(), t = o[o.indexOf(ui.tab) + dir];
+  if (!t) { if (TS.peek) tabPeekOff(); return null; }
+  if (TS.peek?.tab === t) return TS.peek;
+  tabPeekOff();
+  const w = tabBuild(t);
+  delete TS.warm[t];
+  return TS.peek = tabLayer(t, [...w.box.childNodes], scrollMem[t === 'food' ? 'food-' + (ui.foodView || 'log') : t] || 0, w.html);
+}
+// A page made ahead of time, off to the side. Used only if nothing has changed since.
+const warmKey = () => [dbVer, ui.date, ui.foodView || 'log', ui.planWeek || 0, ui.range, isDark()].join('|');
+function tabBuild(t) {
+  const k = warmKey(), have = TS.warm[t], was = ui.tab;
+  if (have?.k === k) return have;
+  const box = document.createElement('div');
+  let html = '';
+  ui.tab = t;
+  try { html = screens[t](); } finally { ui.tab = was; }
+  box.innerHTML = html;
+  labelFields(box); iconize(box); glyphize(box);
+  return TS.warm[t] = { k, html, box };
+}
+// Once she's settled on a page, the two next to it get ready, one at a time.
+function tabWarm() {
+  clearTimeout(TS.warmT);
+  if (!NEWLOOK || calmMotion()) return;
+  const o = navOrder(), i = o.indexOf(ui.tab), near = i < 0 ? [] : [o[i + 1], o[i - 1]].filter(Boolean);
+  Object.keys(TS.warm).forEach(t => { if (!near.includes(t)) delete TS.warm[t]; });
+  const next = () => {
+    if (touch || TS.anims.length || document.hidden) { TS.warmT = setTimeout(next, 500); return; }
+    const t = near.shift();
+    if (!t) return;
+    tabBuild(t);
+    TS.warmT = setTimeout(next, 120);
+  };
+  TS.warmT = setTimeout(next, 700);
+}
+function tabDrag(x) {
+  const dir = x < 0 ? 1 : -1, pk = tabPeek(dir), W = innerWidth;
+  appEl.classList.add('tabbing', 'tabbing-drag');
+  // Nothing past the first and last tab: the page gives a little, then springs back.
+  if (!pk) { x = Math.sign(x) * 90 * (1 - Math.exp(-Math.abs(x) / 180)); tabLight(ui.tab); }
+  else { pk.el.style.transform = `translate3d(${x + dir * W}px,0,0)`; tabLight(ui.tab, pk.tab, Math.min(1, Math.abs(x) / W)); }
+  main.style.transform = `translate3d(${x}px,0,0)`;
+  return x;
+}
+function tabBack(x) {
+  const pk = TS.peek, o = x < 0 ? innerWidth : -innerWidth;
+  TS.peek = null;
+  appEl.classList.remove('tabbing-drag');
+  tabLight(ui.tab);
+  tabSlide(main, x, 0, pk, x + o, o, 280);
 }
 // Each tab keeps its scroll spot while the app is open. A refresh or a fresh
 // launch starts every tab at the top: the spots live in memory only.
@@ -566,12 +688,35 @@ const calmMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const smoothScroll = () => calmMotion() ? 'auto' : 'smooth';
 // Numbers that count up: the big figures, stats and the values next to bars and rings.
 const COUNT_SEL = '.ring-center .big, .kv b, .mb-top b, .gr small, .big-stats b, .stat-v, .sleep-big, .burn-total b, .tx, .meal-cal, .w-head b, .card-head .muted b, .rp-n';
-function growIn(root) {
+// flat: the page is already sliding in, so its cards don't also rise.
+function growIn(root, flat = false) {
   if (!NEWLOOK || !root) return;
+  root.classList.toggle('flat', flat);
   root.classList.remove('enter'); void root.offsetWidth; root.classList.add('enter');
   clearTimeout(root._growT); root._growT = setTimeout(() => root.classList.remove('enter'), GROW_MS + 400);
   if (!calmMotion()) root.querySelectorAll(COUNT_SEL).forEach(el => countUp(el));
 }
+// One piece of a screen or pop-up that just switched to something else comes in the same way.
+function growPart(el) { if (el) { el.classList.add('swap'); growIn(el); } }
+// Any two- or three-way switch: the highlight glides over to the one she tapped, like the tab bar's.
+document.addEventListener('click', e => {
+  const seg = e.target.closest?.('.seg'), was = seg?.querySelector('button.on'), to = e.target.closest?.('.seg button');
+  if (!NEWLOOK || !to || !was || to === was || calmMotion()) return;
+  const spot = b => [b.offsetLeft, b.offsetTop, b.offsetWidth, b.offsetHeight], from = spot(was), root = seg.closest('.sheet') || main, at = [...root.querySelectorAll('.seg')].indexOf(seg);
+  requestAnimationFrame(() => {
+    // The tap may have drawn the switch again.
+    const now = seg.isConnected ? seg : root.querySelectorAll('.seg')[at], on = now?.querySelector('button.on');
+    if (!on || now.querySelector('.seg-g')) return;
+    const [x, y, w, h] = spot(on), g = document.createElement('i');
+    if (x === from[0] && y === from[1]) return;
+    g.className = 'seg-g'; g.setAttribute('aria-hidden', 'true');
+    Object.assign(g.style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px', borderRadius: getComputedStyle(on).borderRadius });
+    now.classList.add('gliding'); now.prepend(g);
+    const done = () => { g.remove(); now.classList.remove('gliding'); };
+    g.animate([{ transform: `translate(${from[0] - x}px, ${from[1] - y}px) scaleX(${from[2] / w})`, transformOrigin: 'left' }, { transform: 'none', transformOrigin: 'left' }], { duration: 340, easing: TAB_EASE });
+    setTimeout(done, 340);
+  });
+}, true);
 // When something is logged, the rings, bars and numbers already on screen move
 // from where they were to the new value, and a box that just got checked pops.
 const GLIDE_RING = '.ring-fg, .mring-fg', GLIDE_BAR = '.mb-track i, .w-track i', TOGGLES = '.med-box, .train, .todo, .gr, .switch, .tick, .todo-box';
@@ -763,6 +908,8 @@ function flipOpen(sel, back, opts = {}) {
   const rad = flipRad(front);
   card.animate([flipFrom(r, L, T, W, H, rad), flipFull(rad)], { duration: 300, easing: 'cubic-bezier(.2,.8,.2,1)' });
   inner.style.transform = 'rotateY(180deg)';
+  // Its bar fills as it turns to face her.
+  backEl.classList.add('enter'); setTimeout(() => backEl.classList.remove('enter'), 1200);
   inner.animate(FLIP_TURN, { duration: 440, delay: 90, easing: 'cubic-bezier(.45,.05,.2,1)', fill: 'backwards' });
 }
 async function flipClose(quick) {
@@ -1047,7 +1194,8 @@ function spotlight(tab, find, { date } = {}) {
   if (tab === 'food') ui.foodView = 'log';
   if (tab === 'plan') ui.planWeek = 0;
   ui.date = date || dateStr();
-  if (ui.tab !== tab) go(tab); else render();
+  const moved = viewKey();
+  if (ui.tab !== tab) go(tab); else { render(); if (moved !== ui.renderKey) growIn(main); }
   setTimeout(() => {
     let el = find?.head ? $$('#main .card').find(c => sNorm(c.querySelector('h2, h3, h4')?.textContent).trim() === sNorm(find.head))
       : [].concat(find).map(s => $(s)).find(Boolean);
@@ -1689,7 +1837,7 @@ const setWinPartied = d => { try { localStorage.setItem('pulseWinParty', JSON.st
 let winDue = null;
 function winScreen(g, now) {
   if (document.querySelector('.winscreen')) return;
-  if (document.querySelector('.splash') || (!now && (FLIP || sheets.length || document.querySelector('.tour, .wrapped, .ob')))) return setTimeout(() => winScreen(g, now), 300);
+  if (document.querySelector('.splash') || (!now && (FLIP || sheets.length || document.querySelector('.tour, .try, .hi, .wrapped, .ob')))) return setTimeout(() => winScreen(g, now), 300);
   // Counted as seen only once it's really on screen, so closing the app early doesn't lose it.
   if (!now) { setWinPartied(g.date); winDue = null; }
   const [us, them] = (g.result.match(/(\d+)-(\d+)/) || []).slice(1);
@@ -3151,24 +3299,8 @@ const tourDue = () => DEMO ? !localStorage.getItem('pulseTourDemo') : !NEW && !p
 // Each release that changes how the app works gets an entry here. The first time
 // she opens the new version she gets a short "what's new" card, then a walk-through.
 const UPDATES = {
-  '1.6': {
-    kicker: 'Pulse 1.6', title: 'A whole new look',
-    sub: 'Same Pulse and every log you saved, with a fresh design you can make your own.',
-    lines: [['ball', 'Courtside: court lines and a basketball + button, in purple'], ['palette', 'Make it yours in Settings → Customize: styles, themes, your own colors, and light, dark or match your phone'], ['target', 'Tap the calorie card, a ring or a Trends number: it floats up and flips over to your goals or the details'], ['sun', 'Bigger text, and your own button and tab order'], ['plus', 'An Other option on every list for your own entries'], ['todo', 'Reminders the night before something is due, for water on game day, and to refuel after games'], ['ball', "Game day: tap What's next and the game card flips over to a timeline of your day. Check things off as you go"], ['play', 'Watch your week is now an animated story, and it changes every week. Look for it on Sundays'], ['askp', 'Ask Pulse sits in the same corner on every tab, and can show you how to do things in the app'], ['search', 'Search anything from the magnifying glass next to the gear: a food, a log, a game, a to-do or a setting'], ['refresh', 'Pull down on any screen to refresh, with a heartbeat in your colors']],
-    steps: [
-      ['#fab', 'The + button', 'Log anything from here: food, water, sleep, meds, training or how you feel.'],
-      ['.hero', 'Your goals', 'Tap this card to flip it over and change any goal.'],
-      ['.rings', 'Daily rings', "Tap a ring and it flips over to today's details. Swipe the back to see the next ring, and check off meds right there."],
-      ['#nav', 'Your tabs', 'Same tabs as before. Swipe left or right to move between them, and hold one for its shortcuts.'],
-      ['.me-btn', 'Settings', 'Your goals, meds and reminders are behind the gear, in this corner on every tab.'],
-      ['.search-btn', 'Search', 'Find anything in Pulse: a food, a log, a game, a to-do or a setting. It takes you right to it.'],
-      ['.ask-pill', 'Ask Pulse', 'Ask about your food, sleep, stomach or games, or how to do something in the app. It sits in this corner on every tab now.'],
-      ['.today-top', 'Refresh', 'Pull down from the top of any screen to refresh. The app no longer reloads to do it.'],
-      ['.game-banner.gd', 'Game-day timeline', "Tap What's next to see your whole game day. Things you log check off on their own, and you can tap the rest."],
-      ['#nav [data-tab="trends"]', 'Trends', "Tap any number in Trends and it flips over to show how it's figured and how it compares with before."],
-      ['.cz-entry', 'Customize', 'Pick a style (Courtside, Arena, Jersey), a color theme or your own colors, and switch dark or light.', 'me'],
-    ],
-  },
+  // 1.6 has its own welcome and a tour she does herself (tour.js).
+  '1.6': { play: true },
   '1.5': {
     title: 'Pulse got an update',
     lines: ['📱 New layout: a shorter Today, plus Food, Plan and Body tabs', '📅 A week planner for assignments, plus linking your Teamworks or school calendar', '⚡ Caffeine, water in any amount, injuries, Brick time and journal photos', '⚙️ Settings moved to the gear in the top corner'],
@@ -3196,19 +3328,61 @@ const updateDue = () => !NEW && UPDATES[APP_VERSION] && seenVersion() !== APP_VE
 function showUpdate(force = false) {
   const u = UPDATES[APP_VERSION];
   if (!u || (!force && !updateDue())) return;
-  const art = `<svg class="upd-court" viewBox="0 0 300 150" aria-hidden="true"><path d="M-20 140 H320 M20 140 V80 A133 133 0 0 1 280 80 V140"/><path d="M114 140 V26 H186 V140 M114 26 A36 36 0 0 0 186 26"/></svg>`;
+  if (u.play) { if (NEWLOOK) welcomeBack(); return; }
   const s = openSheet({
     title: '',
-    body: u.kicker && NEWLOOK ? `<div class="upd-hero">${art}<span class="upd-kick">${u.kicker}</span><h3>${u.title}</h3><p class="muted">${u.sub}</p></div>
-      <div class="upd-list new">${u.lines.map(([ic, l]) => `<div class="upd-line"><span class="upd-ic">${icon(ic)}</span><span>${esc(l)}</span></div>`).join('')}</div>`
-      : `<div class="nudge"><div class="nudge-e">✨</div><h3>${u.title}</h3><p class="muted">Here's what's new. Take a quick look around?</p></div>
-      <div class="upd-list">${u.lines.map(l => `<div class="upd-line">${esc(Array.isArray(l) ? l[1] : l)}</div>`).join('')}</div>`,
+    body: `<div class="nudge"><div class="nudge-e">✨</div><h3>${u.title}</h3><p class="muted">Here's what's new. Take a quick look around?</p></div>
+      <div class="upd-list">${u.lines.map(l => `<div class="upd-line">${esc(l)}</div>`).join('')}</div>`,
     footer: `<div class="nudge-btns"><button class="btn primary full" data-x="go">Show me around</button><button class="btn ghost full" data-x="later">Later</button></div>`,
   });
-  if (u.kicker) s.$('.sheet')?.classList.add('upd-sheet');
   markSeen();
   s.on('click', '[data-x="go"]', () => { s.close(); setTimeout(() => startTour(u.steps, () => toast("That's everything new ✓")), 250); });
   s.on('click', '[data-x="later"]', () => { s.close(); toast("Settings → What's new shows this again"); });
+}
+
+// The welcome after a big update, then the things that are new, one small thing to do at a time.
+function welcomeBack() {
+  if (document.querySelector('.hi, .try, .tour') || sheets.length) return;
+  if (FLIP) flipClose(true);
+  const calm = calmMotion(), name = esc(firstName());
+  ui.date = dateStr(); ui.foodView = 'log'; ui.planWeek = 0;
+  if (ui.tab !== 'today') go('today'); else render();
+  window.scrollTo(0, 0);
+  // Seen once she picks: closing the app on the welcome shows it again next time.
+  hello({ name, calm, buzz, fab: () => $('#fab'),
+    go: () => { markSeen(); tryItOut(name, calm); },
+    later: () => { markSeen(); toast("Settings → What's new shows this again"); } });
+}
+function tryItOut(name, calm) {
+  const flipped = sel => FLIP?.sel === sel && !FLIP.closing, unflip = () => flipClose();
+  const home = async () => { if (ui.tab !== 'today') { go('today', -1); await new Promise(r => setTimeout(r, calm ? 0 : 420)); } window.scrollTo(0, 0); };
+  // Brings a card into view before it lights up.
+  const show = sel => async () => { await home(); const t = $(sel); if (t) { t.style.scrollMarginTop = '90px'; t.scrollIntoView({ block: 'start' }); await new Promise(r => setTimeout(r, 60)); } };
+  let page0 = 0, freshed = false;
+  handsOn({ calm, buzz,
+    open: () => { const r = (FLIP && !FLIP.closing ? FLIP.card : $('.log-menu.on .lm-panel'))?.getBoundingClientRect(); return r ? { l: r.left, r: r.right, t: r.top, b: r.bottom } : null; },
+    floor: () => innerHeight - $('#nav').getBoundingClientRect().top,
+  }, [
+    { on: '.hero', enter: home, allow: '.hero', hint: 'tap', t: 'Tap this card', s: 'Cards flip over now.', when: () => flipped('.hero'), act: () => acts.heroFlip(), leave: unflip, stay: 3200, win: ['Swish', 'Your goals are on the back.'] },
+    { on: '.rings', at: '.rings .gr-ring', enter: show('.rings'), allow: '.rings', hint: 'tap', t: 'Now tap a ring', s: 'They flip too.', when: () => flipped('.card.rings') && ((page0 = FLIP.opts.pages.get()), true), act: () => $('.rings .gr')?.click(), leave: unflip,
+      then: { allow: '.flip-back', hint: 'left', t: 'Swipe it', s: 'Every ring has a page.', when: () => !flipped('.card.rings') || FLIP.opts.pages.get() !== page0, act: () => flipPage(1), stay: 3200, win: ['Smooth', 'Check off meds here too.'] } },
+    { on: '#fab', enter: home, allow: '#fab', hint: 'tap', t: 'Tap the basketball', s: 'Log anything from here.', when: () => !!$('.log-menu.on'), act: () => openLogMenu(), leave: () => closeLogMenu(), stay: 3000, win: ['Buckets', 'Food, water, sleep, all of it.'] },
+    { float: true, enter: home, allow: '#main', hint: 'left', t: 'Swipe left', s: 'Slide between your tabs.', when: () => ui.tab !== 'today' && !TS.anims.length, act: () => go(navOrder()[navOrder().indexOf('today') + 1] || 'food', 1), win: ['Easy', 'Works on every tab.'] },
+    { float: true, enter: () => { window.scrollTo(0, 0); freshed = false; }, allow: '#main', hint: 'down', t: 'Pull down, let go', s: 'That refreshes everything.', when: () => { if ($('.ptr.go')) freshed = true; return freshed && !$('.ptr.go:not(.done)'); }, act: () => ptrRun?.(), win: ['Fresh', 'Scores, schedule, calendars.'] },
+    { on: ['.search-btn', '.ask-pill'], enter: home, t: 'Search and Ask Pulse', s: 'Find anything, or just ask. They\'re up here on every tab.', btn: 'Got it' },
+    { float: true, enter: home, t: 'Pick your look', s: 'Tap to try them on.', btn: 'Keep this one',
+      extra: () => `<div class="try-looks">${STYLES.filter(x => x[0] !== 'plain').map(([k, n]) => `<button data-pick="${k}" class="${styleOf(custom()) === k ? 'on' : ''}"><i class="cz-st-sw st-${k}"></i>${n}</button>`).join('')}</div>`,
+      pick: k => setCustom({ style: k }) },
+  ], all => {
+    for (const k in scrollMem) delete scrollMem[k];
+    if (ui.tab !== 'today') go('today'); else window.scrollTo(0, 0);
+    if (!all) return toast("Settings → What's new shows this again");
+    finish({ name, calm, buzz, confetti: () => confetti(true) }, [
+      ['ball', 'Game days', "Tap What's next for your timeline"], ['play', 'Your week', 'A new story every Sunday'],
+      ['palette', 'Make it yours', 'Colors, bigger text and layout in Customize'], ['plus', 'Add your own', 'Every list has an Other option'],
+      ['chart', 'Trends', 'Tap a number to see why'], ['todo', 'Reminders', 'Due dates, game-day water, refueling'],
+    ].map(([ic, t, s]) => [icon(ic), t, s]));
+  });
 }
 
 // ---------- journal ----------
@@ -3845,11 +4019,12 @@ const acts = {
     if (ui.navHeld) { ui.navHeld = false; return; }
     if (el?.closest('#nav')) { const ic = el.querySelector('svg'); ic?.classList.remove('tap'); void ic?.getBoundingClientRect(); ic?.classList.add('tap'); buzz(); }
     if (d.tab === ui.tab) return window.scrollTo({ top: 0, behavior: smoothScroll() });
-    go(d.tab);
+    const from = TAB_ORDER.indexOf(ui.tab), to = TAB_ORDER.indexOf(d.tab);
+    go(d.tab, from >= 0 && to >= 0 ? Math.sign(to - from) : 0);
   },
   fabMenu: () => openLogMenu(),
   day: d => { ui.date = addDays(ui.date, +d.n); render(); growIn(main); },
-  today: () => { ui.date = dateStr(); render(); },
+  today: () => { ui.date = dateStr(); render(); growIn(main); },
   add: d => openPicker({ meal: d.meal || defaultMeal(), date: ui.date }),
   editEntry: d => editEntry(d.id),
   copyMeal: d => copyMeal(d.meal),
@@ -3890,9 +4065,9 @@ const acts = {
   online: () => openOnline({ onSaved: f => openFoodDetail(f.id) }),
   newRecipe: () => openRecipeForm({}),
   recipe: d => openRecipeDetail(d.id),
-  range: d => { ui.range = +d.r; render(); },
+  range: d => { ui.range = +d.r; render(); growIn(main); },
   gotoDay: d => { ui.date = d.d; go('today'); },
-  gutWin: d => { ui.gutWindow = +d.w; render(); },
+  gutWin: d => { ui.gutWindow = +d.w; render(); growPart($('#main [data-act="gutWin"]')?.closest('.card')); },
   theme: d => { saveProfile({ theme: d.t }); applyTheme(); },
   calcMacros: () => {
     const g = goals(), fat = Math.round(g.cal * 0.27 / 9);
@@ -3989,7 +4164,7 @@ const inputs = {
   recipeQ: el => { ui.recipeQ = el.value; $('#recipeList').innerHTML = recipeListHTML(); },
 };
 const changes = {
-  pickDate: el => { if (el.value) { ui.date = el.value; render(); } },
+  pickDate: el => { if (el.value) { ui.date = el.value; render(); growIn(main); } },
   goal: el => { const g = goals(); g[el.dataset.k] = num(el.value); saveProfile({ goals: g, goalsGuess: false }); },
   name: el => saveProfile({ name: el.value.trim() }),
   sleepGoal: el => saveProfile({ sleepGoal: +el.value }),
@@ -4016,24 +4191,50 @@ document.addEventListener('change', e => {
   if (el && outsideSheet(el)) changes[el.dataset.change]?.(el, e);
 });
 
-// Swipe left/right to move between tabs. Days change with the date arrows.
+// Swipe left/right to move between tabs. The page follows her finger with the next one right
+// beside it; letting go past a third of the way (or with a flick) lands on it, otherwise it slides
+// back. Days change with the date arrows.
 let touch = null;
+const scrollsSide = el => { for (; el && el !== main; el = el.parentElement) if (el.scrollWidth > el.clientWidth + 2 && /auto|scroll/.test(getComputedStyle(el).overflowX)) return true; return false; };
 main.addEventListener('touchstart', e => {
-  const i = TAB_ORDER.indexOf(ui.tab);
-  // Not from rows that scroll sideways, inputs or charts.
-  touch = i >= 0 && e.touches.length === 1 && !e.target.closest('.wk, .chips, input, textarea, select, .chart, svg.chart, .seg') ? [e.touches[0].clientX, e.touches[0].clientY] : null;
-}, { passive: true });
-main.addEventListener('touchend', e => {
-  if (!touch) return;
-  const dx = e.changedTouches[0].clientX - touch[0], dy = e.changedTouches[0].clientY - touch[1];
+  if (touch?.on) { const x = touch.x; touch = null; return tabBack(x); }
   touch = null;
-  if (Math.abs(dx) < 70 || Math.abs(dy) > Math.abs(dx) * 0.5) return;
-  const next = navOrder()[navOrder().indexOf(ui.tab) + (dx < 0 ? 1 : -1)];
-  if (!next) return;
-  go(next);
-  main.classList.remove('slide-l', 'slide-r'); void main.offsetWidth;
-  main.classList.add(dx < 0 ? 'slide-l' : 'slide-r');
+  // Not from rows that scroll sideways, inputs or charts.
+  if (TAB_ORDER.indexOf(ui.tab) < 0 || e.touches.length !== 1 || !NEWLOOK || e.target.closest('.wk, .chips, input, textarea, select, .chart, svg.chart, .seg') || scrollsSide(e.target)) return;
+  touch = { x0: e.touches[0].clientX, y0: e.touches[0].clientY, x: 0, on: false, pts: [] };
 }, { passive: true });
+main.addEventListener('touchmove', e => {
+  if (!touch) return;
+  const t = e.touches[0], dx = t.clientX - touch.x0, dy = t.clientY - touch.y0;
+  if (!touch.on) {
+    if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
+    if (Math.abs(dx) < Math.abs(dy) * 1.2 || calmMotion() || document.querySelector('.ptr.pulling, .ptr.go')) { touch = calmMotion() && Math.abs(dx) > Math.abs(dy) ? touch : null; return; }
+    tabSettle();
+    touch.on = true; touch.x0 = t.clientX;
+  }
+  touch.pts.push([e.timeStamp, t.clientX]);
+  if (touch.pts.length > 6) touch.pts.shift();
+  touch.x = tabDrag(t.clientX - touch.x0);
+}, { passive: true });
+const touchDone = e => {
+  const T = touch;
+  touch = null;
+  appEl.classList.remove('tabbing-drag');
+  if (!T) return;
+  // Less motion: no dragging, a clear swipe just switches.
+  if (!T.on) {
+    const c = e.changedTouches[0], dx = c.clientX - T.x0, o = navOrder(), t = o[o.indexOf(ui.tab) + (dx < 0 ? 1 : -1)];
+    if (e.type === 'touchend' && calmMotion() && t && Math.abs(dx) > 70 && Math.abs(c.clientY - T.y0) < Math.abs(dx) * .5) go(t);
+    return;
+  }
+  const [t0, p0] = T.pts[0] || [0, 0], [t1, p1] = T.pts[T.pts.length - 1] || [0, 0], still = e.timeStamp - t1 > 90;
+  const v = still || t1 === t0 ? 0 : (p1 - p0) / (t1 - t0), pk = TS.peek, dir = T.x < 0 ? 1 : -1;
+  const past = Math.abs(T.x) > innerWidth * .33 && v * dir < .25, flick = Math.abs(T.x) > 16 && -v * dir > .3;
+  if (e.type === 'touchend' && pk && T.x && (past || flick)) { buzz(); go(pk.tab, dir, T.x); }
+  else tabBack(T.x);
+};
+main.addEventListener('touchend', touchDone, { passive: true });
+main.addEventListener('touchcancel', touchDone, { passive: true });
 
 // Press and hold a tab for its shortcuts.
 const TAB_SHORTCUTS = {
@@ -4208,6 +4409,8 @@ function applyCustom() {
   // Tabs in her order.
   const nav = $('#nav'), order = navOrder();
   order.forEach(t => { const b = nav?.querySelector(`[data-tab="${t}"]`); if (b) nav.appendChild(b); });
+  navAt = null;
+  if (appEl.classList.contains('ready')) tabLight(ui.tab);
 }
 // A rotated or resized phone gets the text size it has room for.
 let zoomW = innerWidth;
@@ -4327,7 +4530,7 @@ function openPicker({ meal, date, mode = 'log', onPick }) {
     } });
   };
   s.on('input', '#pq', el => { q = el.value.trim(); draw(); });
-  s.on('click', '[data-x="tab"]', el => { tab = el.dataset.t; draw(); });
+  s.on('click', '[data-x="tab"]', el => { tab = el.dataset.t; draw(); growPart(s.$('#plist')); });
   s.on('click', '[data-x="prep"]', el => {
     const p = db.get('preps', el.dataset.id);
     openAmount({ item: prepItem(p), prep: p, meal, date, onAdded: e => {
@@ -5110,7 +5313,7 @@ function openCalendar() {
       <img class="team-logo sm" src="${teamLogo(g)}" alt=""><div class="row-main"><div class="row-name">${vsAt(g)} ${esc(g.opp)}</div>
       <div class="row-sub">${parseDate(g.date).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })} · ${g.result ? esc(g.result) : g.postponed ? 'Postponed' : gameTime(g)}${g.home ? ' · Home' : ' · ' + esc(g.where)}</div></div><span class="chev">›</span></button>`).join('')}` : '';
   }
-  const shift = n => { const d = parseDate(month + '-01'); d.setMonth(d.getMonth() + n); month = dateStr(d).slice(0, 7); draw(); };
+  const shift = n => { const d = parseDate(month + '-01'); d.setMonth(d.getMonth() + n); month = dateStr(d).slice(0, 7); draw(); ['#calGrid', '#calSum', '#calGames'].forEach(x => growPart(s.$(x))); };
   s.on('click', '[data-x="prev"]', () => shift(-1));
   s.on('click', '[data-x="next"]', () => shift(1));
   s.on('click', '[data-x="day"]', el => openDay(el.dataset.d));
@@ -5209,7 +5412,7 @@ function openShareImage() {
     s.$('[data-x="save"]').disabled = true;
     blob = await drawSummary(summaryData(range));
     const url = URL.createObjectURL(blob);
-    s.$('#ip').innerHTML = `<img src="${url}" alt="Summary image">`;
+    s.$('#ip').innerHTML = `<img src="${url}" alt="Summary image">`; growPart(s.$('#ip'));
     s.$('[data-x="save"]').disabled = false;
   }
   s.on('click', '[data-x="rng"]', el => { range = el.dataset.r; s.$$('[data-x="rng"]').forEach(b => b.classList.toggle('on', b === el)); make(); });
@@ -5452,6 +5655,11 @@ function startApp({ first = false } = {}) {
   try { quiet = !!sessionStorage.getItem('pulseQuiet'); sessionStorage.removeItem('pulseQuiet'); } catch {}
   if (!quiet || first) splash(first);
   if (!quiet) gameCheer(first ? 2900 : 2200);
+  // A big update says hi as soon as the splash is gone, before she starts tapping around.
+  if (NEWLOOK && !first && updateDue()) {
+    const hi = () => { if (document.querySelector('.splash:not(.out), .wrapped, .winscreen') || sheets.length) return setTimeout(hi, 200); let t = false; try { t = tourDue(); } catch {} if (!t) showUpdate(); };
+    setTimeout(hi, 300);
+  }
   if (DEMO) document.body.insertAdjacentHTML('beforeend', `<div class="demo-tag${DEV ? ' dev' : ''}">${DEV ? 'DEV · sample data' : 'Sample data'}</div>`);
   // Temporary, while comparing designs: flip between the old and new look.
   if (DEV) document.body.insertAdjacentHTML('beforeend', `<button class="look-swap" data-act="lookSwap">${NEWLOOK ? 'New look' : 'Old look'} · switch</button>`);
@@ -5466,7 +5674,7 @@ function startApp({ first = false } = {}) {
     try { due = tourDue(); } catch {}
     // Opened from the Sunday notification? Let her watch the story first.
     const news = () => document.querySelector('.wrapped, .winscreen') ? setTimeout(news, 1000) : updateDue() ? showUpdate() : maybeNudge();
-    if (!quiet && !first && !due) setTimeout(news, 2600);
+    if (!quiet && !first && !due && !(NEWLOOK && updateDue())) setTimeout(news, 2600);
   });
   refreshResults();
   syncCals();
@@ -6111,7 +6319,7 @@ function openCustomize(start = '') {
     pin(); setTimeout(pin, 60); queueRender();
   };
   ui.czRedraw = redraw;
-  s.on('click', '[data-x="page"]', el => { page = el.dataset.k; pick = ''; draw(); });
+  s.on('click', '[data-x="page"]', el => { page = el.dataset.k; pick = ''; draw(); growPart(s.$('#cz')); });
   s.on('click', '[data-x="mode"]', el => { saveProfile({ theme: el.dataset.m }); applyTheme(); buzz(); redraw(el); });
   // Custom starts from whatever is on screen now, then jumps to the pickers.
   s.on('click', '[data-x="custom"]', el => {
@@ -6229,7 +6437,7 @@ function nudgeNeeded(k) {
 }
 function maybeNudge() {
   if (PV_STYLE !== null) return;
-  if (sheets.length || document.querySelector('.tour, .wrapped, .winscreen, .splash')) return;
+  if (sheets.length || document.querySelector('.tour, .try, .hi, .wrapped, .winscreen, .splash')) return;
   const st = nudgeState();
   st.opens = (st.opens || 0) + 1;
   let pick = null;
@@ -6355,7 +6563,7 @@ let ptrRun = null;
     <path class="ptr-beat" pathLength="100" d="M9 20.5h5.2l2.3-5.5 3.7 11 2.8-8 1.7 2.5H31"/><path class="ptr-check" pathLength="100" d="M13.6 20.6l4.3 4.3 8.6-8.9"/></svg>`;
   document.body.appendChild(ptr);
   const wait = ms => new Promise(r => setTimeout(r, ms));
-  const blocked = () => busy || sheets.length || FLIP || document.querySelector('.tour, .wrapped, .winscreen, .splash, .ob, .tab-menu, .log-menu');
+  const blocked = () => busy || sheets.length || FLIP || document.querySelector('.tour, .hi, .wrapped, .winscreen, .splash, .ob, .tab-menu, .log-menu');
   const give = d => MAX * (1 - Math.exp(-d / (MAX * 1.25)));
   const place = (y, p, content = true) => {
     const k = Math.min(1, p), st = ptr.style;

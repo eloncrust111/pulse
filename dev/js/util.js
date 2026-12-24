@@ -30,7 +30,7 @@ export function fmtTime(t) {
   if (!t) return '';
   const [h, m] = t.split(':').map(Number);
   const ap = h >= 12 ? 'PM' : 'AM';
-  return `${((h + 11) % 12) + 1}:${pad(m)} ${ap}`;
+  return `${((h + 11) % 12) + 1}:${pad(m || 0)} ${ap}`;
 }
 
 export const fmtSleep = min => min == null ? '–' : `${Math.floor(min / 60)}h ${pad(Math.round(min % 60))}m`;
