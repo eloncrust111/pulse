@@ -67,6 +67,17 @@ const PV_STYLE = PV.get('style'), PV_MODE = PV.get('mode');
 // ?demo opens a separate copy filled with sample data (see demo.js).
 const DEMO = DEV || new URLSearchParams(location.search).has('demo');
 const DEMO_KEY = DEV ? 'devdemo' : 'demo';
+// Dev only: plays the first open after the update once per rig, on fresh sample data and with
+// the dev labels hidden. ?whatsnew plays it again.
+const RIG = '1.6-a';
+const RIGGED = DEV && (() => { try {
+  if (localStorage.getItem('pulseRig') === RIG && !PV.has('whatsnew')) return false;
+  localStorage.setItem('pulseRig', RIG);
+  ['pulseSeenVer-' + DEMO_KEY, 'pulseDemoDay-' + DEMO_KEY, 'pulseLook', 'pulseTourDemo'].forEach(k => localStorage.removeItem(k));
+  ['pulseQuiet', 'pulseTab'].forEach(k => sessionStorage.removeItem(k));
+  if (PV.has('whatsnew')) history.replaceState(null, '', location.pathname);
+  return true;
+} catch { return false; } })();
 // New look is on everywhere; only developer mode can switch back to compare.
 const NEWLOOK = !DEV || (() => { try { return localStorage.getItem('pulseLook') !== 'old'; } catch { return true; } })();
 if (!NEWLOOK) document.getElementById('lookcss')?.setAttribute('disabled', '');
@@ -3502,7 +3513,8 @@ function startTour(list = TOUR, onEnd) {
   addEventListener('resize', place); addEventListener('scroll', place, { passive: true }); addEventListener('keydown', key);
   show();
 }
-const tourDue = () => DEMO ? !localStorage.getItem('pulseTourDemo') : !NEW && !profile()?.toured;
+// Someone who quit the old tour partway still gets the new welcome, not the old tour again.
+const tourDue = () => updateDue() ? false : DEMO ? !localStorage.getItem('pulseTourDemo') : !NEW && !profile()?.toured;
 
 // ---------- update tours ----------
 // Each release that changes how the app works gets an entry here. The first time
@@ -3531,8 +3543,6 @@ const UPDATES = {
 };
 const seenVersion = () => DEMO ? (() => { try { return localStorage.getItem('pulseSeenVer-' + DEMO_KEY); } catch { return null; } })() : profile()?.seenVersion;
 const markSeen = () => { if (DEMO) { try { localStorage.setItem('pulseSeenVer-' + DEMO_KEY, APP_VERSION); } catch {} } else saveProfile({ seenVersion: APP_VERSION }); };
-// Dev test: ?whatsnew forgets that this version was seen, so the next launch is her first open.
-if (DEV && PV.has('whatsnew')) { try { localStorage.removeItem('pulseSeenVer-' + DEMO_KEY); } catch {} history.replaceState(null, '', location.pathname); }
 const updateDue = () => !NEW && UPDATES[APP_VERSION] && seenVersion() !== APP_VERSION;
 function showUpdate(force = false) {
   const u = UPDATES[APP_VERSION];
@@ -3550,6 +3560,7 @@ function showUpdate(force = false) {
 }
 
 // The welcome after a big update, then the things that are new, one small thing to do at a time.
+const metNew = () => { markSeen(); if (DEMO) { try { localStorage.setItem('pulseTourDemo', '1'); } catch {} } else saveProfile({ toured: true }); };
 function welcomeBack() {
   if (document.querySelector('.hi, .try, .tour') || sheets.length) return;
   if (FLIP) flipClose(true);
@@ -3559,8 +3570,8 @@ function welcomeBack() {
   window.scrollTo(0, 0);
   // Seen once she picks: closing the app on the welcome shows it again next time.
   hello({ name, calm, buzz, fab: () => $('#fab'),
-    go: () => { markSeen(); tryItOut(name, calm); },
-    later: () => { markSeen(); toast('Find it any time', "Settings → What's new", 'tip'); } });
+    go: () => { metNew(); tryItOut(name, calm); },
+    later: () => { metNew(); toast('Find it any time', "Settings → What's new", 'tip'); } });
 }
 function tryItOut(name, calm) {
   const flipped = sel => FLIP?.sel === sel && !FLIP.closing, unflip = () => flipClose();
@@ -3594,7 +3605,7 @@ function tryItOut(name, calm) {
     finish({ name, calm, buzz, confetti: () => confetti(true) }, [
       ['ball', 'Game days', "Tap What's next for your timeline"], ['play', 'Your week', 'A new story every Sunday'],
       ['grip', 'Your layout', 'Move things around in Customize'], ['plus', 'Add your own', 'Every list has an Other option'],
-      ['chart', 'Trends', 'Tap a number to see why'], ['todo', 'Reminders', 'Due dates, game-day water, refueling'],
+      ['chart', 'Trends', 'Tap a number to see why'], ['todo', 'Reminders', 'Due dates, water and refueling'],
     ].map(([ic, t, s]) => [icon(ic), t, s]));
   });
 }
@@ -5967,9 +5978,9 @@ function startApp({ first = false } = {}) {
     const hi = () => { if (document.querySelector('.splash:not(.out), .wrapped, .winscreen') || sheets.length) return setTimeout(hi, 200); let t = false; try { t = tourDue(); } catch {} if (!t) showUpdate(); };
     setTimeout(hi, 300);
   }
-  if (DEMO) document.body.insertAdjacentHTML('beforeend', `<div class="demo-tag${DEV ? ' dev' : ''}">${DEV ? 'DEV · sample data' : 'Sample data'}</div>`);
+  if (DEMO && !RIGGED) document.body.insertAdjacentHTML('beforeend', `<div class="demo-tag${DEV ? ' dev' : ''}">${DEV ? 'DEV · sample data' : 'Sample data'}</div>`);
   // Temporary, while comparing designs: flip between the old and new look.
-  if (DEV) document.body.insertAdjacentHTML('beforeend', `<button class="look-swap" data-act="lookSwap">${NEWLOOK ? 'New look' : 'Old look'} · switch</button>`);
+  if (DEV && !RIGGED) document.body.insertAdjacentHTML('beforeend', `<button class="look-swap" data-act="lookSwap">${NEWLOOK ? 'New look' : 'Old look'} · switch</button>`);
   navigator.storage?.persist?.();
   notify.clearStale(handledNotes());
   if (DEMO && new URLSearchParams(location.search).has('win')) setTimeout(() => acts.winPreview(), 2200);
