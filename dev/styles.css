@@ -1249,7 +1249,7 @@ button.fb-row { width: 100%; border: 0; border-top: 1px solid var(--line); backg
 @keyframes ptrBeat { 0% { stroke-dashoffset: 100; } 55% { stroke-dashoffset: 0; } 100% { stroke-dashoffset: -100; } }
 @keyframes ptrDone { 50% { scale: 1.12; } }
 [data-style="arena"] .ptr { border-radius: 12px; }
-[data-style="jersey"] .ptr { background: #4b2bb5; color: #fff; box-shadow: 0 6px 18px rgba(36, 18, 92, .35); }
+[data-style="jersey"] .ptr { background: var(--jersey, #4b2bb5); color: #fff; box-shadow: 0 6px 18px color-mix(in srgb, var(--jersey-deep, #24125c) 45%, transparent); }
 [data-style="jersey"] .ptr-track { stroke: rgba(255, 255, 255, .28) !important; }
 @media (prefers-reduced-motion: reduce) { .ptr.go .ptr-ring, .ptr.go .ptr-beat, .ptr.done, .ptr.ready:not(.go) { animation: none; } .ptr.go .ptr-beat { stroke-dashoffset: 0; } }
 

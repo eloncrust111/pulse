@@ -3965,7 +3965,7 @@ function screenMe() {
       <div class="grow"><input class="name-in" value="${esc(p.name || '')}" placeholder="Your name" data-change="name" aria-label="Your name">
       <div class="muted small">${cloud ? esc(cloud.email) : '🔒 Private. Stays on this phone.'}</div></div>
     </section>
-    ${NEWLOOK ? `<button class="card cz-entry" data-act="customize"><span class="cz-entry-ic">${icon('palette')}</span><span class="grow"><b>Customize</b><span class="muted small">${custom().accent || custom().darkTone || custom().cats ? 'Your theme, colors and layout' : 'Theme, colors and home screen layout'}</span></span>
+    ${NEWLOOK ? `<button class="card cz-entry" data-act="customize"><span class="cz-entry-ic">${icon('palette')}</span><span class="grow"><b>Customize</b><span class="muted small">${custom().accent || custom().darkTone || custom().cats || custom().pal ? 'Your theme, colors and layout' : 'Theme, colors and home screen layout'}</span></span>
       <span class="cz-entry-dots"><i style="background:var(--purple-3)"></i><i style="background:var(--k-water)"></i><i style="background:var(--k-food)"></i></span><span class="chev">›</span></button>` : ''}
     <section class="card set-list">
       ${[['calLinks', 'calendar', `Linked calendars${calLinks().length ? ` (${calLinks().length})` : ''}`], ['games', 'ball', 'Games schedule'], ['updateTour', 'spark', "What's new"], ['tour', 'target', 'Show me around'], ...(DEMO ? [['winPreview', 'trophy', 'Preview the win screen']] : [])]
@@ -4354,10 +4354,29 @@ const CATS = [['food', 'Food', '--k-food'], ['water', 'Water', '--k-water'], ['c
 const EV_KINDS = [['train', 'Practice and lifts'], ['class', 'Class'], ['game', 'Games'], ['film', 'Film'], ['travel', 'Travel'], ['care', 'Treatment'], ['other', 'Other']];
 const CLASS_DEFAULTS = ['blue', 'teal', 'pink', 'amber', 'green', 'coral', 'indigo', 'mint', 'rose', 'sky'];
 // Styles dress the whole app. Courtside is the default and takes her theme colors;
-// Arena and Jersey bring their own colors. 'plain' is the look without court touches.
-const STYLES = [['court', 'Courtside', 'Court lines and a basketball + button, in your theme colors'], ['arena', 'Arena', 'Scoreboard black with blue and amber numbers'], ['jersey', 'Jersey', 'Portland purple, jersey stripes and block letters'], ['plain', 'Plain', 'No court touches']];
+// Arena and Jersey each keep their own colors (see PAL). 'plain' is the look without court touches.
+const STYLES = [['court', 'Courtside', 'Court lines and a basketball + button, in your theme colors'], ['arena', 'Arena', 'Scoreboard numbers and square corners'], ['jersey', 'Jersey', 'Jersey stripes and block letters'], ['plain', 'Plain', 'No court touches']];
 const styleOf = c => STYLES.some(x => x[0] === c.style) ? c.style : 'court';
 const ownColors = st => st === 'arena' || st === 'jersey';
+// Arena and Jersey colors, saved per style in custom.pal so switching styles never loses a pick.
+//   main    Arena: buttons and tabs. Jersey: the jersey itself.
+//   second  Arena: the scoreboard numbers. Jersey: the stripe, the + button, titles in the dark.
+//   bg      Arena only: '' is its own, else a "dark|light" pair or her own color.
+// The defaults set nothing, so they look exactly like the style in look.css.
+const PAL = {
+  arena: { main: 'blue', second: 'amber',
+    mains: ['blue', 'purple', 'teal', 'green', 'orange', 'red', 'pink', 'slate'], seconds: ['amber', 'white', 'sky', 'mint', 'lime', 'coral', 'pink', 'purple'],
+    dark: { '--bg': '#000000', '--card': '#101114', '--purple-3': '#2a62f0', '--score': '#ffc233' }, light: { '--bg': '#e6e9ef', '--card': '#ffffff', '--purple-3': '#1f5ae0', '--score': '#0a0e18' },
+    sets: { score: ['Scoreboard', 'blue', 'amber', ''], pilots: ['Pilots', 'purple', 'white', ''], buzzer: ['Buzzer', 'red', 'coral', ''], ice: ['Ice', 'teal', 'sky', 'navy|ice'],
+      tipoff: ['Tip-off', 'orange', 'amber', 'cocoa|paper'], fast: ['Fast break', 'green', 'lime', 'charcoal|cool'], over: ['Overtime', 'pink', 'pink', 'plum|blush'] } },
+  jersey: { main: 'purple', second: 'white',
+    mains: ['purple', 'indigo', 'blue', 'teal', 'green', 'orange', 'red', 'pink', 'slate'], seconds: ['white', 'amber', 'orange', 'coral', 'pink', 'purple', 'sky', 'mint', 'lime'],
+    dark: { '--bg': '#24125c', '--card': '#32197a', '--purple-3': '#6a4bf0', '--jersey': '#4b2bb5' }, light: { '--bg': '#ffffff', '--card': '#ffffff', '--purple-3': '#4b2bb5', '--jersey': '#4b2bb5' },
+    sets: { home: ['Portland', 'purple', 'white', ''], royal: ['Royal', 'blue', 'amber', ''], forest: ['Forest', 'green', 'white', ''], crimson: ['Crimson', 'red', 'white', ''],
+      teal: ['Teal', 'teal', 'orange', ''], pink: ['Pink', 'pink', 'white', ''], black: ['Blackout', 'slate', 'purple', ''] } },
+};
+const palOf = (st, c = custom()) => ({ main: PAL[st].main, second: PAL[st].second, bg: '', ...(c.pal?.[st] || {}) });
+const setPal = patch => { const c = custom(), st = styleOf(c); setCustom({ pal: { ...(c.pal || {}), [st]: { ...(c.pal?.[st] || {}), ...patch } } }); };
 const TODAY_CARDS = [['rings', 'Goal rings'], ['fuel', 'Low-fuel note'], ['win', 'Win card'], ['game', 'Next game'], ['nextup', 'Up next'], ['quick', 'Quick log buttons'], ['week', 'Weekly recap']];
 const custom = () => profile()?.custom || {};
 const setCustom = patch => { saveProfile({ custom: { ...custom(), ...patch } }); applyTheme(); };
@@ -4388,7 +4407,39 @@ function accentSet(k, dark) {
   let l = 58; while (l > 20 && 1.05 / (lumOf(h, s2, l) + .05) < 4.6) l -= 2;
   return { fill: hsl(h, s2, l), fill2: hsl(h, s2, l - 8), ink: hsl(h, s2, dark ? 74 : 38), lav: hsl(h, s2, dark ? 72 : 52) };
 }
-const VARS = ['--muted', '--purple-3', '--purple-2', '--accent-ink', '--lav', '--bg', '--card', '--lav-3', '--lav-2', '--r-card', '--zoom', ...CATS.map(c => c[2]), ...EV_KINDS.map(([k]) => '--e-' + k)];
+// A shade of a color no brighter (or no darker) than a luminance, so text on it always reads.
+const shadeMax = (h, s2, l, max) => { while (l > 4 && lumOf(h, s2, l) > max) l--; return hsl(h, s2, l); };
+const shadeMin = (h, s2, l, min) => { while (l < 98 && lumOf(h, s2, l) < min) l++; return hsl(h, s2, l); };
+const hueOf = k => k === 'white' ? [0, 0] : isHex(k) ? hexHS(k) : SW[k] ? SW[k].slice(1) : SW.purple.slice(1);
+const palTone = (bg, dark) => { if (isHex(bg)) return ownTone(bg, dark); const [d, l] = String(bg || '').split('|'); return dark ? DARK_TONES[d] : LIGHT_TINTS[l]; };
+// The scoreboard numbers: lit up on dark, deep enough to read on light.
+const scoreOf = (k, dark) => k === 'amber' ? PAL.arena[dark ? 'dark' : 'light']['--score'] : k === 'white' ? (dark ? '#f4f5f7' : '#4f5869') : dark ? shadeMin(...hueOf(k), 62, .3) : shadeMax(...hueOf(k), 40, .13);
+const mainOf = (st, k, dark) => { if (k === PAL[st].main) return PAL[st][dark ? 'dark' : 'light'][st === 'jersey' ? '--jersey' : '--purple-3']; return st === 'jersey' ? shadeMax(...hueOf(k), hueOf(k)[1] < 20 ? 20 : 44, .1) : accentSet(k, dark).fill; };
+const trimOf = k => k === 'white' ? '#ffffff' : shadeMin(...hueOf(k), 62, .42);
+const secondOf = (st, k, dark) => st === 'jersey' ? trimOf(k) : scoreOf(k, dark);
+// What a set of picks changes, as CSS variables.
+function palVars(st, p, dark) {
+  const v = {}, D = PAL[st];
+  if (st === 'arena') {
+    const t = p.bg && palTone(p.bg, dark);
+    if (t) { ['--bg', '--card', '--lav-3', '--lav-2'].forEach((k, i) => { v[k] = t[i + 1]; }); if (t[5]?.['--muted']) v['--muted'] = t[5]['--muted']; }
+    if (p.main !== D.main) { const a = accentSet(p.main, dark); Object.assign(v, { '--purple-3': a.fill, '--purple-2': a.fill2, '--accent-ink': dark ? a.ink : shadeMax(...hueOf(p.main), 38, .1), '--lav': a.lav }); }
+    if (p.second !== D.second) v['--score'] = scoreOf(p.second, dark);
+    return v;
+  }
+  if (p.main !== D.main) {
+    const [h, s2] = hueOf(p.main), k = s2 < 20 ? .5 : 1, j = mainOf(st, p.main, dark), deep = shadeMax(h, s2, 34 * k, .06);
+    Object.assign(v, { '--jersey': j, '--jersey-deep': deep }, dark
+      ? { '--bg': shadeMax(h, s2, 22 * k, .016), '--card': shadeMax(h, s2, 29 * k, .028), '--lav-3': shadeMax(h, s2, 35 * k, .045), '--lav-2': shadeMax(h, s2, 42 * k, .07), '--muted': hsl(h, Math.min(s2, 60), 88),
+        '--purple-3': accentSet(p.main, true).fill, '--purple-2': accentSet(p.main, true).fill2, '--lav': hsl(h, s2, 86) }
+      : { '--lav-3': hsl(h, s2, 95), '--lav-2': hsl(h, s2, 90), '--line': `hsl(${h} ${s2}% 30% / .18)`, '--text': hsl(h, Math.min(s2, 60), 15), '--muted': shadeMax(h, Math.min(s2, 28), 42, .12),
+        '--purple-3': j, '--purple-2': deep, '--accent-ink': j, '--lav': hsl(h, s2, 58) });
+  }
+  if (p.second !== D.second) { v['--trim'] = trimOf(p.second); if (dark) v['--accent-ink'] = v['--lav'] = shadeMin(...hueOf(p.second), 70, .5); }
+  return v;
+}
+const styleSw = k => ownColors(k) ? ` style="--sm:${mainOf(k, palOf(k).main, true)}${palOf(k).second === 'white' && k === 'jersey' ? '' : `;--s2:${secondOf(k, palOf(k).second, true)}`}"` : '';
+const VARS = ['--text', '--line', '--score', '--jersey', '--jersey-deep', '--trim', '--muted', '--purple-3', '--purple-2', '--accent-ink', '--lav', '--bg', '--card', '--lav-3', '--lav-2', '--r-card', '--zoom', ...CATS.map(c => c[2]), ...EV_KINDS.map(([k]) => '--e-' + k)];
 function fitShort(z = parseFloat(document.documentElement.style.getPropertyValue('--zoom')) || 1) {
   const h = Math.min(innerHeight, window.visualViewport?.height || innerHeight, document.documentElement.clientHeight || innerHeight);
   document.documentElement.classList.toggle('short', h / z < 800);
@@ -4406,6 +4457,7 @@ function applyCustom() {
   if (!own && c.accent && c.accent !== 'purple' && (SW[c.accent] || isHex(c.accent))) { const a = accentSet(c.accent, dark); st.setProperty('--purple-3', a.fill); st.setProperty('--purple-2', a.fill2); st.setProperty('--accent-ink', a.ink); st.setProperty('--lav', a.lav); }
   const tone = dark ? (c.darkTone === 'own' && isHex(c.darkBg) ? ownTone(c.darkBg, true) : DARK_TONES[c.darkTone]) : (c.lightTint === 'own' && isHex(c.lightBg) ? ownTone(c.lightBg, false) : LIGHT_TINTS[c.lightTint]);
   if (tone && !own) { ['--bg', '--card', '--lav-3', '--lav-2'].forEach((v, i) => st.setProperty(v, tone[i + 1])); Object.entries(tone[5] || {}).forEach(([v, x]) => st.setProperty(v, x)); }
+  if (own) Object.entries(palVars(style, palOf(style, c), dark)).forEach(([v, x]) => st.setProperty(v, x));
   CATS.forEach(([k, , v]) => { const col = c.cats?.[k] && swCat(c.cats[k], dark); if (col) st.setProperty(v, col); });
   EV_KINDS.forEach(([k]) => { const col = c.evColors?.[k] && swCat(c.evColors[k], dark); if (col) st.setProperty('--e-' + k, col); });
   if (c.radius) st.setProperty('--r-card', { sharp: '3px', soft: '16px', round: '22px' }[c.radius] || '16px');
@@ -6220,6 +6272,22 @@ function themeNow() {
   if (c.themeCustom || Object.values(c.cats || {}).some(Boolean) || Object.values(c.evColors || {}).some(Boolean)) return 'custom';
   return Object.keys(THEMES).find(k => { const [, acc, dt, lt] = THEMES[k]; return (c.accent || 'purple') === acc && (c.darkTone || 'black') === dt && (c.lightTint || 'lavender') === lt; }) || 'custom';
 }
+// Customize's color choices for Arena and Jersey, laid out like Courtside's.
+function palPart(st, c, dark) {
+  const D = PAL[st], p = palOf(st, c), jersey = st === 'jersey', now = p.custom ? 'custom' : Object.keys(D.sets).find(k => { const [, m, s2, bg] = D.sets[k]; return m === p.main && s2 === p.second && bg === p.bg; }) || 'custom';
+  const look = q => { const v = { ...D[dark ? 'dark' : 'light'], ...palVars(st, q, dark) }; return `--t-bg:${v['--bg']};--t-card:${v['--card']};--t-acc:${jersey ? v['--jersey'] : v['--purple-3']};--t-2:${secondOf(st, q.second, dark)}`; };
+  const tile = (k, name, q, x) => `<button class="cz-theme two ${jersey ? 'kit' : ''} ${x === 'custom' ? 'custom' : ''} ${now === k ? 'on' : ''}" data-x="${x}" data-k="${k}" style="${look(q)}"><span class="tp"><i></i><b></b><b></b></span><span>${name}</span></button>`;
+  const row = (what, list, cur, col) => `<div class="swatches">${list.map(k => `<button class="sw ${cur === k ? 'on' : ''}" data-x="${what}" data-k="${k}" style="--sw:${col(k)}" aria-label="${k === 'white' ? (jersey || dark ? 'White' : 'Gray') : SW[k][0]}"></button>`).join('')}${ownSwatch(what, isHex(cur) ? cur : '', isHex(cur) ? col(cur) : '')}</div>`;
+  const tone = (k, d, l) => `<button class="cz-tone ${p.bg === k ? 'on' : ''}" data-x="palbg" data-k="${k}" style="--t-bg:${d[1]};--t-card:${d[2]};--t-bg2:${l[1]};--t-card2:${l[2]}"><span></span>${dark ? d[0] : l[0]}</button>`;
+  const b = D.dark, w = D.light, od = isHex(p.bg) && ownTone(p.bg, true), ol = od && ownTone(p.bg, false);
+  return `<h4 class="sec">Colors</h4>
+    <div class="cz-themes">${Object.entries(D.sets).map(([k, [name, main, second, bg]]) => tile(k, name, { main, second, bg }, 'set')).join('')}${tile('custom', 'Custom', p, 'custom')}</div>
+    <h4 class="sec" id="czAccent">${jersey ? 'Jersey color' : 'Accent'}</h4>${row('main', D.mains, p.main, k => mainOf(st, k, dark))}
+    <h4 class="sec">${jersey ? 'Accent' : 'Numbers'}</h4>${row('second', D.seconds, p.second, k => secondOf(st, k, dark))}
+    ${jersey ? '' : `<h4 class="sec">Background</h4><p class="muted tiny">Each one has a dark and a light version.</p>
+    <div class="cz-tones">${tone('', ['Scoreboard black', b['--bg'], b['--card']], ['Steel', w['--bg'], w['--card']])}${BG_PAIRS.slice(1).map(([d, l]) => tone(`${d}|${l}`, DARK_TONES[d], LIGHT_TINTS[l])).join('')}<label class="cz-tone own ${od ? 'on' : ''}"${od ? ` style="--t-bg:${od[1]};--t-card:${od[2]};--t-bg2:${ol[1]};--t-card2:${ol[2]}"` : ''} role="button"><span>${od ? '' : icon('plus')}</span>Your own<input type="color" aria-label="Your own background color" data-own="palbg" value="${od ? p.bg : '#2a62f0'}"></label></div>`}
+    <p class="muted tiny">Your own colors are shaded so text stays easy to read.</p>`;
+}
 // A small, real Today: her accent, her colors, her first four buttons, her tabs.
 function czPreview() {
   const C = 2 * Math.PI * 30, quick = quickList().slice(0, 4);
@@ -6260,10 +6328,10 @@ function openCustomize(start = '') {
     let html = '';
     const st = styleOf(c), own = ownColors(st);
     if (page === 'theme') html = `
-      <div class="cz-lead"><b>Change the look</b><span>Pick a style, a color theme or your own colors, the background, how big the text is and how round the corners are. Light or dark is right above.</span></div>
+      <div class="cz-lead"><b>Change the look</b><span>Pick a style, then its colors or your own, the background, how big the text is and how round the corners are. Light or dark is right above.</span></div>
       <h4 class="sec">Style</h4>
-      <div class="cz-styles">${STYLES.map(([k, name, sub]) => `<button class="cz-style ${st === k ? 'on' : ''}" data-x="style" data-k="${k}"><span class="cz-st-sw st-${k}"></span><span class="grow"><b>${name}</b><span class="muted tiny">${sub}</span></span></button>`).join('')}</div>
-      ${own ? `<p class="muted tiny">${STYLES.find(x => x[0] === st)[1]} has its own colors. Pick Courtside or Plain to use a color theme.</p>` : `<h4 class="sec">Colors</h4>
+      <div class="cz-styles">${STYLES.map(([k, name, sub]) => `<button class="cz-style ${st === k ? 'on' : ''}" data-x="style" data-k="${k}"><span class="cz-st-sw st-${k}"${styleSw(k)}></span><span class="grow"><b>${name}</b><span class="muted tiny">${sub}</span></span></button>`).join('')}</div>
+      ${own ? palPart(st, c, dark) : `<h4 class="sec">Colors</h4>
       <div class="cz-themes">${Object.entries(THEMES).map(([k, [name, acc, dt, lt]]) => {
         const tone = dark ? DARK_TONES[dt] : LIGHT_TINTS[lt], a = accentSet(acc, dark);
         return `<button class="cz-theme ${now === k ? 'on' : ''}" data-x="theme" data-k="${k}" style="--t-bg:${tone[1]};--t-card:${tone[2]};--t-acc:${a.fill}"><span class="tp"><i></i><i></i><b></b></span><span>${name}</span></button>`;
@@ -6330,7 +6398,7 @@ function openCustomize(start = '') {
   s.on('click', '[data-x="mode"]', el => { saveProfile({ theme: el.dataset.m }); applyTheme(); buzz(); redraw(el); });
   // Custom starts from whatever is on screen now, then jumps to the pickers.
   s.on('click', '[data-x="custom"]', el => {
-    setCustom({ themeCustom: true }); buzz(); redraw(el);
+    ownColors(styleOf(custom())) ? setPal({ custom: true }) : setCustom({ themeCustom: true }); buzz(); redraw(el);
     const h = s.$('#czAccent'), b = s.$('.sheet-body');
     // After redraw has pinned the tile in place, glide down to the pickers.
     if (h && b) setTimeout(() => b.scrollTo({ top: b.scrollTop + s.$('#czAccent').getBoundingClientRect().top - b.getBoundingClientRect().top - 8, behavior: smoothScroll() }), 90);
@@ -6342,6 +6410,8 @@ function openCustomize(start = '') {
   });
   s.on('click', '[data-x="theme"]', el => { const [, acc, dt, lt] = THEMES[el.dataset.k]; setCustom({ accent: acc, darkTone: dt, lightTint: lt, cats: {}, evColors: {}, themeCustom: false }); buzz(); redraw(el); });
   s.on('click', '[data-x="style"]', el => { setCustom({ style: el.dataset.k }); buzz(); redraw(el); });
+  s.on('click', '[data-x="set"]', el => { const [, main, second, bg] = PAL[styleOf(custom())].sets[el.dataset.k]; setPal({ main, second, bg, custom: false }); buzz(); redraw(el); });
+  s.on('click', '[data-x="main"], [data-x="second"], [data-x="palbg"]', el => { setPal({ [el.dataset.x === 'palbg' ? 'bg' : el.dataset.x]: el.dataset.k }); buzz(); redraw(el); });
   s.on('click', '[data-x="tone"]', el => { const [d, l] = el.dataset.k.split('|'); setCustom({ darkTone: d, lightTint: l }); buzz(); redraw(el); });
   s.on('click', '[data-x="radius"]', el => { setCustom({ radius: el.dataset.k }); redraw(el); });
   s.on('click', '[data-x="size"]', el => { setCustom({ textSize: el.dataset.k }); redraw(el); });
@@ -6356,7 +6426,9 @@ function openCustomize(start = '') {
   const ownPick = (el, done) => {
     const v = el.value.toLowerCase();
     if (!isHex(v)) return;
-    if (el.dataset.own === 'accent') setCustom({ accent: v });
+    const w = el.dataset.own;
+    if (w === 'main' || w === 'second' || w === 'palbg') setPal({ [w === 'palbg' ? 'bg' : w]: v });
+    else if (w === 'accent') setCustom({ accent: v });
     else setCustom({ darkTone: 'own', darkBg: v, lightTint: 'own', lightBg: v });
     if (done) { buzz(); redraw(); } else { s.$('#czv').innerHTML = czPreview(); queueRender(); }
   };

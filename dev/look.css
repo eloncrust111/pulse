@@ -749,10 +749,10 @@ html.short .cz-modes button { justify-content: center; padding: 9px 12px; }
 :root[data-style="arena"][data-theme="dark"] { --bg:#000000;--card:#101114;--lav-3:#1b1d22;--lav-2:#272a31;--line:rgba(255,255,255,.10);--text:#f4f5f7;--muted:#9a9ea8;--purple-3:#2a62f0;--purple-2:#2457d6;--accent-ink:#7ea6ff;--lav:#7ea6ff;--accent2:#ffc233;--score:#ffc233; }
 @media (prefers-color-scheme: light) { :root[data-style="arena"]:not([data-theme]) { --bg:#e6e9ef;--card:#ffffff;--lav-3:#dde2ea;--lav-2:#c9d0dc;--line:rgba(10,14,24,.14);--text:#0a0e18;--muted:#4f5869;--purple-3:#1f5ae0;--purple-2:#1849b8;--accent-ink:#1c50c8;--lav:#3d73ea;--accent2:#9a5800;--score:#0a0e18; } }
 @media (prefers-color-scheme: dark) { :root[data-style="arena"]:not([data-theme]) { --bg:#000000;--card:#101114;--lav-3:#1b1d22;--lav-2:#272a31;--line:rgba(255,255,255,.10);--text:#f4f5f7;--muted:#9a9ea8;--purple-3:#2a62f0;--purple-2:#2457d6;--accent-ink:#7ea6ff;--lav:#7ea6ff;--accent2:#ffc233;--score:#ffc233; } }
-:root[data-style="jersey"][data-theme="light"] { --bg:#ffffff;--card:#ffffff;--lav-3:#efeafc;--lav-2:#ddd3f7;--line:rgba(59,31,156,.18);--text:#1d0f4e;--muted:#5a4d8c;--purple-3:#4b2bb5;--purple-2:#3b1f9c;--accent-ink:#4b2bb5;--lav:#6e4fe0;--accent2:#4b2bb5; }
-:root[data-style="jersey"][data-theme="dark"] { --bg:#24125c;--card:#32197a;--lav-3:#3f2390;--lav-2:#4c2ea3;--line:rgba(255,255,255,.14);--text:#ffffff;--muted:#d4cbf5;--purple-3:#6a4bf0;--purple-2:#5a3bdc;--accent-ink:#ffffff;--lav:#cbbcff;--accent2:#ffffff; }
-@media (prefers-color-scheme: light) { :root[data-style="jersey"]:not([data-theme]) { --bg:#ffffff;--card:#ffffff;--lav-3:#efeafc;--lav-2:#ddd3f7;--line:rgba(59,31,156,.18);--text:#1d0f4e;--muted:#5a4d8c;--purple-3:#4b2bb5;--purple-2:#3b1f9c;--accent-ink:#4b2bb5;--lav:#6e4fe0;--accent2:#4b2bb5; } }
-@media (prefers-color-scheme: dark) { :root[data-style="jersey"]:not([data-theme]) { --bg:#24125c;--card:#32197a;--lav-3:#3f2390;--lav-2:#4c2ea3;--line:rgba(255,255,255,.14);--text:#ffffff;--muted:#d4cbf5;--purple-3:#6a4bf0;--purple-2:#5a3bdc;--accent-ink:#ffffff;--lav:#cbbcff;--accent2:#ffffff; } }
+:root[data-style="jersey"][data-theme="light"] { --bg:#ffffff;--card:#ffffff;--lav-3:#efeafc;--lav-2:#ddd3f7;--line:rgba(59,31,156,.18);--text:#1d0f4e;--muted:#5a4d8c;--purple-3:#4b2bb5;--purple-2:#3b1f9c;--accent-ink:#4b2bb5;--lav:#6e4fe0;--stripe:var(--purple-2);--accent2:#4b2bb5; }
+:root[data-style="jersey"][data-theme="dark"] { --bg:#24125c;--card:#32197a;--lav-3:#3f2390;--lav-2:#4c2ea3;--line:rgba(255,255,255,.14);--text:#ffffff;--muted:#d4cbf5;--purple-3:#6a4bf0;--purple-2:#5a3bdc;--accent-ink:#ffffff;--lav:#cbbcff;--stripe:#ffffff;--accent2:#ffffff; }
+@media (prefers-color-scheme: light) { :root[data-style="jersey"]:not([data-theme]) { --bg:#ffffff;--card:#ffffff;--lav-3:#efeafc;--lav-2:#ddd3f7;--line:rgba(59,31,156,.18);--text:#1d0f4e;--muted:#5a4d8c;--purple-3:#4b2bb5;--purple-2:#3b1f9c;--accent-ink:#4b2bb5;--lav:#6e4fe0;--stripe:var(--purple-2);--accent2:#4b2bb5; } }
+@media (prefers-color-scheme: dark) { :root[data-style="jersey"]:not([data-theme]) { --bg:#24125c;--card:#32197a;--lav-3:#3f2390;--lav-2:#4c2ea3;--line:rgba(255,255,255,.14);--text:#ffffff;--muted:#d4cbf5;--purple-3:#6a4bf0;--purple-2:#5a3bdc;--accent-ink:#ffffff;--lav:#cbbcff;--stripe:#ffffff;--accent2:#ffffff; } }
 
 /* --- Courtside (default): court lines in her theme colors, a basketball + button --- */
 [data-style="court"] body { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 400'%3E%3Cg fill='none' stroke='%238f7cf0' stroke-opacity='.16' stroke-width='1.5'%3E%3Ccircle cx='200' cy='0' r='90'/%3E%3Cpath d='M0 0H400'/%3E%3C/g%3E%3C/svg%3E"); background-repeat: no-repeat; background-size: 100% auto; background-position: 50% 0; }
@@ -779,18 +779,17 @@ html.short .cz-modes button { justify-content: center; padding: 9px 12px; }
 
 /* --- Jersey: Portland purple and white, block-letter titles, a solid purple tab bar --- */
 [data-style="jersey"] :is(.card, .quick button) { box-shadow: 0 0 0 1px var(--line);
-  background-image: linear-gradient(var(--purple-2) 0 3px, transparent 3px 4px, var(--lav) 4px 6px, transparent 6px); background-repeat: no-repeat; }
-[data-style="jersey"][data-theme="dark"] :is(.card, .quick button) { background-image: linear-gradient(#fff 0 3px, transparent 3px 4px, var(--lav) 4px 6px, transparent 6px); }
+  background-image: linear-gradient(var(--stripe) 0 3px, transparent 3px 4px, var(--trim, var(--lav)) 4px 6px, transparent 6px); background-repeat: no-repeat; }
 [data-style="jersey"] .card-head h3, [data-style="jersey"] h4.sec, [data-style="jersey"] .sec { text-transform: uppercase; font-weight: 800; letter-spacing: .04em; color: var(--accent-ink); }
 [data-style="jersey"] .top h1 { font-weight: 800; text-transform: uppercase; letter-spacing: .02em; }
 [data-style="jersey"] .big, [data-style="jersey"] .ring-center .big, [data-style="jersey"] .sleep-big, [data-style="jersey"] .stat-v, [data-style="jersey"] .big-stats b { font-weight: 800; letter-spacing: -.03em; }
-[data-style="jersey"] #nav { background: #4b2bb5; box-shadow: 0 8px 24px rgba(36, 18, 92, .35); }
+[data-style="jersey"] #nav { background: var(--jersey, #4b2bb5); box-shadow: 0 8px 24px color-mix(in srgb, var(--jersey-deep, #24125c) 45%, transparent); }
 [data-style="jersey"] #nav button { color: rgba(255, 255, 255, .78); }
-[data-style="jersey"] #nav button.on { color: #3b1f9c; }
+[data-style="jersey"] #nav button.on { color: var(--jersey-deep, #3b1f9c); }
 [data-style="jersey"] #nav::before { background: #fff; }
-[data-style="jersey"] #nav button.on svg { stroke: #3b1f9c; }
-[data-style="jersey"] #fab { border-radius: 16px; background: #fff; box-shadow: 0 0 0 3px #4b2bb5, 0 8px 20px rgba(36, 18, 92, .35); }
-[data-style="jersey"] #fab svg { stroke: #4b2bb5; }
+[data-style="jersey"] #nav button.on svg { stroke: var(--jersey-deep, #3b1f9c); }
+[data-style="jersey"] #fab { border-radius: 16px; background: var(--trim, #fff); box-shadow: 0 0 0 3px var(--jersey, #4b2bb5), 0 8px 20px color-mix(in srgb, var(--jersey-deep, #24125c) 45%, transparent); }
+[data-style="jersey"] #fab svg { stroke: var(--jersey, #4b2bb5); }
 [data-style="jersey"] .btn.primary { border-radius: 12px; font-weight: 700; }
 
 /* Customize: style picker */
@@ -800,9 +799,12 @@ html.short .cz-modes button { justify-content: center; padding: 9px 12px; }
 .cz-style b { display: block; font-weight: 600; }
 .cz-st-sw { flex: none; width: 40px; height: 40px; border-radius: 10px; }
 .cz-st-sw.st-court { background: radial-gradient(circle, transparent 9px, #8f7cf0 9px 11px, transparent 11.5px), linear-gradient(#8f7cf0, #8f7cf0) 0 50% / 100% 2px no-repeat, var(--lav-3); }
-.cz-st-sw.st-arena { background: radial-gradient(circle, #ffc233 2px, transparent 2.5px) 0 0 / 8px 8px, #000; }
-.cz-st-sw.st-jersey { background: linear-gradient(#fff 0 4px, transparent 4px 6px, #cbbcff 6px 8px, transparent 8px) 0 6px / 100% 100% no-repeat, #4b2bb5; }
+.cz-st-sw.st-arena { background: radial-gradient(circle, var(--s2, #ffc233) 2px, transparent 2.5px) 0 0 / 8px 8px, #000; }
+.cz-st-sw.st-jersey { background: linear-gradient(#fff 0 4px, transparent 4px 6px, var(--s2, #cbbcff) 6px 8px, transparent 8px) 0 6px / 100% 100% no-repeat, var(--sm, #4b2bb5); }
 .cz-st-sw.st-plain { background: var(--lav-3); box-shadow: inset 0 0 0 1px var(--line); }
+/* Arena and Jersey color tiles: the card, the accent, then the numbers or the stripe */
+.cz-theme.two .tp i { height: 9px; } .cz-theme.two .tp b { height: 7px; } .cz-theme.two .tp b + b { width: 78%; background: var(--t-2); }
+.cz-theme.kit .tp { background: linear-gradient(var(--t-2) 0 4px, transparent 4px 7px, var(--t-2) 7px 9px, transparent 9px), var(--t-acc); } .cz-theme.kit .tp > * { display: none; }
 
 /* things you press give a little: anything not already set up */
 :where(button, [role="button"], .link):active { transform: scale(.97); }
