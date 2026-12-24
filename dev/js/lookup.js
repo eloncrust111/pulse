@@ -51,7 +51,8 @@ function glutenStatus(p) {
 
 export async function offBarcode(code) {
   const r = await fetch(`${OFF}/api/v2/product/${encodeURIComponent(code)}.json?fields=${FIELDS}`);
-  if (!r.ok) return null;
+  if (r.status === 404) return null;
+  if (!r.ok) throw new Error('busy');
   const j = await r.json();
   return j.status === 1 ? offToFood(j.product) : null;
 }

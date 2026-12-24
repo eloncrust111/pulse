@@ -146,7 +146,7 @@ export function playStory(D, o) {
   warm([...D.foods, ...D.newFoods].map(f => f.photo).concat(D.game ? [D.game.logo, D.game.oppLogo] : []).filter(Boolean));
 
   const size = () => { W = el.clientWidth; H = el.clientHeight; cv.width = snap.width = Math.round(W * q); cv.height = snap.height = Math.round(H * q); };
-  const close = () => { if (gone) return; gone = true; cancelAnimationFrame(raf); bar?.cancel(); removeEventListener('keydown', key); removeEventListener('resize', resize); clearSprites(); const a = el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 180, fill: 'forwards' }); setTimeout(() => el.remove(), 190); a.onfinish = () => el.remove(); o.onClose?.(); };
+  const close = () => { if (gone) return; gone = true; cancelAnimationFrame(raf); bar?.cancel(); removeEventListener('keydown', key); removeEventListener('resize', resize); side.removeEventListener('change', turned); clearSprites(); const a = el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 180, fill: 'forwards' }); setTimeout(() => el.remove(), 190); a.onfinish = () => el.remove(); o.onClose?.(); };
 
   // Confetti and sparks share the same canvas as the scene.
   const bit = (x, y, vx, vy, r, col, life, rect) => { if (bits.length < 230) bits.push({ x, y, vx, vy, r, col, life, t: 0, rect, a: Math.random() * 6, va: (Math.random() - .5) * 14 }); };
@@ -272,6 +272,9 @@ export function playStory(D, o) {
   el.addEventListener('click', e => { e.stopPropagation(); if (e.target.closest('.st-x')) return close(); if (e.target.closest('[data-next]')) { n++; slides = buildSlides(D, n); i = 0; show(1, e.clientX, e.clientY); } });
   const key = e => { if (e.key === 'Escape') close(); else if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); step(1); } else if (e.key === 'ArrowLeft') step(-1); };
   const resize = () => { if (el.clientWidth === W && Math.abs(el.clientHeight - H) < 2) return; size(); clearSprites(); S = null; show(); };
+  // Sideways, #upright covers the story, so it waits.
+  const side = matchMedia('(pointer: coarse) and (min-aspect-ratio: 13/9) and (max-height: 500px)'), turned = e => pause(e.matches);
+  side.addEventListener('change', turned);
   addEventListener('keydown', key); addEventListener('resize', resize);
 
   const go = () => { if (gone) return; size(); show(); last = performance.now(); if (!o.calm) raf = requestAnimationFrame(loop); };

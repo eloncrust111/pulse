@@ -98,27 +98,36 @@ const isStandalone = () => window.navigator.standalone || matchMedia('(display-m
 const main = $('#main');
 const appEl = $('#app');
 
-// Notes sit just above whatever is at the bottom: the tab bar, a pop-up's buttons or the keyboard.
-function toastPlace(t = $('#toast')) {
-  const vis = el => el && el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden';
-  const sheets = [...document.querySelectorAll('.sheet-wrap.open > .sheet')].filter(vis), sh = sheets[sheets.length - 1];
-  // A pop-up's buttons count only while they're at its bottom (with the iOS bar they move up under the title).
-  const ft = sh?.querySelector('.sheet-foot'), low = ft && ft.getBoundingClientRect().bottom >= sh.getBoundingClientRect().bottom - KB.h - 2 ? ft : null;
-  const below = sh ? (low || sh) : [$('#nav'), $('#fab'), $('.ob-foot')].filter(el => vis(el) && !el.hidden).sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top)[0];
-  const end = innerHeight - (kbField() ? KB.h : 0), top = Math.min(end, below ? below.getBoundingClientRect().top : end);
-  t.style.bottom = Math.max(12, innerHeight - (sh && !low ? end : top) + 10) + 'px';
-}
-function toast(msg, ms = 2200, keep = false) {
-  const t = $('#toast');
-  t.textContent = msg;
-  t.classList.toggle('keep-emo', keep);
-  // Plain notes get line icons; anything left that has no icon is dropped.
-  if (NEWLOOK && !keep) { iconize(t); const n = t.lastChild; if (n?.nodeType === 3) n.nodeValue = n.nodeValue.replace(/^\s*\p{Extended_Pictographic}\uFE0F?\s*/u, ''); }
-  glyphize(t);
-  if (NEWLOOK) toastPlace(t);
+// A note drops in at the top: an icon for what it's about, what happened, and a detail when there is one.
+// It stays long enough to read. A tap or a swipe up clears it, and typing clears one that asks for something.
+const NOTE_K = { ok: ['check', '--good'], need: ['pencil', '--mid'], oops: ['alert', '--bad'], tip: ['info', '--accent-ink'], caf: ['bolt', '--k-caf'],
+  water: ['water', '--k-water'], sleep: ['sleep', '--k-sleep'], meds: ['meds', '--k-meds'], food: ['food', '--k-food'], brick: ['brick', '--k-brick'], hurt: ['hurt', '--k-hurt'],
+  gut: ['gut', '--k-gut'], feel: ['feel', '--k-feel'], journal: ['journal', '--k-journal'], todo: ['todo', '--k-todo'] };
+const NOTE_EMO = /\s*(\p{Extended_Pictographic}\uFE0F?)\s*/u;
+function toast(title, sub = '', kind = 'ok') {
+  const t = $('#toast'), [ic, tint] = NOTE_K[kind] || [IC[kind] ? kind : 'check', '--accent-ink'];
+  let pic = icon(ic), txt = String(title || '');
+  if (kind === 'win') { const m = NOTE_EMO.exec(txt.replace('✓', '')); pic = `<span class="keep-emo">${m && m[1] !== '✅' ? m[1] : '🎉'}</span>`; txt = txt.replace(/✓/g, '').replace(NOTE_EMO, ' ').trim(); }
+  if (!sub && kind === 'oops' && txt.includes('. ')) { sub = txt.slice(txt.indexOf('. ') + 2).replace(/\.$/, ''); txt = txt.slice(0, txt.indexOf('. ')); }
+  const up = t.classList.contains('show');
+  t.dataset.kind = kind;
+  t.style.setProperty('--nk', `var(${tint}, var(--accent-ink))`);
+  t.innerHTML = `<div class="drop"><span class="drop-ic">${pic}</span><span class="drop-t"><b>${esc(txt)}</b>${sub ? `<span>${esc(sub)}</span>` : ''}</span></div>`;
+  t.style.transform = '';
+  if (up) t.firstChild.classList.add('swap');
   t.classList.add('show');
-  clearTimeout(toast._t);
-  toast._t = setTimeout(() => t.classList.remove('show'), ms);
+  toast.wait(Math.min(8000, Math.max(NOTE_K[kind] && /need|oops|tip/.test(kind) ? 5500 : 4000, 2400 + 60 * (txt.length + sub.length))));
+}
+toast.wait = ms => { clearTimeout(toast._t); toast._t = setTimeout(toast.hide, ms); };
+toast.hide = () => { clearTimeout(toast._t); const t = $('#toast'); t.classList.remove('show', 'held'); t.style.transform = ''; };
+{
+  const t = $('#toast'); let y0 = null, dy = 0;
+  t.addEventListener('pointerdown', e => { y0 = e.clientY; dy = 0; clearTimeout(toast._t); t.classList.add('held'); t.setPointerCapture?.(e.pointerId); });
+  t.addEventListener('pointermove', e => { if (y0 == null) return; dy = e.clientY - y0; t.style.transform = `translateY(${dy < 0 ? dy : Math.min(10, dy / 4)}px)`; });
+  const end = ok => { if (y0 == null) return; y0 = null; t.classList.remove('held'); if (ok && dy < 8) return toast.hide(); t.style.transform = ''; toast.wait(3000); };
+  t.addEventListener('pointerup', () => end(true));
+  t.addEventListener('pointercancel', () => end(dy < -8));
+  document.addEventListener('input', () => { if (t.classList.contains('show') && t.dataset.kind === 'need') toast.hide(); }, true);
 }
 
 // ---------- keyboard ----------
@@ -158,7 +167,7 @@ function kbSet(h, top) {
   root.style.setProperty('--kb', h + 'px'); root.style.setProperty('--kb-top', top + 'px');
   root.classList.toggle('kb-up', KB.up);
   kbArea(); flipFit();
-  clearTimeout(KB.show); KB.show = setTimeout(() => { kbShow(); if (NEWLOOK && KB.up && $('#toast').classList.contains('show')) toastPlace(); }, 280);
+  clearTimeout(KB.show); KB.show = setTimeout(kbShow, 280);
   // iOS can leave the page nudged after the keyboard goes; put it back.
   if (!KB.up) setTimeout(() => { if (!kbField() && vv.offsetTop > 1 && vv.scale < 1.05) scrollTo(0, sheets.length ? lockedY : scrollY); }, 400);
 }
@@ -179,7 +188,10 @@ function kbShow(now) {
   const top = Math.max(b.top, KB.top) + 8, bot = Math.min(b.bottom, gapH() - KB.h) - 10, r = f.height <= bot - top ? f : e;
   const by = r.height > bot - top ? r.top - top : r.bottom > bot ? r.bottom - bot : r.top < top ? r.top - top : 0;
   if (Math.abs(by) > 1) box.scrollBy({ top: by, behavior: now === true ? 'auto' : smoothScroll() });
+  // The pop-up shrinks in steps on some phones, so look once more when it has settled.
+  if (now !== true) { clearTimeout(KB.show); KB.show = setTimeout(() => kbShow(true), 420); }
 }
+document.addEventListener('touchmove', () => clearTimeout(KB.show), { passive: true }); // she's scrolling it herself
 // Some phones report the keyboard late or in steps, so look every frame for a second.
 function kbWatch() {
   const end = performance.now() + 1100;
@@ -1781,14 +1793,14 @@ function openCaf(date = ui.date) {
   s.on('click', '[data-x="again"]', el => {
     const src = db.get('entries', el.dataset.id);
     db.put('entries', { ...src, id: uid(), date, meal, time: date === dateStr() ? timeStr() : defaultTime(date, meal), pcs: src.pcs });
-    s.close(); buzz(); toast(`⚡ ${src.name} logged`);
+    s.close(); buzz(); toast(`${src.name} logged`, '', 'caf');
   });
   s.on('click', '[data-x="idea"]', el => { s.$('#cn').value = el.dataset.n; s.$('#cm').value = el.dataset.mg; s.$('#cc').value = el.dataset.cal; });
   s.on('click', '[data-x="save"]', () => {
     const caf = num(s.$('#cm').value), cal = num(s.$('#cc').value);
-    if (!(caf > 0)) return toast('Add the mg');
+    if (!(caf > 0)) return toast('How much caffeine?', 'Add the mg first', 'need');
     db.put('entries', { id: uid(), date, kind: 'quick', time: date === dateStr() ? timeStr() : defaultTime(date, meal), name: s.$('#cn').value.trim() || 'Caffeine', grams: null, meal, macros: { cal, p: 0, c: 0, f: 0, fiber: 0, sugar: 0, sodium: 0, caf } });
-    s.close(); buzz(); toast(`⚡ ${fmt(caf)} mg logged`);
+    s.close(); buzz(); toast(`${fmt(caf)} mg logged`, '', 'caf');
   });
 }
 
@@ -1838,7 +1850,7 @@ function checkRings() {
   celebrate(typeof msg === 'function' ? msg() : msg, all);
 }
 function celebrate(msg, big = false) {
-  if (msg) toast(msg, 2600, true);
+  if (msg) toast(msg, '', 'win');
   buzz();
   confetti(big);
 }
@@ -2351,14 +2363,14 @@ function openSleepPlan(date) {
   };
   s.on('input', '#pw', () => { if (!bedTouched) { const w = toMin(s.$('#pw').value); s.$('#pb').value = fromMin(w + (w < 360 ? 1440 : 0) - sleepNeed(date).min); } info(); });
   s.on('input', '#pb', () => { bedTouched = true; info(); });
-  s.on('click', '[data-x="reset"]', () => { delete dd.planBed; delete td.planWake; db.put('days', dd); db.put('days', td); s.close(); toast('Back to your usual'); });
+  s.on('click', '[data-x="reset"]', () => { delete dd.planBed; delete td.planWake; db.put('days', dd); db.put('days', td); s.close(); toast('Back to your usual', `Bed by ${fmtTime(bedGoal(date))}`, 'sleep'); });
   s.on('click', '[data-x="save"]', () => {
     const w = s.$('#pw').value, b = s.$('#pb').value;
     if (w && w !== wakeUsual(parseDate(tom).getDay())) td.planWake = w; else delete td.planWake;
     db.put('days', td);
     if (bedTouched && b && b !== bedPlan(date).bed) dd.planBed = b; else if (!bedTouched) delete dd.planBed;
     db.put('days', dd);
-    s.close(); toast(`🌙 Bed by ${fmtTime(bedGoal(date))}`);
+    s.close(); toast('Sleep plan saved', `Bed by ${fmtTime(bedGoal(date))}`, 'sleep');
   });
   info();
 }
@@ -2371,7 +2383,7 @@ function openWakeTimes() {
   });
   s.on('click', '[data-x="save"]', () => {
     const w = {}; s.$$('[data-w]').forEach(i => { if (i.value) w[i.dataset.w] = i.value; });
-    saveProfile({ wakeByDay: w }); s.close(); toast('Saved');
+    saveProfile({ wakeByDay: w }); s.close(); toast('Wake-up times saved', '', 'sleep');
   });
 }
 
@@ -2406,9 +2418,9 @@ async function healthPaste() {
   $('#pasteBar')?.remove();
   try { sessionStorage.removeItem('pulseHealth'); } catch {}
   let text = '';
-  try { text = await navigator.clipboard.readText(); } catch { return toast("Couldn't read the clipboard. Tap Paste when it asks."); }
+  try { text = await navigator.clipboard.readText(); } catch { return toast("Couldn't read the clipboard", 'Tap Paste when it asks', 'oops'); }
   const h = parseHealth(text);
-  if (!h) return toast('No Health numbers found. Run the Pulse Sync shortcut first.');
+  if (!h) return toast('No Health numbers found', 'Run the Pulse Sync shortcut first', 'oops');
   const { added, kept } = applyHealth(h);
   openSheet({
     title: '⌚ From Apple Health',
@@ -2471,7 +2483,7 @@ function openHealthGuide() {
   s.on('click', '[data-x="next"]', () => { i++; show(); });
   s.on('click', '[data-x="back"]', () => { i--; show(); });
   s.on('click', '[data-x="skip"]', () => { s.close(); openBody(ui.date); });
-  s.on('click', '[data-x="copy"]', async el => { try { await navigator.clipboard.writeText(el.dataset.v); toast('Copied'); } catch { toast("Couldn't copy. Type it instead."); } });
+  s.on('click', '[data-x="copy"]', async el => { try { await navigator.clipboard.writeText(el.dataset.v); toast('Copied'); } catch { toast("Couldn't copy it", 'Type it instead', 'oops'); } });
   s.on('click', '[data-x="ready"]', () => { saveProfile({ healthReady: true }); s.close(); healthSync(); });
 }
 
@@ -2526,7 +2538,7 @@ function openMeds() {
     s.$('#mn').value = ''; s.$('#mn').focus(); draw();
   });
   s.on('click', '[data-x="rm"]', el => { meds.splice(+el.dataset.n, 1); draw(); });
-  s.on('click', '[data-x="save"]', () => { saveProfile({ meds }); s.close(); toast('Saved'); });
+  s.on('click', '[data-x="save"]', () => { saveProfile({ meds }); s.close(); toast('Meds list saved', '', 'meds'); });
   draw();
   return s;
 }
@@ -2727,9 +2739,9 @@ function scheduleNotify(ms = 1500) {
   }, ms);
 }
 async function turnOnNotify() {
-  if (NEW || (DEMO && !DEV)) return toast("This is a test version. Notifications are off here.");
-  try { await notify.turnOn(); ui.notifyOn = true; toast('🔔 Notifications on'); scheduleNotify(0); queueRender(); }
-  catch (e) { toast(e.message, 6000); }
+  if (NEW || (DEMO && !DEV)) return toast('Notifications are off here', 'This is a test version', 'tip');
+  try { await notify.turnOn(); ui.notifyOn = true; toast('Notifications on', '', 'bell'); scheduleNotify(0); queueRender(); }
+  catch (e) { toast(e.message, '', 'oops'); }
 }
 function notifyCard() {
   const intro = ui.notifyOn ? 'On. Never more than a few a day, and nothing after bedtime.'
@@ -2760,7 +2772,7 @@ function wishCheck() {
   const el = $('.wish-bar'), show = timeStr() === '11:11' && ui.wishGone !== dateStr();
   if (show && !el) {
     const b = document.createElement('button');
-    b.className = 'wish-bar'; b.textContent = '🌠 11:11';
+    b.className = 'wish-bar drop'; b.innerHTML = '<span class="drop-ic"><span class="keep-emo">🌠</span></span><span class="drop-t"><b>11:11</b><span>Make a wish</span></span>';
     b.onclick = () => { ui.wishGone = dateStr(); b.remove(); };
     document.body.appendChild(b);
   } else if (!show && el) el.remove();
@@ -3240,13 +3252,13 @@ function openAsk(q = '') {
   s.on('click', '[data-x="mic"]', () => {
     if (rec) return stopMic();
     const inp = s.$('#aq');
-    if (!Speech) { inp.focus(); return toast('Tap the mic on your keyboard and talk'); }
+    if (!Speech) { inp.focus(); return toast('Use your keyboard mic', 'Tap it and talk', 'mic'); }
     const base = inp.value.trim();
     rec = new Speech();
     Object.assign(rec, { continuous: true, interimResults: true, lang: navigator.language || 'en-US' });
     rec.onresult = e => { let said = ''; for (const r of e.results) said += r[0].transcript; inp.value = (base ? base + ' ' : '') + said.trim(); };
     rec.onend = () => stopMic();
-    rec.onerror = () => { stopMic(); inp.focus(); toast('Tap the mic on your keyboard and talk'); };
+    rec.onerror = () => { stopMic(); inp.focus(); toast('Use your keyboard mic', 'Tap it and talk', 'mic'); };
     try { rec.start(); s.$('[data-x="mic"]').classList.add('on'); buzz(); } catch { stopMic(); }
   });
   s.onClose = stopMic;
@@ -3429,8 +3441,8 @@ function showUpdate(force = false) {
     footer: `<div class="nudge-btns"><button class="btn primary full" data-x="go">Show me around</button><button class="btn ghost full" data-x="later">Later</button></div>`,
   });
   markSeen();
-  s.on('click', '[data-x="go"]', () => { s.close(); setTimeout(() => startTour(u.steps, () => toast("That's everything new ✓")), 250); });
-  s.on('click', '[data-x="later"]', () => { s.close(); toast("Settings → What's new shows this again"); });
+  s.on('click', '[data-x="go"]', () => { s.close(); setTimeout(() => startTour(u.steps, () => toast("That's everything new")), 250); });
+  s.on('click', '[data-x="later"]', () => { s.close(); toast('Find it any time', "Settings → What's new", 'tip'); });
 }
 
 // The welcome after a big update, then the things that are new, one small thing to do at a time.
@@ -3444,7 +3456,7 @@ function welcomeBack() {
   // Seen once she picks: closing the app on the welcome shows it again next time.
   hello({ name, calm, buzz, fab: () => $('#fab'),
     go: () => { markSeen(); tryItOut(name, calm); },
-    later: () => { markSeen(); toast("Settings → What's new shows this again"); } });
+    later: () => { markSeen(); toast('Find it any time', "Settings → What's new", 'tip'); } });
 }
 function tryItOut(name, calm) {
   const flipped = sel => FLIP?.sel === sel && !FLIP.closing, unflip = () => flipClose();
@@ -3474,7 +3486,7 @@ function tryItOut(name, calm) {
   ], all => {
     for (const k in scrollMem) delete scrollMem[k];
     if (ui.tab !== 'today') go('today'); else window.scrollTo(0, 0);
-    if (!all) return toast("Settings → What's new shows this again");
+    if (!all) return toast('Find it any time', "Settings → What's new", 'tip');
     finish({ name, calm, buzz, confetti: () => confetti(true) }, [
       ['ball', 'Game days', "Tap What's next for your timeline"], ['play', 'Your week', 'A new story every Sunday'],
       ['grip', 'Your layout', 'Move things around in Customize'], ['plus', 'Add your own', 'Every list has an Other option'],
@@ -3510,7 +3522,7 @@ function openJournal(date = ui.date, talk = false) {
   const stop = () => { if (rec) { const r = rec; rec = null; r.stop(); } btn.classList.remove('on'); s.$('#tl').textContent = '🎙️ Tap and talk'; };
   function start() {
     // No speech support (some home-screen apps): the keyboard mic does the same thing.
-    if (!Speech) { ta.focus(); return toast('Tap the 🎤 on your keyboard and talk'); }
+    if (!Speech) { ta.focus(); return toast('Use your keyboard mic', 'Tap it and talk', 'mic'); }
     base = ta.value.trim();
     rec = new Speech();
     Object.assign(rec, { continuous: true, interimResults: true, lang: navigator.language || 'en-US' });
@@ -3521,15 +3533,15 @@ function openJournal(date = ui.date, talk = false) {
       ta.value = (base ? base + (base.endsWith('.') ? ' ' : '. ') : '') + (said ? said[0].toUpperCase() + said.slice(1) : '');
       ta.scrollTop = ta.scrollHeight;
     };
-    rec.onerror = e => { if (e.error === 'not-allowed') toast('Allow the microphone for Pulse, or use the 🎤 on your keyboard'); };
+    rec.onerror = e => { if (e.error === 'not-allowed') toast('Microphone is off for Pulse', 'Allow it, or use the mic on your keyboard', 'mic'); };
     rec.onend = () => { if (rec) stop(); };
     try { rec.start(); btn.classList.add('on'); s.$('#tl').textContent = 'Listening… tap to stop'; } catch { stop(); ta.focus(); }
   }
   s.on('click', '[data-x="talk"]', () => rec ? stop() : start());
-  s.on('click', '[data-x="save"]', () => { stop(); db.put('days', { ...(db.get('days', date) || d), notes: ta.value.trim() }); s.close(); toast('Saved'); });
+  s.on('click', '[data-x="save"]', () => { stop(); db.put('days', { ...(db.get('days', date) || d), notes: ta.value.trim() }); s.close(); toast('Journal saved', '', 'journal'); });
   s.on('click', '[data-x="close"]', stop);
   const drawPh = () => { s.$('#jp').innerHTML = (db.get('days', date)?.photos || []).map(p => `<div class="jp"><img src="${p.img}" alt=""><button data-x="rmph" data-id="${p.id}" aria-label="Remove">✕</button></div>`).join(''); };
-  s.on('change', '#jpi', async el => { const f = el.files?.[0]; if (!f) return; toast('Adding photo…'); try { const p = addJournalPhoto(date, f); setTimeout(drawPh, 300); await p; drawPh(); } catch (e) { toast(e.message); } el.value = ''; });
+  s.on('change', '#jpi', async el => { const f = el.files?.[0]; if (!f) return; toast('Adding photo…', '', 'camera'); try { const p = addJournalPhoto(date, f); setTimeout(drawPh, 300); await p; drawPh(); } catch (e) { toast(e.message, '', 'oops'); } el.value = ''; });
   s.on('click', '[data-x="rmph"]', el => { const cur = { ...(db.get('days', date) || d) }; cur.photos = (cur.photos || []).filter(p => p.id !== el.dataset.id); db.put('days', cur); drawPh(); });
   drawPh();
   if (talk) start(); else s.focus('#jt');
@@ -3605,13 +3617,13 @@ function openPrep({ recipe = null, prep = null }) {
   s.on('click', '[data-x="del"]', async () => { if (await confirmSheet('Remove this batch? Meals you already logged stay.', 'Remove')) { db.remove('preps', p.id); closeAllSheets(); } });
   s.on('click', '[data-x="save"]', () => {
     const { n, g } = read();
-    if (!(g > 0)) return toast('Add the total weight in grams');
+    if (!(g > 0)) return toast('How much did it make?', 'Add the total weight in grams', 'need');
     const per = info ? scale(info.total, 1 / g) : scale(p.per, p.totalG / g);
     Object.assign(p, { containers: n, totalG: g, gramsEach: g / n, per, madeOn: okDay(s.$('#pd').value) || p.madeOn,
       left: prep ? Math.max(0, num(s.$('#pl').value)) : n });
     db.put('preps', p);
     s.close();
-    toast(prep ? 'Saved' : `🥡 ${n} containers in the fridge`);
+    toast(prep ? 'Meal prep saved' : 'Meal prep added', prep ? '' : `${plural(n, 'container')} in the fridge`, 'box');
   });
   tot();
 }
@@ -3668,13 +3680,13 @@ function openWater() {
   s.on('click', '[data-x="u"]', el => { unit = el.dataset.u; s.$$('[data-x="u"]').forEach(b => b.classList.toggle('on', b === el)); s.$('#wa').focus(); });
   const go = mode => {
     const v = Math.round(oz() * 10) / 10;
-    if (!(v > 0) && mode !== 'set') { s.$('#wa').focus(); return toast('Type an amount'); }
+    if (!(v > 0) && mode !== 'set') { s.$('#wa').focus(); return toast('How much water?', 'Type an amount first', 'need'); }
     const d = { ...(db.get('days', ui.date) || { id: ui.date, date: ui.date }) };
     d.water = Math.max(0, mode === 'set' ? v : (d.water || 0) + (mode === 'sub' ? -v : v));
     db.put('days', d);
     s.close();
     const when = ui.date === dateStr() ? 'today' : ui.date === addDays(dateStr(), -1) ? 'yesterday' : 'that day';
-    toast(rotate('water-t', [`💧 ${fmt(d.water)} oz ${when}`, `💧 Up to ${fmt(d.water)} oz`, `💧 ${fmt(d.water)} oz so far`, `💧 Logged. ${fmt(d.water)} oz ${when}`]));
+    toast(rotate('water-t', ['Water logged', 'Water added', 'Got it']), `${fmt(d.water)} oz ${when}`, 'water');
   };
   s.on('click', '[data-x="add"]', () => go('add'));
   s.on('click', '[data-x="sub"]', () => go('sub'));
@@ -3953,9 +3965,9 @@ function openWeight(date = dateStr()) {
   });
   s.on('click', '[data-x="save"]', () => {
     const w = optNum(s.$('#wv').value), d = okDay(s.$('#wd').value) || date;
-    if (!(w > 0)) return toast('Type your weight');
+    if (!(w > 0)) return toast('What do you weigh?', 'Type a number first', 'need');
     db.put('days', { ...(db.get('days', d) || { id: d, date: d }), weight: w });
-    s.close(); toast('Saved');
+    s.close(); toast('Weight saved', '', 'scale');
   });
   s.focus('#wv');
 }
@@ -4142,8 +4154,8 @@ const acts = {
   todoDone: (d, el) => toggleTodo(d.id, el),
   games: () => openGames(),
   calLinks: () => openCalLinks(),
-  brickStart: () => { if (!brickNow()) { db.put('brick', { id: uid(), start: Date.now(), end: null }); buzz(); toast('Bricked. Timer started'); } },
-  brickStop: () => { const b = brickNow(); if (b) { db.put('brick', { ...b, end: Date.now() }); toast(`Unbricked · ${dur(brickMin(b))} bricked`); } },
+  brickStart: () => { if (!brickNow()) { db.put('brick', { id: uid(), start: Date.now(), end: null }); buzz(); toast('Bricked', 'Timer started', 'brick'); } },
+  brickStop: () => { const b = brickNow(); if (b) { db.put('brick', { ...b, end: Date.now() }); toast('Unbricked', `${dur(brickMin(b))} bricked`, 'brick'); } },
   brickLog: () => openBrickLog(),
   injuryLog: d => openInjury(d.id || null),
   nudge: d => showNudge(d.k),
@@ -4170,7 +4182,7 @@ const acts = {
   calcMacros: () => {
     const g = goals(), fat = Math.round(g.cal * 0.27 / 9);
     saveProfile({ goals: { ...g, f: fat, c: Math.max(0, Math.round((g.cal - g.p * 4 - fat * 9) / 4)) } });
-    toast('Fat ≈ 27% of calories, carbs fill the rest');
+    toast('Fat and carbs filled in', 'Fat is about 27% of calories, carbs are the rest');
   },
   syncNow: () => sync.syncNow(),
   signOut: async () => { if (await confirmSheet('Sign out of Pulse on this phone?', 'Sign out', false)) { await sync.signOut(); location.reload(); } },
@@ -4190,7 +4202,7 @@ const acts = {
   healthPaste: () => healthPaste(),
   healthGuide: () => openHealthGuide(),
   toggle: d => saveProfile({ [d.k]: !(profile()?.[d.k] ?? d.def === '1') }),
-  toggleAll: () => { const on = !allNotifsOn(); saveProfile(Object.fromEntries(shownNotifs().map(n => [n[0], on]))); toast(on ? 'All reminders on' : 'All reminders off'); },
+  toggleAll: () => { const on = !allNotifsOn(); saveProfile(Object.fromEntries(shownNotifs().map(n => [n[0], on]))); toast(on ? 'All reminders on' : 'All reminders off', '', 'bell'); },
   trackTog: d => saveProfile({ track: { ...(profile()?.track || {}), [d.k]: !tracks(d.k) } }),
   period: d => setPeriod(d.f),
   periodFeel: d => togglePeriodFeel(d.k),
@@ -4229,7 +4241,7 @@ const acts = {
   },
   statFlip: (d, el) => { const sec = el.closest('section[id]'); if (sec) flipOpen('#' + sec.id, () => statBack(d.k), { label: 'How this number works', live: true }); },
   gtTick: d => {
-    if (d.auto) return toast('Already checked from what you logged ✓');
+    if (d.auto) return toast('Already checked', 'It comes from what you logged');
     const k = 'gt-' + d.d, got = new Set(profile()?.[k] || []);
     if (got.has(d.k)) got.delete(d.k); else { got.add(d.k); buzz(); }
     saveProfile({ [k]: [...got] }); queueRender();
@@ -4238,12 +4250,12 @@ const acts = {
   testNote: async () => {
     try {
       const reg = await navigator.serviceWorker?.getRegistration();
-      if (!reg || notify.permission() !== 'granted') return toast('Turn on notifications first');
+      if (!reg || notify.permission() !== 'granted') return toast('Turn on notifications first', '', 'need');
       const now = timeStr(), list = notifyItems().filter(i => !i.date || i.date === dateStr());
       const i = list.find(x => x.at >= now) || list[0] || { title: 'Pulse', body: 'Test notification' };
       await reg.showNotification(i.title, { body: i.body, tag: 'test', icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', data: { at: Date.now(), until: Date.now() + 600e3 } });
-      toast('Sent. Check your notifications');
-    } catch (e) { toast(e.message || "Couldn't send it"); }
+      toast('Sent', 'Check your notifications', 'bell');
+    } catch (e) { toast(e.message || "Couldn't send it", '', 'oops'); }
   },
   // What's next: the game card floats up and turns over to today's timeline.
   gameTip: () => {
@@ -4564,6 +4576,22 @@ function applyCustom() {
   navAt = null;
   if (appEl.classList.contains('ready')) tabLight(ui.tab);
 }
+// Upright only: Android can lock it. iPhones can't, so #upright covers the app while it's sideways
+// and everything is put back where she had it when she turns the phone up again.
+try { screen.orientation?.lock?.('portrait')?.catch?.(() => {}); } catch {}
+{
+  const SIDEWAYS = matchMedia('(pointer: coarse) and (min-aspect-ratio: 13/9) and (max-height: 500px)'), pos = new Map(); // the same test as #upright in styles.css
+  let held = null, noteT = 0;
+  const moved = new Set();
+  // Noted once a scroll settles: turning the phone nudges the scroll too, and that one doesn't count.
+  const note = () => { if (!SIDEWAYS.matches && !held) moved.forEach(el => pos.set(el, el.scrollTop)); moved.clear(); };
+  document.addEventListener('scroll', e => { moved.add(e.target === document ? document.scrollingElement : e.target); clearTimeout(noteT); noteT = setTimeout(note, 180); }, { capture: true, passive: true });
+  SIDEWAYS.addEventListener('change', e => {
+    if (e.matches) { held ||= new Map(pos); document.activeElement?.blur?.(); return; }
+    const back = () => held?.forEach((y, el) => { if (el.isConnected && Math.abs(el.scrollTop - y) > 1) el.scrollTop = y; });
+    setTimeout(back, 60); setTimeout(() => { back(); held = null; for (const el of pos.keys()) if (!el.isConnected) pos.delete(el); }, 420);
+  });
+}
 // A rotated or resized phone gets the text size it has room for.
 let zoomW = innerWidth;
 addEventListener('resize', () => { if (innerWidth !== zoomW) { zoomW = innerWidth; applyCustom(); } });
@@ -4605,7 +4633,7 @@ function addWater(oz) {
 function copyMeal(meal) {
   const src = dayEntries(addDays(ui.date, -1)).filter(e => e.meal === meal);
   db.putMany('entries', src.map(e => ({ ...e, id: uid(), date: ui.date, time: defaultTime(ui.date, meal) })));
-  toast(`Copied ${src.length} item${src.length === 1 ? '' : 's'} from yesterday`);
+  toast(`${plural(src.length, 'item')} added`, 'Same as yesterday', 'food');
 }
 function editEntry(id) {
   const e = db.get('entries', id);
@@ -4763,7 +4791,7 @@ function openAmount({ item, entry = null, prep = null, meal, date, onAdded }) {
   });
   s.on('click', '[data-x="pcSave"]', () => {
     const n = num(s.$('#pcN').value);
-    if (!(n > 0)) return toast('Type how many pieces');
+    if (!(n > 0)) return toast('How many pieces?', 'Type a number first', 'need');
     db.put('foods', { ...getFood(item.id), pieces: n });
     pi = { n, word: 'pieces' };
     s.$('#pcAsk').hidden = true;
@@ -4779,11 +4807,11 @@ function openAmount({ item, entry = null, prep = null, meal, date, onAdded }) {
   s.on('click', '[data-x="del"]', () => {
     db.remove('entries', entry.id);
     if (entry.prepId) adjustPrep(entry.prepId, usedOf(entry.grams));
-    s.close(); toast('Removed');
+    s.close(); toast('Removed from your log', '', 'food');
   });
   s.on('click', '[data-x="save"]', () => {
     const g = grams();
-    if (!(g > 0)) { inp.focus(); return toast('Type how many grams'); }
+    if (!(g > 0)) { inp.focus(); return toast('How many grams?', 'Type a number first', 'need'); }
     const e = entry ? { ...entry } : { id: uid(), date, kind: item.kind, refId: item.id };
     Object.assign(e, { name: item.name, brand: item.kind === 'food' ? item.brand : '', grams: g, per: item.per,
       macros: scale(item.per, g), meal: curMeal, time: s.$('#etime').value || timeStr() });
@@ -4792,7 +4820,7 @@ function openAmount({ item, entry = null, prep = null, meal, date, onAdded }) {
     db.put('entries', e);
     s.close();
     const left = prep ? db.get('preps', prep.id)?.left : null;
-    toast(entry ? 'Saved' : `Added · ${fmt(e.macros.cal)} cal${left != null ? ` · ${fmt(left)} left` : ''}`);
+    toast(entry ? 'Changes saved' : 'Food added', `${fmt(e.macros.cal)} cal${!entry && left != null ? ` · ${fmt(left)} left` : ''}`, 'food');
     onAdded?.(e);
   });
   update();
@@ -4823,12 +4851,12 @@ function openQuick({ entry = null, meal = defaultMeal(), date = ui.date }) {
     let p = num(s.$('#qp').value), c = num(s.$('#qc').value), f = num(s.$('#qf').value), cal = num(s.$('#qcal').value);
     const caf = num(s.$('#qcaf').value);
     if (!cal) cal = p * 4 + c * 4 + f * 9;
-    if (!cal && !caf) return toast('Add at least calories');
+    if (!cal && !caf) return toast('How many calories?', 'Add at least that', 'need');
     const e = entry ? { ...entry } : { id: uid(), date, kind: 'quick', time: defaultTime(date, curMeal) };
     Object.assign(e, { name: s.$('#qn').value.trim() || 'Quick add', grams: null, meal: curMeal, macros: { cal, p, c, f, fiber: 0, sugar: 0, sodium: 0, caf } });
     db.put('entries', e);
     s.close();
-    toast(entry ? 'Saved' : `Added · ${fmt(cal)} cal`);
+    toast(entry ? 'Changes saved' : 'Food added', `${fmt(cal)} cal`, 'food');
   });
 }
 
@@ -4838,7 +4866,7 @@ function openQuick({ entry = null, meal = defaultMeal(), date = ui.date }) {
 const GLUTEN_TXT = { likely: '⚠️ Usually has gluten', check: '❓ Check for gluten', safe: '' };
 async function snapMeal(file, { meal, date, onAdded }) {
   let photo;
-  try { photo = await fileToDataURL(file, 768, 0.7); } catch (e) { return toast(e.message); }
+  try { photo = await fileToDataURL(file, 768, 0.7); } catch (e) { return toast(e.message, '', 'oops'); }
   let items = [], conf = 'low', note = '', curMeal = meal;
   const s = openSheet({
     title: '🍽️ Snap meal', full: true,
@@ -4872,7 +4900,7 @@ async function snapMeal(file, { meal, date, onAdded }) {
     const on = items.filter(x => x.on && x.cal);
     on.forEach(x => db.put('entries', { id: uid(), date, kind: 'quick', est: true, time: defaultTime(date, curMeal), name: x.name.trim() || 'Food', grams: null, meal: curMeal,
       macros: { cal: x.cal, p: x.p, c: x.c, f: x.f, fiber: x.fiber || 0, sugar: 0, sodium: 0 } }));
-    s.close(); toast(`Added ${plural(on.length, 'item')} · ~${fmt(total())} cal`); onAdded?.(total());
+    s.close(); toast(`${plural(on.length, 'item')} added`, `About ${fmt(total())} cal`, 'food'); onAdded?.(total());
   });
   try {
     const r = await fetch(CONFIG_PUSH() + '/photo', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ image: photo }) });
@@ -4933,7 +4961,7 @@ function openFoodForm({ food = null, prefill = {}, onSaved } = {}) {
       s.$('#pbox').innerHTML = `<img src="${f.photo}" alt="Label photo"><input type="file" accept="image/*" hidden id="photoIn">`;
       s.$('#ocrBtn').hidden = false;
       runOCR();
-    } catch (e) { toast(e.message); }
+    } catch (e) { toast(e.message, '', 'oops'); }
   });
   async function runOCR() {
     const msg = s.$('#ocrMsg'), btn = s.$('#ocrBtn');
@@ -4966,7 +4994,7 @@ function openFoodForm({ food = null, prefill = {}, onSaved } = {}) {
   s.on('click', '[data-x="tag"]', el => { tagsTouched = true; const t = el.dataset.t; tags.has(t) ? tags.delete(t) : tags.add(t); el.classList.toggle('on'); });
   s.on('click', '[data-x="del"]', async () => {
     if (!(await confirmSheet(`Delete “${esc(f.name)}”? Past log entries stay.`))) return;
-    db.remove('foods', f.id); closeAllSheets(); toast('Food deleted');
+    db.remove('foods', f.id); closeAllSheets(); toast('Food deleted', '', 'food');
   });
   s.on('click', '[data-x="save"]', () => {
     s.$$('[data-t]').forEach(i => { f[i.dataset.t] = i.value.trim(); });
@@ -4975,16 +5003,16 @@ function openFoodForm({ food = null, prefill = {}, onSaved } = {}) {
     f.tags = [...tags];
     f.gf = gfSel;
     f.fav = s.$('#ff-fav').checked;
-    if (!f.name) return toast('Give it a name');
-    if (!(num(f.servingG) > 0)) return toast('Add the serving size in grams');
-    if (f.cal === '') return toast('Add the calories');
+    if (!f.name) return toast('It needs a name', '', 'need');
+    if (!(num(f.servingG) > 0)) return toast('How big is a serving?', 'Add it in grams', 'need');
+    if (f.cal === '') return toast('How many calories?', 'Add them from the label', 'need');
     db.put('foods', f);
     // If she fixed a typo on the label, update today's entries for this food.
     const per = perGram(f);
     const todays = db.list('entries').filter(e => e.kind === 'food' && e.refId === f.id && e.date === dateStr());
     if (food && todays.length) db.putMany('entries', todays.map(e => ({ ...e, name: f.name, brand: f.brand, per, macros: scale(per, e.grams) })));
     s.close();
-    toast(food ? 'Saved' : 'Food saved 🎉');
+    toast('Food saved', food ? '' : "It's in My foods now", 'food');
     onSaved?.(f);
   });
   hint();
@@ -5022,7 +5050,7 @@ function openFoodDetail(id) {
     const v = el.dataset.v;
     db.put('foods', { ...getFood(id), gf: v });
     s.$$('[data-x="gf"]').forEach(b => b.className = b === el ? 'on ' + GF[v].cls : '');
-    toast(GF[v].t);
+    toast(GF[v].t, '', { yes: 'ok', maybe: 'need', no: 'oops' }[v] || 'tip');
   });
   s.on('click', '[data-x="edit"]', () => { s.close(); openFoodForm({ food: getFood(id), onSaved: x => openFoodDetail(x.id) }); });
   s.on('click', '[data-x="log"]', () => {
@@ -5040,25 +5068,39 @@ function scanFlow({ onFood }) {
   let stop = null;
   const s = openSheet({
     title: 'Scan barcode',
-    body: `<div class="reader" id="readBox"><span class="reader-wait">${icon('barcode')}</span><div id="reader"></div><div class="reader-frame"><i></i><i></i><i></i><i></i></div></div><p class="muted small center" id="scanMsg">Starting camera…</p>
-      <div class="field"><label for="bc" id="bcl">Or type the barcode number</label><div class="inline"><input id="bc" inputmode="numeric" placeholder="e.g. 0894700010045"><button class="btn primary" data-x="go">Look up</button></div></div>`,
+    body: `<div id="scanMain"><div class="reader" id="readBox"><span class="reader-wait">${icon('barcode')}</span><div id="reader"></div><div class="reader-frame"><i></i><i></i><i></i><i></i></div></div><p class="muted small center" id="scanMsg">Starting camera…</p>
+      <div class="field"><label for="bc" id="bcl">Or type the barcode number</label><div class="inline"><input id="bc" inputmode="numeric" placeholder="e.g. 0894700010045"><button class="btn primary" data-x="go">Look up</button></div></div></div><div id="scanMiss" class="scan-miss" hidden></div>`,
   });
   s.onClose = () => stop?.();
   async function handle(code) {
     code = code.trim();
     if (!code) return;
     const mine = db.list('foods').find(f => f.barcode === code);
-    if (mine) { s.close(); toast('Found in My Foods'); return onFood(mine); }
+    if (mine) { s.close(); toast('You already have this one', 'From My foods', 'food'); return onFood(mine); }
+    stop?.(); stop = null;
+    s.$('#bc').blur();
+    s.$('#readBox').classList.remove('on'); s.$('#readBox').classList.add('busy');
     s.$('#scanMsg').textContent = 'Looking it up…';
-    try {
-      const found = await offBarcode(code);
-      s.close();
-      if (found) { toast('Found it — check the numbers & save'); openFoodForm({ prefill: found, onSaved: onFood }); }
-      else { toast("Not in the database — snap the label instead"); openFoodForm({ prefill: { barcode: code }, onSaved: onFood }); }
-    } catch {
-      s.$('#scanMsg').textContent = 'Lookup needs internet. Try again or add it manually.';
-    }
+    let found;
+    try { found = await offBarcode(code); } catch { return miss(code, true); }
+    if (!sheets.includes(s)) return;
+    if (!found) return miss(code);
+    s.close(); toast('Found it', 'Check the numbers, then save', 'food'); openFoodForm({ prefill: found, onSaved: onFood });
   }
+  // No match (or no signal): the answer stays up with what she can do next.
+  function miss(code, offline) {
+    if (!sheets.includes(s)) return;
+    const again = `<button class="btn ${offline ? 'primary' : 'ghost'} full" data-x="again">${offline ? 'Try again' : 'Scan again'}</button>`, type = `<button class="btn soft full" data-x="type">Type it in myself</button>`;
+    s.$('#scanMain').hidden = true;
+    const m = s.$('#scanMiss'); m.hidden = false; m.dataset.code = code;
+    m.innerHTML = `<span class="miss-ic">${icon(offline ? 'alert' : 'barcode')}</span><h3>${offline ? "Couldn't look it up" : 'Not in the database'}</h3>
+      <p class="muted">${offline ? 'Check your internet, then try again.' : 'Nobody has added this one yet. Snap the nutrition label and Pulse fills in the numbers.'}</p><p class="muted tiny">Barcode ${esc(code)}</p>
+      <div class="btn-col">${offline ? again + type : `<button class="btn primary full" data-x="snap">Snap the label</button>${type}${again}`}</div>`;
+  }
+  const form = () => { const barcode = s.$('#scanMiss').dataset.code; s.close(); openFoodForm({ prefill: { barcode }, onSaved: onFood }); };
+  s.on('click', '[data-x="snap"]', () => { form(); $$('.sheet-wrap #photoIn').pop()?.click(); });
+  s.on('click', '[data-x="type"]', form);
+  s.on('click', '[data-x="again"]', () => { s.close(); scanFlow({ onFood }); });
   s.on('click', '[data-x="go"]', () => handle(s.$('#bc').value));
   startScanner('reader', handle)
     .then(fn => { stop = fn; s.$('#readBox').classList.add('on'); s.$('#scanMsg').textContent = 'Point the camera at the barcode'; if (!sheets.includes(s)) fn(); })
@@ -5148,15 +5190,15 @@ function openRecipeForm({ recipe = null }) {
   });
   s.on('click', '[data-x="del"]', async () => {
     if (!(await confirmSheet(`Delete “${esc(r.name)}”?`))) return;
-    db.remove('recipes', r.id); closeAllSheets(); toast('Recipe deleted');
+    db.remove('recipes', r.id); closeAllSheets(); toast('Recipe deleted', '', 'food');
   });
   s.on('click', '[data-x="save"]', () => {
     readFields();
-    if (!r.name) return toast('Give it a name');
+    if (!r.name) return toast('It needs a name', '', 'need');
     r.ingredients = r.ingredients.filter(i => num(i.grams) > 0).map(i => ({ ...i, name: getFood(i.foodId)?.name || i.name, per: getFood(i.foodId) ? perGram(getFood(i.foodId)) : i.per }));
     db.put('recipes', r);
     s.close();
-    toast('Recipe saved');
+    toast('Recipe saved', '', 'food');
     openRecipeDetail(r.id);
   });
   drawIngs();
@@ -5186,7 +5228,7 @@ function openRecipeDetail(id) {
   });
   s.on('click', '[data-x="edit"]', () => { s.close(); openRecipeForm({ recipe: db.get('recipes', id) }); });
   s.on('click', '[data-x="prep"]', () => {
-    if (!info.ings.length) return toast('Add ingredients to the recipe first');
+    if (!info.ings.length) return toast('No ingredients yet', 'Add some to the recipe first', 'need');
     s.close(); openPrep({ recipe: db.get('recipes', id) });
   });
   s.on('click', '[data-x="dup"]', () => { const c = { ...JSON.parse(JSON.stringify(r)), id: uid(), name: r.name + ' (copy)' }; db.put('recipes', c); s.close(); openRecipeForm({ recipe: c }); });
@@ -5252,7 +5294,7 @@ function openBody(date) {
     d.energy = energy || null;
     db.put('days', d);
     s.close();
-    toast('Saved');
+    toast('Sleep saved', d.sleepMin ? fmtSleep(d.sleepMin) : '', 'sleep');
   });
 }
 
@@ -5302,7 +5344,7 @@ function openGut({ ep = null, date = ui.date } = {}) {
     Object.assign(e, { date: okDay(s.$('#gd').value) || e.date, time: s.$('#gt').value || e.time, symptoms: [...sym], context: [...ctx], notes: s.$('#gn').value.trim() });
     db.put('stomach', e);
     s.close();
-    toast(ep ? 'Saved' : 'Logged');
+    toast(ep ? 'Changes saved' : 'Stomach log saved', '', 'gut');
   });
   recent();
 }
@@ -5403,7 +5445,7 @@ function openFeel({ log = null, date = ui.date } = {}) {
     Object.assign(e, { date: okDay(s.$('#fd').value) || e.date, time: s.$('#ft').value || e.time, feelings: [...fl], context: [...ctx], notes: s.$('#fn').value.trim() });
     db.put('feel', e);
     s.close();
-    toast(log ? 'Saved' : 'Logged');
+    toast(log ? 'Changes saved' : 'Feeling off logged', '', 'feel');
   });
   why();
 }
@@ -5496,8 +5538,8 @@ async function restoreBackup(file) {
     const back = j.records.map(r => db.KINDS.includes(r.kind) && !r.deleted && !db.get(r.kind, r.id) ? { ...r, updatedAt: Date.now() } : r);
     const n = await db.applyRemote(back, { markDirty: true });
     sync.schedule(200);
-    toast(`Restored ${n} items`);
-  } catch { toast("That doesn't look like a Pulse backup"); }
+    toast('Backup restored', `${fmt(n)} items`);
+  } catch { toast("That isn't a Pulse backup", 'Pick the file you downloaded from Pulse', 'oops'); }
 }
 
 // ---------- summary image ----------
@@ -5629,7 +5671,7 @@ function showWelcome() {
         ${OWNER ? '' : `<div class="field mt"><label>Your first name</label><input id="obName" autocomplete="given-name" value="${esc(p0.name || '')}"></div>
           ${tog('glutenFree', p0.glutenFree, '🌾 I eat gluten-free', 'Flags foods that have or may have gluten')}`}`,
       go: 'Let\'s go',
-      save: () => { const n = $('#obName')?.value.trim(); if (!OWNER && !n) return toast('Type your name first'), false;
+      save: () => { const n = $('#obName')?.value.trim(); if (!OWNER && !n) return toast('Type your name first', '', 'need'), false;
         saveProfile({ setupDone: false, name: OWNER?.name || n, number: OWNER?.number || '', glutenFree: OWNER?.glutenFree || !!profile()?.glutenFree, goals: profile()?.goals || { ...DEFAULT_GOALS } }); } },
     { k: 'goals', e: '🎯', t: 'Daily goals',
       b: () => { const p = profile() || {}, src = p.goalsFrom || 'guess', tr = k => p.track?.[k] ?? false;
@@ -5653,7 +5695,7 @@ function showWelcome() {
         const g = { ...DEFAULT_GOALS }; let miss = false;
         $$('[data-g]').forEach(x => { if (x.value.trim()) g[x.dataset.g] = num(x.value); else if (x.dataset.g === 'cal' || x.dataset.g === 'p') miss = true; });
         saveProfile({ goals: g, track, goalsGuess: false });
-        if (miss && saveGoalsStrict) return toast('Add your calories and protein'), false;
+        if (miss && saveGoalsStrict) return toast('Two numbers to go', 'Add your calories and protein', 'need'), false;
       } },
     { k: 'sleep', e: '😴', t: 'Sleep',
       b: () => `<p class="ob-sub">Pulse plans your bedtime every night from these. Game nights move it automatically.</p>
@@ -5779,7 +5821,7 @@ function askNewPassword() {
     footer: `<button class="btn primary grow" data-x="go">Save password</button>`,
   });
   s.on('click', '[data-x="go"]', async () => {
-    try { await sync.setPassword(s.$('#np').value); s.close(); toast('Password updated'); } catch (e) { toast(e.message); }
+    try { await sync.setPassword(s.$('#np').value); s.close(); toast('Password updated'); } catch (e) { toast(e.message, '', 'oops'); }
   });
 }
 
@@ -5989,23 +6031,23 @@ function openEvent(id, date = dateStr()) {
   s.on('click', '[data-x="q"]', el => {
     const cur = s.$('#et').value.trim(), quick = [...document.querySelectorAll('.sheet-wrap.open [data-x="q"]')].map(b => b.dataset.t);
     if (!cur || quick.includes(cur)) s.$('#et').value = el.dataset.t;
-    else toast('Clear the name first to use a quick title');
+    else toast('It already has a name', 'Clear it to use a quick title', 'tip');
   });
   s.on('click', '[data-x="del"]', () => {
     if (linked) db.put('events', { id: uid(), replaces: e.id, deleted: true, date: e.date });
     else db.remove('events', e.id);
-    s.close(); toast('Deleted');
+    s.close(); toast('Event deleted', '', 'calendar');
   });
   let askedTime = !!(e && !e.start);
   s.on('input', '#es', () => { s.$('#esHint').hidden = true; });
   s.on('click', '[data-x="save"]', () => {
     const title = s.$('#et').value.trim();
-    if (!title) return toast('Give it a name');
+    if (!title) return toast('It needs a name', '', 'need');
     if (!s.$('#es').value && !askedTime) { askedTime = true; s.$('#esHint').hidden = false; return s.$('#es').focus(); }
     const rec = { id: linked || !e ? uid() : e.id, title, date: okDay(s.$('#ed').value) || date, start: s.$('#es').value || null, end: s.$('#ee').value || null, where: s.$('#ew').value.trim(), color: color || null };
     if (linked) rec.replaces = e.id;
     db.put('events', rec);
-    s.close(); toast('Saved');
+    s.close(); toast('Event saved', '', 'calendar');
   });
   if (!e) s.focus('#et');
 }
@@ -6025,12 +6067,12 @@ function openTodo(id, date) {
   let color = t?.color || '';
   s.on('click', '[data-sw]', el => { color = el.dataset.sw; s.$$('[data-sw]').forEach(b => b.classList.toggle('on', b === el)); });
   s.on('click', '[data-x="c"]', el => { s.$('#tc').value = el.dataset.c; });
-  s.on('click', '[data-x="del"]', () => { db.remove('todos', t.id); s.close(); toast('Deleted'); });
+  s.on('click', '[data-x="del"]', () => { db.remove('todos', t.id); s.close(); toast('To-do deleted', '', 'todo'); });
   s.on('click', '[data-x="save"]', () => {
     const title = s.$('#tt').value.trim();
-    if (!title) return toast("Type what's due");
+    if (!title) return toast("What's due?", 'Type it first', 'need');
     db.put('todos', { ...(t || { id: uid(), done: false }), title, due: okDay(s.$('#tdd').value) || null, time: s.$('#ttm').value || null, cls: s.$('#tc').value.trim(), color: color || null });
-    s.close(); toast('Saved');
+    s.close(); toast('To-do saved', '', 'todo');
   });
   if (!t) s.focus('#tt');
 }
@@ -6046,7 +6088,7 @@ function toggleTodo(id, el) {
     const ws = weekStartOf(t.due), wkLeft = Array.from({ length: 7 }, (_, i) => addDays(ws, i)).flatMap(d => todosDue(d)).filter(x => !x.done).length;
     if (!wkLeft) celebrate(rotate('wk-clear', ['Whole week cleared 🎉', 'Nothing left this week 🎉', 'Week done. Every to-do ✓', 'That\'s the whole list 🎉']), true);
     else if (!left) celebrate(rotate('day-clear', ['Day cleared ✓', 'All done for that day', 'Nothing left that day ✓', 'Checked off the whole day']));
-    else toast(rotate('todo-t', ['Done ✓', 'Checked off', 'One less thing', 'Nice, done', 'Off the list']));
+    else toast(rotate('todo-t', ['Done', 'Checked off', 'One less thing', 'Nice, done', 'Off the list']), '', 'todo');
   }, t.done ? 0 : 260);
   if (!t.done) buzz();
 }
@@ -6096,14 +6138,14 @@ function openCalLinks() {
   };
   s.on('click', '[data-x="add"]', async () => {
     const url = s.$('#lu').value.trim(), name = app || 'Calendar';
-    if (!/^(https?|webcals?):\/\//i.test(url)) return toast('Paste the full link');
+    if (!/^(https?|webcals?):\/\//i.test(url)) return toast('Paste the full link', '', 'need');
     const link = { id: uid(), name, url };
     const b = s.$('[data-x="add"]'); b.disabled = true; b.textContent = 'Checking…';
-    try { const c = await syncCal(link, true); saveProfile({ calLinks: [...calLinks(), link] }); s.$('#lu').value = ''; toast(`✓ ${name} linked · ${c.events.length} events`); buzz(); queueRender(); }
-    catch (e) { toast(e.message); }
+    try { const c = await syncCal(link, true); saveProfile({ calLinks: [...calLinks(), link] }); s.$('#lu').value = ''; toast(`${name} linked`, plural(c.events.length, 'event'), 'calendar'); buzz(); queueRender(); }
+    catch (e) { toast(e.message, '', 'oops'); }
     b.disabled = false; b.textContent = 'Link calendar'; draw();
   });
-  s.on('click', '[data-x="sync"]', async el => { const l = calLinks().find(x => x.id === el.dataset.id); try { await syncCal(l, true); toast('Updated'); } catch (e) { toast(e.message); } draw(); queueRender(); });
+  s.on('click', '[data-x="sync"]', async el => { const l = calLinks().find(x => x.id === el.dataset.id); try { await syncCal(l, true); toast('Calendar updated', '', 'calendar'); } catch (e) { toast(e.message, '', 'oops'); } draw(); queueRender(); });
   s.on('click', '[data-x="rm"]', el => { saveProfile({ calLinks: calLinks().filter(x => x.id !== el.dataset.id) }); try { localStorage.removeItem('pulseCal-' + el.dataset.id); } catch {} draw(); queueRender(); });
   draw();
 }
@@ -6145,11 +6187,11 @@ function openBrickLog(date = ui.date) {
   s.on('click', '[data-x="rm"]', el => { db.remove('brick', el.dataset.id); draw(); });
   s.on('click', '[data-x="save"]', () => {
     const mins = num(s.$('#bh').value) * 60 + num(s.$('#bm').value);
-    if (!(mins > 0)) return toast('Pick how long');
+    if (!(mins > 0)) return toast('How long?', 'Pick a time first', 'need');
     // Stored as a block ending now (today) or in the evening (another day).
     const end = date === dateStr() ? Date.now() : new Date(date + 'T21:00').getTime();
     db.put('brick', { id: uid(), start: end - mins * 60e3, end, date, mins });
-    buzz(); toast(`Added ${dur(mins)} · ${dur(brickOn(date))} total`);
+    buzz(); toast(`${dur(mins)} added`, `${dur(brickOn(date))} total`, 'brick');
     s.close();
   });
   draw();
@@ -6170,7 +6212,7 @@ function openBrickSetup() {
       <div class="field"><label>Stop link</label><div class="copy-row"><input readonly value="${esc(base)}stop"><button class="btn soft" data-x="copy" data-v="${esc(base)}stop">Copy</button></div></div>
       <p class="muted tiny">These links only work for your phone. Pulse picks up the times next time you open it.</p>`,
   });
-  s.on('click', '[data-x="copy"]', async el => { try { await navigator.clipboard.writeText(el.dataset.v); toast('Copied'); } catch { toast('Press and hold the link to copy'); } });
+  s.on('click', '[data-x="copy"]', async el => { try { await navigator.clipboard.writeText(el.dataset.v); toast('Copied'); } catch { toast("Couldn't copy it", 'Press and hold the link instead', 'oops'); } });
 }
 async function pullBrick() {
   const key = profile()?.brickKey;
@@ -6239,10 +6281,10 @@ function openInjury(id) {
   s.on('input', '#pr', el => { pain = +el.value; s.$('#pv').textContent = pain; painFill(el); });
   s.on('click', '[data-x="del"]', () => { db.remove('injuries', x.id); s.close(); });
   s.on('click', '[data-x="save"]', () => {
-    if (!spot) return toast('Pick where');
+    if (!spot) return toast('Where does it hurt?', 'Pick a spot first', 'need');
     if (!SPOTS.some(p => p.toLowerCase() === spot.toLowerCase())) saveOpt('spot', spot[0].toUpperCase() + spot.slice(1));
     db.put('injuries', { ...(x || { id: uid() }), spot: spot[0].toUpperCase() + spot.slice(1), side, kind, pain, notes: s.$('#pn').value.trim(), date: okDay(s.$('#pd').value) || ui.date, time: s.$('#pt').value || timeStr() });
-    s.close(); toast('Logged');
+    s.close(); toast(x ? 'Changes saved' : 'Logged', spot[0].toUpperCase() + spot.slice(1), 'hurt');
   });
 }
 // For each spot: what was going on around flare-ups (pain 5+) compared with

@@ -477,8 +477,6 @@ main.enter:not(.flat) > *:nth-child(n+6) { animation-delay: 200ms; }
 .switch { transition: background-color .2s var(--ease); }
 .switch i { transition: transform .22s var(--ease); }
 .med-box, .tick, .train .tick { transition: background-color .18s var(--ease), border-color .18s var(--ease); }
-/* toasts rise in */
-#toast { transition: transform .25s var(--ease), opacity .2s var(--ease), visibility .2s; }
 /* rings, bars and the week ring glide when their values change */
 .ring-fg, .mring-fg { transition: stroke-dashoffset .45s var(--ease), stroke .3s var(--ease); }
 .mb-track i, .w-track i { transition: width .45s var(--ease); }
@@ -673,8 +671,6 @@ main.enter:not(.flat) > *:nth-child(n+6) { animation-delay: 200ms; }
 button.link { background: none; border: 0; -webkit-appearance: none; appearance: none; font-family: inherit; }
 .nudge-btns .link { padding: 10px 16px; font-size: 14px; }
 .link-btn { padding: 12px 0; margin-top: 0; }
-#toast { top: auto; bottom: calc(110px + var(--sab)); transform: translate(-50%, 8px); }
-#toast.show { transform: translate(-50%, 0); }
 /* The preview, Light/Dark and the tabs scroll with the rest, on every tab. */
 .cz-top { position: static; background: none; margin: 0; padding: 0; }
 .cz-top .cz-tabs { margin-bottom: 6px; }
