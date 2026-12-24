@@ -1009,7 +1009,7 @@ html.try-lock, html.try-lock body { overflow: hidden; }
 .ob-tog.on .sw { background: var(--purple-3); }
 .ob-sum + .ob-sub { margin-top: 18px; }
 /* dev only: the look switch stays out of the way of pop-ups */
-body.noscroll .look-swap, body.noscroll .demo-tag { display: none; }
+body.noscroll .demo-tag { display: none; }
 /* labels on tinted buttons stay readable in the dark */
 .sev button.on, .talk-big:not(.on) { color: var(--accent-ink); }
 /* wake-up times: one column of equal boxes */

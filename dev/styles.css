@@ -1124,9 +1124,6 @@ button, a, label, input, select, textarea { touch-action: manipulation; }
 .cal-steps li { margin: 4px 0; }
 .chips.center { justify-content: center; }
 
-/* Developer mode only, temporary: old/new look switch */
-.look-swap { position: fixed; left: 16px; bottom: calc(var(--sab) + 128px); z-index: 55; border: 0; border-radius: 999px; padding: 6px 12px;
-  background: var(--purple-3); color: #fff; font: inherit; font-size: 12px; font-weight: 600; box-shadow: 0 4px 12px rgba(0, 0, 0, .25); }
 .lm-e { font-size: 22px; line-height: 1; }
 #fab svg { width: 30px; height: 30px; fill: none; stroke: #fff; stroke-width: 2.2; stroke-linecap: round; }
 

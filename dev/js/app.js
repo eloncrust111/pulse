@@ -73,14 +73,13 @@ const RIG = '1.6-a';
 const RIGGED = DEV && (() => { try {
   if (localStorage.getItem('pulseRig') === RIG && !PV.has('whatsnew')) return false;
   localStorage.setItem('pulseRig', RIG);
-  ['pulseSeenVer-' + DEMO_KEY, 'pulseDemoDay-' + DEMO_KEY, 'pulseLook', 'pulseTourDemo'].forEach(k => localStorage.removeItem(k));
+  ['pulseSeenVer-' + DEMO_KEY, 'pulseDemoDay-' + DEMO_KEY, 'pulseTourDemo'].forEach(k => localStorage.removeItem(k));
   ['pulseQuiet', 'pulseTab'].forEach(k => sessionStorage.removeItem(k));
   if (PV.has('whatsnew')) history.replaceState(null, '', location.pathname);
   return true;
 } catch { return false; } })();
-// New look is on everywhere; only developer mode can switch back to compare.
-const NEWLOOK = !DEV || (() => { try { return localStorage.getItem('pulseLook') !== 'old'; } catch { return true; } })();
-if (!NEWLOOK) document.getElementById('lookcss')?.setAttribute('disabled', '');
+// The new look is the only one now.
+const NEWLOOK = true;
 // ?new is a throwaway copy that starts at first-time setup every time it opens.
 const NEW = !DEMO && new URLSearchParams(location.search).has('new');
 
@@ -504,7 +503,7 @@ function glyphize(root) {
   }
 }
 const EMO_RE = new RegExp('^(\\s*)(' + Object.keys(EMO_IC).sort((a, b) => b.length - a.length).map(e => e.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')\uFE0F?\\s*');
-const EMO_SKIP = '.thumb, .meal-ico, .wrapped, .winscreen, .splash, .e-name, .row-name, .amt-name, .msg, textarea, input, .journal-txt, .tour, .try, .hi, .demo-tag, .look-swap, .keep-emo, .cal-c, .pr-tag, .ob, .welcome';
+const EMO_SKIP = '.thumb, .meal-ico, .wrapped, .winscreen, .splash, .e-name, .row-name, .amt-name, .msg, textarea, input, .journal-txt, .tour, .try, .hi, .demo-tag, .keep-emo, .cal-c, .pr-tag, .ob, .welcome';
 function iconize(root) {
   if (!NEWLOOK || !root || root.nodeType !== 1 || root.closest?.(EMO_SKIP)) return;
   const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), hits = [];
@@ -4333,7 +4332,6 @@ const acts = {
     try { localStorage.setItem('pulseDev', '1'); } catch {}
     location.replace('dev/');
   },
-  lookSwap: () => { try { localStorage.setItem('pulseLook', NEWLOOK ? 'old' : 'new'); sessionStorage.setItem('pulseQuiet', '1'); } catch {} location.reload(); },
   devLeave: () => { try { localStorage.removeItem('pulseDev'); } catch {} location.replace('../'); },
   winPreview: () => winScreen(GAMES.find(g => g.result?.startsWith('W')) || { ...GAMES[0], result: 'W 72-65' }, true),
   winDone: d => { try { localStorage.setItem('pulseWinSeen', JSON.stringify([...winSeen(), d.d])); } catch {} queueRender(); },
@@ -5980,7 +5978,6 @@ function startApp({ first = false } = {}) {
   }
   if (DEMO && !RIGGED) document.body.insertAdjacentHTML('beforeend', `<div class="demo-tag${DEV ? ' dev' : ''}">${DEV ? 'DEV · sample data' : 'Sample data'}</div>`);
   // Temporary, while comparing designs: flip between the old and new look.
-  if (DEV && !RIGGED) document.body.insertAdjacentHTML('beforeend', `<button class="look-swap" data-act="lookSwap">${NEWLOOK ? 'New look' : 'Old look'} · switch</button>`);
   navigator.storage?.persist?.();
   notify.clearStale(handledNotes());
   if (DEMO && new URLSearchParams(location.search).has('win')) setTimeout(() => acts.winPreview(), 2200);
