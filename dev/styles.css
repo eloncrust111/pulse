@@ -293,6 +293,8 @@ textarea { resize: vertical; }
   .kb-up .sheet-foot { padding-top: 8px; }
 }
 .sheet-foot { position: relative; }
+.sheet-grab, .sheet-head { touch-action: none; }
+.sheet-body { overscroll-behavior-y: contain; }
 .kb-up .sheet-foot::after { content: ''; position: absolute; left: 0; right: 0; top: 100%; height: var(--kb); background: var(--card); }
 .sheet-grab { width: 40px; height: 5px; border-radius: 9px; background: var(--line); margin: 8px auto 0; flex: none; }
 .sheet-head { display: flex; align-items: center; gap: 8px; padding: 6px 14px 8px; flex: none; }
@@ -417,6 +419,8 @@ textarea { resize: vertical; }
 #toast .drop { --nk: inherit; }
 .drop-ic { flex: none; width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; font-size: 23px; line-height: 1; color: var(--nk); background: color-mix(in srgb, var(--nk) 16%, var(--drop-bg, var(--card))); }
 .drop-ic .ic { width: 22px; height: 22px; margin: 0; stroke-width: 1.9; }
+.drop-undo { flex: none; align-self: stretch; min-height: 44px; margin: -3px -8px -3px 0; padding: 0 16px; border: 0; border-radius: 13px; background: color-mix(in srgb, var(--accent-ink, var(--purple-3)) 14%, transparent); color: var(--accent-ink, var(--purple-3)); font: inherit; font-size: 15px; font-weight: 600; }
+.drop-undo:active { transform: scale(.96); }
 .drop-t { min-width: 0; flex: 1; display: block; }
 .drop-t b { display: block; font-size: 16px; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
 .drop-t > span { display: block; margin-top: 1px; font-size: 14px; line-height: 1.3; color: var(--muted); }
@@ -428,6 +432,37 @@ textarea { resize: vertical; }
 /* in the dark it sits a step lighter than the page, so it stands out */
 :root[data-theme="dark"] { --drop-bg: var(--lav-3); }
 @media (prefers-color-scheme: dark) { :root:not([data-theme]) { --drop-bg: var(--lav-3); } }
+
+/* skeletons: plain shapes until the real thing is in, with a soft light passing over them */
+#boot { position: fixed; inset: 0; z-index: 40; overflow: hidden; pointer-events: none; animation: skIn .25s .18s both; }
+#boot.out { opacity: 0; animation: none; transition: opacity .2s; }
+#boot i { position: absolute; }
+.sk-0, .sk-1, .sk-2, .sk i { display: block; background: color-mix(in srgb, var(--text) 6%, transparent); }
+.sk-1, .sk i { background: color-mix(in srgb, var(--text) 12%, transparent); }
+.sk-3 { background: var(--card); box-shadow: inset 0 0 0 1px var(--line); }
+.sk-2 { background: none; border: 10px solid color-mix(in srgb, var(--text) 10%, transparent); box-sizing: border-box; }
+.sk-wave { --sk-over: var(--card); overflow: hidden; }
+.sk-wave::after { content: ''; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 25%, color-mix(in srgb, var(--sk-over) 60%, transparent) 50%, transparent 75%); transform: translateX(-100%); animation: skWave 1.5s ease-in-out infinite; }
+@keyframes skWave { to { transform: translateX(100%); } }
+@keyframes skIn { from { opacity: 0; } }
+.sk { position: relative; animation: skIn .2s .06s both; }
+.sk i { height: 12px; border-radius: 6px; }
+.sk-row { display: flex; align-items: center; gap: 12px; padding: 12px 14px; min-height: 40px; }
+.sk-rows .sk-row { margin-bottom: 7px; border-radius: 14px; background: var(--card); box-shadow: inset 0 0 0 1px var(--line); }
+.sk-ideas .sk-row + .sk-row { border-top: 1px solid var(--line); }
+.sk-row > div { flex: 1; display: grid; gap: 9px; }
+.sk-row .sk-pic { flex: none; width: 40px; height: 40px; border-radius: 12px; }
+.sk-row .sk-dot { flex: none; width: 32px; height: 32px; border-radius: 50%; }
+.sk-row .sk-end { flex: none; width: 76px; }
+.sk-ideas .sk-row { padding: 12px 0; }
+.sk-say { margin: 0 0 12px; text-align: center; color: var(--muted); font-size: 14px; }
+.sk-plate { border-radius: 14px; }
+.sk-item { display: grid; gap: 14px; padding: 14px; margin-bottom: 10px; border-radius: 14px; border: 1px solid var(--line); }
+.sk-item > div { display: flex; gap: 8px; }
+.sk-item > div i { flex: 1; height: 44px; border-radius: 10px; }
+.sk-item > div.sk-ch i { flex: none; width: 48px; height: 28px; border-radius: 14px; }
+.sk-in { animation: skIn .22s both; }
+@media (prefers-reduced-motion: reduce) { .sk-wave::after { display: none; } #boot, .sk, .sk-in { animation: none; } }
 
 /* Pulse is upright only. iPhones won't let a home screen web app lock rotation, so sideways shows this instead. */
 #upright { display: none; position: fixed; inset: 0; z-index: 1000; align-items: center; justify-content: center; gap: 22px; padding: 0 60px; box-sizing: border-box; background: var(--bg); color: var(--text); touch-action: none; }

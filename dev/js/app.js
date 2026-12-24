@@ -104,7 +104,7 @@ const NOTE_K = { ok: ['check', '--good'], need: ['pencil', '--mid'], oops: ['ale
   water: ['water', '--k-water'], sleep: ['sleep', '--k-sleep'], meds: ['meds', '--k-meds'], food: ['food', '--k-food'], brick: ['brick', '--k-brick'], hurt: ['hurt', '--k-hurt'],
   gut: ['gut', '--k-gut'], feel: ['feel', '--k-feel'], journal: ['journal', '--k-journal'], todo: ['todo', '--k-todo'] };
 const NOTE_EMO = /\s*(\p{Extended_Pictographic}\uFE0F?)\s*/u;
-function toast(title, sub = '', kind = 'ok') {
+function toast(title, sub = '', kind = 'ok', undo = null) {
   const t = $('#toast'), [ic, tint] = NOTE_K[kind] || [IC[kind] ? kind : 'check', '--accent-ink'];
   let pic = icon(ic), txt = String(title || '');
   if (kind === 'win') { const m = NOTE_EMO.exec(txt.replace('✓', '')); pic = `<span class="keep-emo">${m && m[1] !== '✅' ? m[1] : '🎉'}</span>`; txt = txt.replace(/✓/g, '').replace(NOTE_EMO, ' ').trim(); }
@@ -112,22 +112,31 @@ function toast(title, sub = '', kind = 'ok') {
   const up = t.classList.contains('show');
   t.dataset.kind = kind;
   t.style.setProperty('--nk', `var(${tint}, var(--accent-ink))`);
-  t.innerHTML = `<div class="drop"><span class="drop-ic">${pic}</span><span class="drop-t"><b>${esc(txt)}</b>${sub ? `<span>${esc(sub)}</span>` : ''}</span></div>`;
+  t.innerHTML = `<div class="drop"><span class="drop-ic">${pic}</span><span class="drop-t"><b>${esc(txt)}</b>${sub ? `<span>${esc(sub)}</span>` : ''}</span>${undo ? '<button class="drop-undo">Undo</button>' : ''}</div>`;
+  if (undo) t.querySelector('.drop-undo').onclick = () => { toast.hide(); undo(); };
   t.style.transform = '';
   if (up) t.firstChild.classList.add('swap');
   t.classList.add('show');
-  toast.wait(Math.min(8000, Math.max(NOTE_K[kind] && /need|oops|tip/.test(kind) ? 5500 : 4000, 2400 + 60 * (txt.length + sub.length))));
+  toast.wait(undo ? 7000 : Math.min(8000, Math.max(NOTE_K[kind] && /need|oops|tip/.test(kind) ? 5500 : 4000, 2400 + 60 * (txt.length + sub.length))));
 }
 toast.wait = ms => { clearTimeout(toast._t); toast._t = setTimeout(toast.hide, ms); };
 toast.hide = () => { clearTimeout(toast._t); const t = $('#toast'); t.classList.remove('show', 'held'); t.style.transform = ''; };
 {
   const t = $('#toast'); let y0 = null, dy = 0;
-  t.addEventListener('pointerdown', e => { y0 = e.clientY; dy = 0; clearTimeout(toast._t); t.classList.add('held'); t.setPointerCapture?.(e.pointerId); });
+  t.addEventListener('pointerdown', e => { if (e.target.closest('.drop-undo')) return; y0 = e.clientY; dy = 0; clearTimeout(toast._t); t.classList.add('held'); t.setPointerCapture?.(e.pointerId); });
   t.addEventListener('pointermove', e => { if (y0 == null) return; dy = e.clientY - y0; t.style.transform = `translateY(${dy < 0 ? dy : Math.min(10, dy / 4)}px)`; });
   const end = ok => { if (y0 == null) return; y0 = null; t.classList.remove('held'); if (ok && dy < 8) return toast.hide(); t.style.transform = ''; toast.wait(3000); };
   t.addEventListener('pointerup', () => end(true));
   t.addEventListener('pointercancel', () => end(dy < -8));
   document.addEventListener('input', () => { if (t.classList.contains('show') && t.dataset.kind === 'need') toast.hide(); }, true);
+}
+
+// Deletes right away, and the note that says so can put it back. back() is for anything else that changed with it.
+function dropIt(kind, id, title, ic, back) {
+  const old = db.get(kind, id);
+  if (!old) return;
+  db.remove(kind, id);
+  toast(title, '', ic, () => { db.put(kind, old); back?.(); buzz(); });
 }
 
 // ---------- keyboard ----------
@@ -257,12 +266,69 @@ function openSheet({ title = '', body = '', footer = '', full = false, lock = fa
   const born = performance.now();
   if (!lock) wrap.querySelector('.sheet-backdrop').onclick = () => { if (performance.now() - born > 450) api.close(); };
   api.on('click', '[data-x="close"]', () => api.close());
+  swipeSheet(api, lock);
   if (!sheets.length) lockScroll(true);
   requestAnimationFrame(() => growIn(wrap.querySelector('.sheet')));
   sheets.push(api);
   requestAnimationFrame(() => wrap.classList.add('open'));
   onMount?.(api);
   return api;
+}
+// Swipe a pop-up down to close it. It follows her finger from wherever it is, even while it's still
+// sliding in, and a flick or a good pull lets it go. A form she's changed only gives a little, so a
+// stray swipe can't lose what she typed.
+function swipeSheet(api, lock) {
+  const wrap = api.el, sh = wrap.querySelector('.sheet'), dim = wrap.querySelector('.sheet-backdrop');
+  let t = null, changed = false;
+  if (lock) {
+    wrap.addEventListener('input', () => { changed = true; });
+    wrap.addEventListener('click', e => { if (e.target.closest('.sheet-body button')) changed = true; });
+  }
+  // Only from the top bar, or from the page itself once it's scrolled all the way up.
+  const canPull = el => {
+    if (el.closest('.sheet-grab, .sheet-head')) return true;
+    if (lock || el.closest('input[type="range"]') || (el.matches('textarea') && el === document.activeElement)) return false;
+    for (; el && el !== sh; el = el.parentElement) if (el.scrollTop > 0) return false;
+    return true;
+  };
+  const back = () => { sh.style.transition = dim.style.transition = ''; void sh.offsetHeight; sh.style.transform = dim.style.opacity = ''; };
+  sh.addEventListener('touchstart', e => {
+    if (t?.on) back();
+    t = sheets.includes(api) && e.touches.length === 1 && canPull(e.target) ? { x: e.touches[0].clientX, y: e.touches[0].clientY, on: false, at: 0, pts: [] } : null;
+  }, { passive: true });
+  sh.addEventListener('touchmove', e => {
+    if (!t) return;
+    const p = e.touches[0], dx = p.clientX - t.x, dy = p.clientY - t.y;
+    if (!t.on) {
+      // Sideways, up, already scrolling, or a tile she's holding: not ours.
+      if (dy < 0 || Math.abs(dx) > Math.max(dy, 3) || !e.cancelable || sh.querySelector('.lifting')) { if (dy < 0 || Math.abs(dx) > 3 || !e.cancelable) t = null; return; }
+      e.preventDefault();
+      if (dy < 6) return;
+      t.on = true; t.y = p.clientY; t.from = new DOMMatrixReadOnly(getComputedStyle(sh).transform).m42; t.h = sh.offsetHeight;
+      sh.style.transition = dim.style.transition = 'none';
+    }
+    e.preventDefault();
+    const y = Math.max(0, t.from + p.clientY - t.y);
+    t.at = changed ? 56 * (1 - Math.exp(-y / 130)) : y;
+    t.pts.push([e.timeStamp, p.clientY]); if (t.pts.length > 6) t.pts.shift();
+    sh.style.transform = `translate3d(0, ${t.at.toFixed(1)}px, 0)`;
+    dim.style.opacity = Math.max(0, 1 - t.at / t.h).toFixed(3);
+  }, { passive: false });
+  const end = e => {
+    const T = t; t = null;
+    if (!T?.on) return;
+    const [t1, p1] = T.pts[T.pts.length - 1], [t0, p0] = T.pts.find((x, i) => t1 - x[0] <= 80 || i === T.pts.length - 2) || [t1, p1];
+    const v = e.timeStamp - t1 > 130 || t1 === t0 ? 0 : (p1 - p0) / (t1 - t0);
+    if (changed) { back(); if (T.at > 24) toast('Not saved yet', 'Tap Save, or the X to leave without saving', 'tip'); return; }
+    if (e.type !== 'touchend' || !sheets.includes(api) || !((T.at > Math.min(T.h * .35, 200) && v > -.2) || (T.at > 14 && v > .45))) return back();
+    const ms = Math.round(Math.min(260, Math.max(130, (T.h - T.at) / Math.max(v, 1.4))));
+    sh.style.transition = `transform ${ms}ms cubic-bezier(.25, .6, .4, 1)`; dim.style.transition = `opacity ${ms}ms linear`;
+    void sh.offsetHeight;
+    sh.style.transform = 'translate3d(0, 100%, 0)'; dim.style.opacity = 0;
+    wrap.style.pointerEvents = 'none'; // the page behind it is hers again right away
+    buzz(); api.close();
+  };
+  sh.addEventListener('touchend', end); sh.addEventListener('touchcancel', end);
 }
 function closeSheet(api) {
   const i = sheets.indexOf(api);
@@ -645,7 +711,45 @@ function render() {
   syncChrome();
   checkRings();
   flipRefresh();
+  noteShape();
 }
+// The screen as plain shapes, kept for the next time Pulse opens: if that's slow, she sees her own
+// screen's outline (drawn in index.html) instead of a blank page.
+let shapeT = 0;
+function noteShape() {
+  clearTimeout(shapeT);
+  shapeT = setTimeout(() => {
+    if (scrollY > 2 || sheets.length || FLIP || document.hidden || PV_STYLE !== null || !appEl.classList.contains('ready') || TAB_ORDER.indexOf(ui.tab) < 0 || main.style.transform || document.querySelector('.splash, .tour, .try, .hi, .wrapped, .winscreen')) return;
+    const out = [], H = innerHeight, W = innerWidth, clear = c => /^rgba\(.*, 0\)$|^transparent$/.test(c), card = getComputedStyle(main.querySelector('.card') || main).backgroundColor;
+    let from = 0, to = W; // rows that scroll sideways are cut at their edges
+    const add = (k, r, rad) => { const l = Math.max(r.left, from), w = Math.min(r.right, to) - l; if (w > 3 && r.height > 3 && r.top < H && r.bottom > 0) out.push([k, l, r.top, w, r.height, rad].map(Math.round)); };
+    const walk = el => {
+      const r = el.getBoundingClientRect(), cs = getComputedStyle(el);
+      if (out.length > 150 || !r.width || r.top > H || cs.visibility === 'hidden' || +cs.opacity < .1) return;
+      const tag = el.tagName.toLowerCase(), rad = Math.min(parseFloat(cs.borderTopLeftRadius) * (cs.borderTopLeftRadius.endsWith('%') ? r.width / 100 : 1) || 0, r.height / 2);
+      if (tag === 'svg') return r.width > 43 && Math.abs(r.width - r.height) < 8 ? add(2, r, r.width / 2) : add(1, r, 7);
+      if (tag === 'img') return add(1, r, rad);
+      if (r.width < W - 4 && (!clear(cs.backgroundColor) || cs.backgroundImage !== 'none')) add(cs.backgroundColor === card ? 3 : 0, r, rad);
+      const was = [from, to];
+      if (cs.overflowX !== 'visible') { from = Math.max(from, r.left); to = Math.min(to, r.right); }
+      for (const n of el.childNodes) {
+        if (n.nodeType === 1) walk(n);
+        else if (n.nodeType === 3 && n.nodeValue.trim()) { const q = document.createRange(); q.selectNodeContents(n); for (const b of q.getClientRects()) { const h = Math.min(b.height * .6, 26); add(1, { left: b.left, right: b.right, top: b.top + (b.height - h) / 2, bottom: b.bottom, height: h }, h / 2); } }
+      }
+      [from, to] = was;
+    };
+    walk(main);
+    try { const all = JSON.parse(localStorage.getItem('pulseShape') || '{}'); localStorage.setItem('pulseShape', JSON.stringify({ ...(all.w === W ? all : {}), w: W, [ui.tab]: out })); } catch {}
+  }, 2600);
+}
+// The real screen is in: the shapes fade away.
+function bootDone() { const b = $('#boot'); if (b && !b.classList.contains('out')) { b.classList.add('out'); setTimeout(() => b.remove(), 220); } }
+// The same idea inside the app, wherever something has to load.
+const skel = (kind, say) => {
+  const row = (a, b, end) => `<div class="sk-row">${kind === 'rows' ? '<i class="sk-pic"></i>' : ''}<div><i style="width:${a}%"></i><i style="width:${b}%"></i></div><i class="${end}"></i></div>`, ws = [[68, 40], [52, 46], [74, 34], [60, 42], [48, 38]];
+  const item = w => `<div class="sk-item"><i style="width:${w}%"></i><div><i></i><i></i><i></i><i></i></div><div class="sk-ch"><i></i><i></i><i></i><i></i></div></div>`;
+  return `${kind === 'plate' || kind === 'ideas' ? `<p class="sk-say">${say}</p>` : ''}<div class="sk sk-wave sk-${kind}" role="status" aria-label="${say}">${kind === 'plate' ? item(46) + item(34) : ws.slice(0, kind === 'ideas' ? 3 : 5).map(([a, b]) => row(a, b, kind === 'ideas' ? 'sk-end' : 'sk-dot')).join('')}</div>`;
+};
 const queueRender = () => { if (!renderQueued) { renderQueued = true; queueMicrotask(render); } };
 // The tab bar matches the screen: which tab is lit, where its highlight sits, and the +.
 function tabChrome() {
@@ -3542,7 +3646,8 @@ function openJournal(date = ui.date, talk = false) {
   s.on('click', '[data-x="close"]', stop);
   const drawPh = () => { s.$('#jp').innerHTML = (db.get('days', date)?.photos || []).map(p => `<div class="jp"><img src="${p.img}" alt=""><button data-x="rmph" data-id="${p.id}" aria-label="Remove">✕</button></div>`).join(''); };
   s.on('change', '#jpi', async el => { const f = el.files?.[0]; if (!f) return; toast('Adding photo…', '', 'camera'); try { const p = addJournalPhoto(date, f); setTimeout(drawPh, 300); await p; drawPh(); } catch (e) { toast(e.message, '', 'oops'); } el.value = ''; });
-  s.on('click', '[data-x="rmph"]', el => { const cur = { ...(db.get('days', date) || d) }; cur.photos = (cur.photos || []).filter(p => p.id !== el.dataset.id); db.put('days', cur); drawPh(); });
+  s.on('click', '[data-x="rmph"]', el => { const cur = { ...(db.get('days', date) || d) }; const was = cur.photos || []; cur.photos = was.filter(p => p.id !== el.dataset.id); db.put('days', cur); drawPh();
+    toast('Photo removed', '', 'journal', () => { const now = { ...(db.get('days', date) || d) }, pic = was.find(p => p.id === el.dataset.id); now.photos = [...(now.photos || []), pic].sort((a, b) => was.indexOf(was.find(x => x.id === a.id)) - was.indexOf(was.find(x => x.id === b.id))); db.put('days', now); if (sheets.includes(s)) drawPh(); buzz(); }); });
   drawPh();
   if (talk) start(); else s.focus('#jt');
 }
@@ -3614,7 +3719,7 @@ function openPrep({ recipe = null, prep = null }) {
       : `<p class="muted small">Add the total weight to see each container's macros.</p>`;
   }
   s.on('input', '#pc, #pt', tot);
-  s.on('click', '[data-x="del"]', async () => { if (await confirmSheet('Remove this batch? Meals you already logged stay.', 'Remove')) { db.remove('preps', p.id); closeAllSheets(); } });
+  s.on('click', '[data-x="del"]', () => { closeAllSheets(); dropIt('preps', p.id, 'Batch removed', 'food'); });
   s.on('click', '[data-x="save"]', () => {
     const { n, g } = read();
     if (!(g > 0)) return toast('How much did it make?', 'Add the total weight in grams', 'need');
@@ -3800,7 +3905,7 @@ function ideasCard() {
   const st = ui.ideas;
   return `<section class="card ideas-card"><div class="card-head"><h3>${lab('💡', 'bulb')}Meal prep inspo</h3>${st?.list ? `<button class="link" data-act="getIdeas">New ideas</button>` : ''}</div>
     ${!st ? `<p class="muted small">Ideas picked from what you already make and eat, with real recipes to find online.</p><button class="btn soft full" data-act="getIdeas">✨ Give me ideas</button>`
-      : st.loading ? `<div class="snap-wait"><span class="spin"></span> Thinking about what you'd like…</div>`
+      : st.loading ? skel('ideas', 'Thinking about what you\'d like')
       : st.error ? `<p class="muted small">${st.error}</p><button class="btn soft full" data-act="getIdeas">Try again</button>`
       : st.list.map(x => `<a class="idea" href="https://www.google.com/search?q=${encodeURIComponent(`${x.name} gluten free meal prep recipe`)}" target="_blank" rel="noopener">
           <div class="grow"><b>${esc(x.name)}</b><div class="muted tiny">${esc(x.why)}</div></div><span class="idea-go">Find recipe ↗</span></a>`).join('')
@@ -4620,7 +4725,11 @@ function applyTheme() {
   applyCustom();
   if (NEWLOOK) document.querySelector('meta[name="theme-color"]')?.setAttribute('content', getComputedStyle(document.body).backgroundColor);
   document.documentElement.style.background = '';
-  try { localStorage.setItem('pulseBg', getComputedStyle(document.body).backgroundColor); } catch {}
+  try {
+    localStorage.setItem('pulseBg', getComputedStyle(document.body).backgroundColor);
+    const h = document.documentElement, v = {};
+    if (PV_STYLE === null && !PV_MODE) { VARS.forEach(k => { const x = h.style.getPropertyValue(k); if (x) v[k] = x; }); localStorage.setItem('pulseRoot', JSON.stringify({ t: h.dataset.theme, s: h.dataset.style, v })); }
+  } catch {}
 }
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', () => { applyTheme(); queueRender(); });
 
@@ -4805,9 +4914,9 @@ function openAmount({ item, entry = null, prep = null, meal, date, onAdded }) {
   // Eating from a meal-prep batch takes containers out of the fridge (and puts them back if removed).
   const usedOf = g => prep && prep.gramsEach ? g / prep.gramsEach : 0;
   s.on('click', '[data-x="del"]', () => {
-    db.remove('entries', entry.id);
-    if (entry.prepId) adjustPrep(entry.prepId, usedOf(entry.grams));
-    s.close(); toast('Removed from your log', '', 'food');
+    const used = entry.prepId ? usedOf(entry.grams) : 0;
+    s.close(); dropIt('entries', entry.id, 'Removed from your log', 'food', () => { if (used) adjustPrep(entry.prepId, -used); });
+    if (used) adjustPrep(entry.prepId, used);
   });
   s.on('click', '[data-x="save"]', () => {
     const g = grams();
@@ -4846,7 +4955,7 @@ function openQuick({ entry = null, meal = defaultMeal(), date = ui.date }) {
     footer: `${entry ? `<button class="btn ghost danger-t" data-x="del">Delete</button>` : ''}<button class="btn primary grow" data-x="save">${entry ? 'Save' : 'Add'}</button>`,
   });
   s.on('click', '[data-x="meal"]', el => { curMeal = el.dataset.m; s.$$('[data-x="meal"]').forEach(b => b.classList.toggle('on', b === el)); });
-  s.on('click', '[data-x="del"]', () => { db.remove('entries', entry.id); s.close(); });
+  s.on('click', '[data-x="del"]', () => { s.close(); dropIt('entries', entry.id, 'Removed from your log', 'food'); });
   s.on('click', '[data-x="save"]', () => {
     let p = num(s.$('#qp').value), c = num(s.$('#qc').value), f = num(s.$('#qf').value), cal = num(s.$('#qcal').value);
     const caf = num(s.$('#qcaf').value);
@@ -4872,7 +4981,7 @@ async function snapMeal(file, { meal, date, onAdded }) {
     title: '🍽️ Snap meal', full: true,
     body: `<img class="snap-img" src="${photo}" alt="">
       <div class="snap-warn"><b>📏 Rough estimate</b> AI guesses portions from a photo and can be off by a lot, sometimes 30% or more. Fix any amount that looks wrong before adding.</div>
-      <div id="snapOut"><div class="snap-wait"><span class="spin"></span> Looking at your plate…</div></div>`,
+      <div id="snapOut">${skel('plate', 'Looking at your plate')}</div>`,
     footer: `<button class="btn ghost" data-x="close">Cancel</button><button class="btn primary grow" data-x="add" disabled>Add</button>`,
   });
   const total = () => items.reduce((a, x) => a + (x.on ? x.cal : 0), 0);
@@ -4994,7 +5103,7 @@ function openFoodForm({ food = null, prefill = {}, onSaved } = {}) {
   s.on('click', '[data-x="tag"]', el => { tagsTouched = true; const t = el.dataset.t; tags.has(t) ? tags.delete(t) : tags.add(t); el.classList.toggle('on'); });
   s.on('click', '[data-x="del"]', async () => {
     if (!(await confirmSheet(`Delete “${esc(f.name)}”? Past log entries stay.`))) return;
-    db.remove('foods', f.id); closeAllSheets(); toast('Food deleted', '', 'food');
+    closeAllSheets(); dropIt('foods', f.id, 'Food deleted', 'food');
   });
   s.on('click', '[data-x="save"]', () => {
     s.$$('[data-t]').forEach(i => { f[i.dataset.t] = i.value.trim(); });
@@ -5118,9 +5227,11 @@ function openOnline({ q = '', onSaved }) {
   async function run() {
     const term = s.$('#oq').value.trim();
     if (!term) return;
-    s.$('#ores').innerHTML = `<p class="muted center">Searching…</p>`;
+    s.$('#ores').classList.remove('sk-in'); s.$('#ores').innerHTML = skel('rows', 'Searching');
     try {
       results = await offSearch(term);
+      if (!s.$('#ores')) return;
+      s.$('#ores').classList.add('sk-in');
       s.$('#ores').innerHTML = results.length ? results.map((r, i) => `<button class="row" data-x="r" data-i="${i}">${thumb('', foodEmoji(r.name, '🥣'))}
         <div class="row-main"><div class="row-name"><span class="rn">${esc(r.name)}</span>${gfBadge(r.ingredients ? 'recipe' : 'food', r)}</div><div class="row-sub">${esc(r.brand)}${r.brand ? ' · ' : ''}${fmt(num(r.cal))} cal / ${fmt(num(r.servingG))} g</div></div><span class="row-plus">＋</span></button>`).join('')
         : `<p class="muted center">No results. Try fewer words, or snap the label instead.</p>`;
@@ -5190,7 +5301,7 @@ function openRecipeForm({ recipe = null }) {
   });
   s.on('click', '[data-x="del"]', async () => {
     if (!(await confirmSheet(`Delete “${esc(r.name)}”?`))) return;
-    db.remove('recipes', r.id); closeAllSheets(); toast('Recipe deleted', '', 'food');
+    closeAllSheets(); dropIt('recipes', r.id, 'Recipe deleted', 'food');
   });
   s.on('click', '[data-x="save"]', () => {
     readFields();
@@ -5339,7 +5450,7 @@ function openGut({ ep = null, date = ui.date } = {}) {
   s.on('click', '[data-x="sym"]', el => { const v = el.dataset.v; sym.has(v) ? sym.delete(v) : sym.add(v); el.classList.toggle('on'); });
   s.on('click', '[data-x="ctx"]', el => { const v = el.dataset.v; ctx.has(v) ? ctx.delete(v) : ctx.add(v); el.classList.toggle('on'); });
   s.on('change', '#gd, #gt', recent);
-  s.on('click', '[data-x="del"]', async () => { if (await confirmSheet('Delete this stomach log?')) { db.remove('stomach', e.id); closeAllSheets(); } });
+  s.on('click', '[data-x="del"]', () => { closeAllSheets(); dropIt('stomach', e.id, 'Stomach log deleted', 'gut'); });
   s.on('click', '[data-x="save"]', () => {
     Object.assign(e, { date: okDay(s.$('#gd').value) || e.date, time: s.$('#gt').value || e.time, symptoms: [...sym], context: [...ctx], notes: s.$('#gn').value.trim() });
     db.put('stomach', e);
@@ -5440,7 +5551,7 @@ function openFeel({ log = null, date = ui.date } = {}) {
   s.on('click', '[data-x="fl"]', el => { const v = el.dataset.v; fl.has(v) ? fl.delete(v) : fl.add(v); el.classList.toggle('on'); });
   s.on('click', '[data-x="ctx"]', el => { const v = el.dataset.v; ctx.has(v) ? ctx.delete(v) : ctx.add(v); el.classList.toggle('on'); });
   s.on('change', '#fd, #ft', why);
-  s.on('click', '[data-x="del"]', async () => { if (await confirmSheet('Delete this check-in?')) { db.remove('feel', e.id); closeAllSheets(); } });
+  s.on('click', '[data-x="del"]', () => { closeAllSheets(); dropIt('feel', e.id, 'Check-in deleted', 'feel'); });
   s.on('click', '[data-x="save"]', () => {
     Object.assign(e, { date: okDay(s.$('#fd').value) || e.date, time: s.$('#ft').value || e.time, feelings: [...fl], context: [...ctx], notes: s.$('#fn').value.trim() });
     db.put('feel', e);
@@ -5642,6 +5753,7 @@ function exportReport() {
 }
 // ---------- onboarding & auth ----------
 function fullscreen(html) {
+  bootDone();
   appEl.classList.remove('ready');
   main.innerHTML = html;
   ui.renderHtml = null; // the next real render must redraw
@@ -5826,7 +5938,7 @@ function askNewPassword() {
 }
 
 async function afterLogin(user) {
-  fullscreen(`<div class="welcome"><p class="muted">Loading your data…</p></div>`);
+  fullscreen(`<div class="welcome"><div class="card">${skel('rows', 'Loading your data')}</div></div>`);
   await db.init(user.id);
   await sync.syncNow();
   applyOwner();
@@ -5845,6 +5957,7 @@ function startApp({ first = false } = {}) {
   try { const t = sessionStorage.getItem('pulseTab'); if (!first && PV_STYLE === null && t && screens[t]) ui.tab = t; } catch {}
   render();
   window.scrollTo(0, 0);
+  bootDone();
   let quiet = false;
   try { quiet = !!sessionStorage.getItem('pulseQuiet'); sessionStorage.removeItem('pulseQuiet'); } catch {}
   if (!quiet || first) splash(first);
@@ -6034,9 +6147,10 @@ function openEvent(id, date = dateStr()) {
     else toast('It already has a name', 'Clear it to use a quick title', 'tip');
   });
   s.on('click', '[data-x="del"]', () => {
-    if (linked) db.put('events', { id: uid(), replaces: e.id, deleted: true, date: e.date });
-    else db.remove('events', e.id);
-    s.close(); toast('Event deleted', '', 'calendar');
+    s.close();
+    if (!linked) return dropIt('events', e.id, 'Event deleted', 'calendar');
+    const gone = db.put('events', { id: uid(), replaces: e.id, deleted: true, date: e.date });
+    toast('Event deleted', '', 'calendar', () => { db.remove('events', gone.id); buzz(); });
   });
   let askedTime = !!(e && !e.start);
   s.on('input', '#es', () => { s.$('#esHint').hidden = true; });
@@ -6067,7 +6181,7 @@ function openTodo(id, date) {
   let color = t?.color || '';
   s.on('click', '[data-sw]', el => { color = el.dataset.sw; s.$$('[data-sw]').forEach(b => b.classList.toggle('on', b === el)); });
   s.on('click', '[data-x="c"]', el => { s.$('#tc').value = el.dataset.c; });
-  s.on('click', '[data-x="del"]', () => { db.remove('todos', t.id); s.close(); toast('To-do deleted', '', 'todo'); });
+  s.on('click', '[data-x="del"]', () => { s.close(); dropIt('todos', t.id, 'To-do deleted', 'todo'); });
   s.on('click', '[data-x="save"]', () => {
     const title = s.$('#tt').value.trim();
     if (!title) return toast("What's due?", 'Type it first', 'need');
@@ -6146,7 +6260,13 @@ function openCalLinks() {
     b.disabled = false; b.textContent = 'Link calendar'; draw();
   });
   s.on('click', '[data-x="sync"]', async el => { const l = calLinks().find(x => x.id === el.dataset.id); try { await syncCal(l, true); toast('Calendar updated', '', 'calendar'); } catch (e) { toast(e.message, '', 'oops'); } draw(); queueRender(); });
-  s.on('click', '[data-x="rm"]', el => { saveProfile({ calLinks: calLinks().filter(x => x.id !== el.dataset.id) }); try { localStorage.removeItem('pulseCal-' + el.dataset.id); } catch {} draw(); queueRender(); });
+  s.on('click', '[data-x="rm"]', el => {
+    const was = calLinks(), key = 'pulseCal-' + el.dataset.id; let kept = null;
+    saveProfile({ calLinks: was.filter(x => x.id !== el.dataset.id) });
+    try { kept = localStorage.getItem(key); localStorage.removeItem(key); } catch {}
+    draw(); queueRender();
+    toast('Calendar removed', '', 'calendar', () => { try { if (kept) localStorage.setItem(key, kept); } catch {} saveProfile({ calLinks: was }); if (sheets.includes(s)) draw(); queueRender(); buzz(); });
+  });
   draw();
 }
 
@@ -6184,7 +6304,7 @@ function openBrickLog(date = ui.date) {
     s.$('#bl').innerHTML = list.length ? `<div class="due-head">${date === dateStr() ? 'Today' : fmtDay(date)} · ${dur(total)}</div>${list.map(b => `<div class="kv-row"><span>${dur(b.mins ?? brickMin(b, ...dayBounds(date)))}${b.end ? '' : ' (timer)'}</span><button class="link danger-t" data-x="rm" data-id="${b.id}">Remove</button></div>`).join('')}` : '';
   };
   s.on('click', '[data-x="m"]', el => { const x = +el.dataset.m; s.$('#bh').value = Math.floor(x / 60) || ''; s.$('#bm').value = x % 60 || ''; });
-  s.on('click', '[data-x="rm"]', el => { db.remove('brick', el.dataset.id); draw(); });
+  s.on('click', '[data-x="rm"]', el => { dropIt('brick', el.dataset.id, 'Brick time removed', 'brick', () => { if (sheets.includes(s)) draw(); }); draw(); });
   s.on('click', '[data-x="save"]', () => {
     const mins = num(s.$('#bh').value) * 60 + num(s.$('#bm').value);
     if (!(mins > 0)) return toast('How long?', 'Pick a time first', 'need');
@@ -6279,7 +6399,7 @@ function openInjury(id) {
   const painFill = el => el.style.setProperty('--p', ((el.value - 1) / 9 * 100) + '%');
   painFill(s.$('#pr'));
   s.on('input', '#pr', el => { pain = +el.value; s.$('#pv').textContent = pain; painFill(el); });
-  s.on('click', '[data-x="del"]', () => { db.remove('injuries', x.id); s.close(); });
+  s.on('click', '[data-x="del"]', () => { s.close(); dropIt('injuries', x.id, 'Injury log deleted', 'hurt'); });
   s.on('click', '[data-x="save"]', () => {
     if (!spot) return toast('Where does it hurt?', 'Pick a spot first', 'need');
     if (!SPOTS.some(p => p.toLowerCase() === spot.toLowerCase())) saveOpt('spot', spot[0].toUpperCase() + spot.slice(1));
@@ -6803,6 +6923,14 @@ let ptrRun = null;
       return !!v && v !== cur;
     } catch { return false; }
   };
+  // The new version is downloaded whole first, so the reload opens it.
+  const getNew = () => new Promise(res => {
+    const c = navigator.serviceWorker?.controller, ch = new MessageChannel();
+    if (!c) return res(true);
+    ch.port1.onmessage = e => res(e.data !== 'no');
+    setTimeout(() => res(false), 12000);
+    c.postMessage('update', [ch.port2]);
+  });
   async function refresh() {
     if (busy) return;
     busy = true;
@@ -6816,7 +6944,7 @@ let ptrRun = null;
     const jobs = Promise.all([refreshResults(), refreshSchedule(), syncCals(true), pullBrick(), sync.enabled && sync.currentUser() ? sync.syncNow() : null].map(p => Promise.resolve(p).catch(() => {})));
     jobs.then(() => queueRender());
     await Promise.race([jobs, wait(1000)]);
-    const reload = await Promise.race([update, wait(250).then(() => false)]);
+    const reload = await Promise.race([update, wait(250).then(() => false)]) && await getNew();
     await wait(Math.max(0, 600 - (Date.now() - t0))); // one beat, even when it's quick
     ptr.classList.add('done');
     if (reload) {
@@ -6905,7 +7033,7 @@ async function boot() {
       }
     } catch {}
   }
-  // Dev gets its own worker that only shows reminders (no offline copy, so edits show right away).
+  // Keeps a copy of the app on the phone, so it opens right away and works offline.
   if ('serviceWorker' in navigator) navigator.serviceWorker.register(DEV ? 'sw-dev.js' : 'sw.js').catch(() => {});
   try {
     if (DEMO) {

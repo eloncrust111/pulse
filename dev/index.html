@@ -21,14 +21,19 @@
     try { if (sessionStorage.getItem('pulseQuiet')) document.documentElement.classList.add('quiet'); } catch {}
     // Her last background color, so a reload never flashes white before the styles arrive.
     try { const bg = localStorage.getItem('pulseBg'); if (bg) document.documentElement.style.background = bg; } catch {}
+    // Her theme and colors from last time, so what shows while it opens already looks like hers.
+    try {
+      const r = JSON.parse(localStorage.getItem('pulseRoot') || 'null'), h = document.documentElement;
+      if (r) { if (r.t) h.dataset.theme = r.t; if (r.s) h.dataset.style = r.s; for (const k in r.v) h.style.setProperty(k, r.v[k]); }
+    } catch {}
     // ?demo installs as its own Home Screen app ("Pulse Demo") with sample data.
     if (new URLSearchParams(location.search).has('demo')) {
       document.getElementById('mf').href = 'manifest-demo.webmanifest';
       document.querySelector('meta[name="apple-mobile-web-app-title"]').content = 'Pulse Demo';
     }
   </script>
-  <link rel="stylesheet" href="styles.css?v=202612240404">
-  <link rel="stylesheet" href="look.css?v=202612240404" id="lookcss">
+  <link rel="stylesheet" href="styles.css?v=202612241514">
+  <link rel="stylesheet" href="look.css?v=202612241514" id="lookcss">
 </head>
 <body>
   <div id="app">
@@ -42,8 +47,18 @@
       <button data-act="tab" data-tab="trends"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Trends</button>
     </nav>
   </div>
+  <div id="boot" class="sk-wave" aria-hidden="true"></div>
+  <script>
+    // While Pulse opens: the screen as it looked last time, in plain shapes (saved by noteShape in app.js).
+    try {
+      const W = innerWidth, all = JSON.parse(localStorage.getItem('pulseShape') || '{}'), k = sessionStorage.getItem('pulseTab') || 'today', w = W - 32;
+      const list = (all.w === W && (all[k] || all.today)) || [[0, 16, 64, 40, 40, 20], [0, W - 116, 64, 100, 40, 20], [1, W / 2 - 70, 122, 140, 13, 6], [1, W / 2 - 38, 152, 76, 24, 12], [1, W / 2 - 30, 186, 60, 12, 6], [3, 16, 222, w, 250, 20], [2, 36, 246, 130, 130, 65],
+        ...[0, 1, 2].flatMap(i => [[1, 200, 262 + i * 34, 60, 12, 6], [1, W - 86, 262 + i * 34, 50, 12, 6]]), ...[0, 1, 2].map(i => [1, 36 + i * (w - 40) / 3, 410, (w - 40) / 3 - 14, 12, 6]), [3, 16, 488, w, 190, 20], [3, 16, 694, w, 120, 20]];
+      document.getElementById('boot').innerHTML = list.map(([t, x, y, w, h, r]) => `<i class="sk-${t}" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px;border-radius:${r}px${t === 2 ? `;border-width:${w * .085}px` : ''}"></i>`).join('');
+    } catch {}
+  </script>
   <div id="toast" role="status" aria-live="polite"></div>
   <div id="upright"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="19" y="8" width="26" height="48" rx="6"/><path d="M28.5 13.5h7"/></svg><div><b>Turn your phone upright</b><span>You'll be right where you left off.</span></div></div>
-  <script type="module" src="js/app.js?v=202612240404"></script>
+  <script type="module" src="js/app.js?v=202612241514"></script>
 </body>
 </html>

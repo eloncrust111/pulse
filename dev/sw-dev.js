@@ -1,8 +1,86 @@
-// Dev build only (never copied to the live app). Shows reminders from the
-// dev schedule; no offline cache, so every edit shows up right away.
+// The dev build's own worker (never copied to the live app; mkrel puts the top part in the live one).
 const NOTE = 'pulse-notify-dev';
-self.addEventListener('install', () => self.skipWaiting());
+// Pulse opens from the copy on the phone, so it's quick on bad wifi and works with none.
+// Each time it opens, it checks for a newer version in the background. A new one is downloaded
+// whole into its own box and only used the next time Pulse opens, so old and new never mix.
+const APP = 'pulse-dev-app-', META = 'pulse-dev-meta';
+const FILES = ['index.html', 'styles.css', 'look.css', 'fonts/geist.woff2', 'config.js', 'manifest.webmanifest', 'manifest-demo.webmanifest',
+  'js/app.js', 'js/db.js', 'js/util.js', 'js/charts.js', 'js/patterns.js', 'js/lookup.js', 'js/sync.js', 'js/share-image.js', 'js/games.js', 'js/health.js', 'js/notify.js', 'js/demo.js', 'js/story.js', 'js/scenes.js', 'js/tour.js',
+  'icons/icon-192.png', 'icons/apple-touch-icon.png', 'icons/favicon-32.png'];
+const CDN = ['cdn.jsdelivr.net', 'unpkg.com'], LIBS = 'pulse-libs';
+const BASE = new URL('./', self.location).href;
+
+const read = async k => { const r = await (await caches.open(META)).match(BASE + '~' + k); return r ? r.text() : null; };
+const write = async (k, v) => { const c = await caches.open(META); return v ? c.put(BASE + '~' + k, new Response(v)) : c.delete(BASE + '~' + k); };
+// A box counts only if every file is in it.
+const whole = async name => {
+  if (!name || !(await caches.has(name))) return false;
+  const have = new Set((await (await caches.open(name)).keys()).map(r => r.url));
+  return FILES.every(f => have.has(BASE + f));
+};
+let busy = null;
+function download() {
+  return busy ||= (async () => {
+    try {
+      const stamp = Date.now(), get = async f => {
+        const r = await fetch(`${BASE}${f}?v=${stamp}`, { cache: 'no-store' });
+        if (!r.ok) throw new Error(f + ' ' + r.status);
+        return r;
+      };
+      const html = await (await get('index.html')).text(), next = await read('next'), last = next || await read('current');
+      if (await whole(last) && await (await (await caches.open(last)).match(BASE + 'index.html')).text() === html) return next ? 'new' : 'same';
+      const name = APP + stamp, box = await caches.open(name);
+      try {
+        // Marked no-cache, so the browser's own short-term memory can't slip an old file in with the new ones.
+        await Promise.all(FILES.slice(1).map(async f => { const r = await get(f); return box.put(BASE + f, new Response(await r.blob(), { headers: { 'Content-Type': r.headers.get('Content-Type') || '', 'Cache-Control': 'no-cache' } })); }));
+        // Something newer went up while this was downloading: leave it for the next try.
+        if (await (await get('index.html')).text() !== html) throw new Error('changed');
+        await box.put(BASE + 'index.html', new Response(html, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' } }));
+      } catch (err) { await caches.delete(name); throw err; }
+      await write('next', name);
+      if (next) await caches.delete(next);
+      return 'new';
+    } finally { busy = null; }
+  })();
+}
+// Pulse is opening: switch to the newest whole copy first.
+async function openApp(req) {
+  try {
+    const next = await read('next'), old = await read('current');
+    if (next && await whole(next)) {
+      await write('current', next); await write('next');
+      if (old && old !== next) await caches.delete(old);
+    }
+  } catch {}
+  return await saved('index.html') || fetch(req);
+}
+async function saved(f) {
+  const name = await read('current');
+  return name && await caches.has(name) ? (await caches.open(name)).match(BASE + f) : undefined;
+}
+
+self.addEventListener('install', e => e.waitUntil(download().then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
+self.addEventListener('fetch', e => {
+  const req = e.request, url = new URL(req.url);
+  // Pull to refresh asks the server itself (?fresh=time).
+  if (req.method !== 'GET' || url.searchParams.has('fresh')) return;
+  if (url.href.startsWith(BASE)) {
+    const f = decodeURIComponent(url.href.slice(BASE.length).split(/[?#]/)[0]) || 'index.html';
+    if (req.mode === 'navigate') {
+      if (f !== 'index.html') return;
+      e.respondWith(openApp(req));
+      e.waitUntil(download().catch(() => {}));
+    } else if (FILES.includes(f)) e.respondWith(saved(f).catch(() => null).then(r => r || fetch(req)));
+  } else if (CDN.includes(url.hostname)) {
+    e.respondWith(caches.match(req).then(hit => hit || fetch(req).then(res => {
+      if (res.ok) { const copy = res.clone(); caches.open(LIBS).then(c => c.put(req, copy)); }
+      return res;
+    })));
+  }
+});
+// Pull to refresh found a newer version: get it now and say when it's ready.
+self.addEventListener('message', e => { if (e.data === 'update') e.waitUntil(download().catch(() => 'no').then(r => e.ports[0]?.postMessage(r))); });
 
 // ---------- notifications ----------
 // Pushes arrive empty; what to show comes from the schedule the app saved.

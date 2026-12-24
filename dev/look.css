@@ -811,7 +811,16 @@ html.short .cz-modes button { justify-content: center; padding: 9px 12px; }
 .todo-box::after { content: ""; position: absolute; inset: -9px; border-radius: 50%; }
 /* Small buttons keep their size but take taps from a few px around them. */
 .pr-tag, .pr-end, .pill-btn.sm, .wk-label { position: relative; }
-.pr-tag::after, .pr-end::after, .pill-btn.sm::after, .wk-label::after { content: ""; position: absolute; inset: -4px; }
+.pr-tag::after, .pr-end::after, .pill-btn.sm::after { content: ""; position: absolute; inset: -5px -4px; }
+/* Small buttons are easier to hit than they look: the tap area reaches past the edge, never into the next button. */
+:where(.icon-btn, .me-btn, .ask-pill, .top-btn, .link, .chip.sm, .seg button, .wk-label, .srch-clr, .snap-tick, .ver) { position: relative; }
+.icon-btn::after, .me-btn::after { content: ""; position: absolute; inset: -6px -4px; border-radius: 50%; }
+.sheet-head .icon-btn::after { inset: -8px; border-radius: 12px; }
+.ask-pill::after, .top-btn::after, button.link::after { content: ""; position: absolute; inset: -5px -4px; }
+.chip.sm::after { content: ""; position: absolute; inset: -4px; }
+.seg button::after { content: ""; position: absolute; inset: -5px 0; }
+.wk-label::after { content: ""; position: absolute; inset: -9px -4px; }
+.srch-clr::after, .snap-tick::after, .jp button::after { content: ""; position: absolute; inset: -10px; }
 
 /* her own color: a swatch / tone that opens the phone's color picker */
 .sw.own, .cz-tone.own { position: relative; overflow: hidden; cursor: pointer; }
@@ -1086,6 +1095,8 @@ body.noscroll .look-swap, body.noscroll .demo-tag { display: none; }
 .period-row { padding-left: 20px; padding-right: 20px; }
 /* no single word left alone on the last line */
 body { text-wrap: pretty; }
+/* every digit is the same width, so numbers hold still while they count */
+body { font-variant-numeric: tabular-nums; }
 /* small phones and the biggest text: tiles and buttons shrink their words a touch instead of breaking them */
 .sev, .action-grid, .body-card .btn-row { container-type: inline-size; }
 .sev { grid-template-columns: repeat(5, minmax(0, 1fr)); }
