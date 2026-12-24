@@ -75,11 +75,12 @@ export function hello(o) {
   el.querySelector('.hi-go').focus({ preventScroll: true });
 }
 
-// steps: [{ on, t, s, hint, when, win: [title, line], act, leave, enter, allow, float, extra, then }]
+// steps: [{ on, t, s, hint, when, win: [title, line], act, leave, enter, allow, float, btn, then }]
 //   on     what to light up (a selector, or a list to light as one); `at` aims the tap hint inside it
 //   when   true once she's done it; steps without it just have a Next button
 //   act    does it for her if she taps Next instead
-//   then   a second thing to do in the same spot, once the first is done
+//   float  nothing lit, the card just sits at the bottom (true, or a function while that depends)
+//   then   the next thing to do in the same step, once this one is done (it can have its own then)
 export function handsOn(o, steps, done) {
   if (document.querySelector('.try')) return;
   const el = document.createElement('div');
@@ -106,6 +107,7 @@ export function handsOn(o, steps, done) {
   addEventListener('resize', place);
   const eye = setInterval(() => { if (closed || moving) return; if (!won && st?.when?.()) win(); else place(); }, 120);
 
+  const floats = () => typeof st.float === 'function' ? st.float() : st.float;
   const spot = () => {
     const rs = [].concat(st?.on || []).map(s => document.querySelector(s)?.getBoundingClientRect()).filter(r => r?.width);
     if (!rs.length) return null;
@@ -121,11 +123,11 @@ export function handsOn(o, steps, done) {
       card.style.transform = `translateY(${Math.round(at0)}px)`;
       return;
     }
-    const s = spot(), open = o.open?.(), H = innerHeight, h = card.offsetHeight, m = 12;
-    const lit = s && !open && !st.float;
+    const s = spot(), open = o.open?.(), H = innerHeight, h = card.offsetHeight, m = 12, fl = floats();
+    const lit = s && !open && !fl;
     el.classList.toggle('lit', !!lit);
     // The card goes wherever there's room: under the spot, over it, or above the tab bar.
-    const box = open || (st.float ? null : s), floor = H - m - (o.floor?.() || 0);
+    const box = open || (fl ? null : s), floor = H - m - (o.floor?.() || 0);
     let top = floor - h;
     if (box) {
       const under = box.b + 18, over = box.t - 18 - h;
@@ -142,15 +144,15 @@ export function handsOn(o, steps, done) {
     const aim = !open && st.at && document.querySelector(st.at)?.getBoundingClientRect(), at = (aim && { l: aim.left, r: aim.right, t: aim.top, b: aim.bottom }) || open || s || { l: 0, r: innerWidth, t: H * .25, b: H * .55 };
     hint.style.transform = `translate(${(at.l + at.r) / 2}px, ${(at.t + at.b) / 2}px)`;
   }
-  const say = (t, s, extra = '', btn = 'Next', main = false) => {
-    body.innerHTML = `<b class="try-t">${t}</b>${s ? `<p>${s}</p>` : ''}${extra}<button class="try-next${main ? ' main' : ''}"><i></i><span>${btn}</span></button>`;
+  const say = (t, s, btn = 'Next', main = false) => {
+    body.innerHTML = `<b class="try-t">${t}</b>${s ? `<p>${s}</p>` : ''}<button class="try-next${main ? ' main' : ''}"><i></i><span>${btn}</span></button>`;
     if (!o.calm) [...body.children].forEach((x, j) => x.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 260, delay: j * 45, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' }));
   };
   function ask() {
     won = false; did = 0; clearTimeout(auto);
     hint.className = 'try-hint ' + (moving ? 'none' : st.hint || 'none');
     card.classList.remove('won');
-    say(st.t, st.s, st.extra?.() || '', st.when ? 'Show me' : st.btn || 'Next', !st.when);
+    say(st.t, st.s, st.btn || (st.when ? 'Show me' : 'Next'), !st.when || !!st.btn);
     last = ''; place();
   }
   // The card changes the moment she taps, however fast. The page catches up behind it, in order,
@@ -190,7 +192,7 @@ export function handsOn(o, steps, done) {
   async function win() {
     if (st.then) {
       const n = st.then;
-      st = { ...st, then: null, extra: null, enter: null, ...n }; o.buzz();
+      st = { ...st, then: null, enter: null, btn: null, ...n }; o.buzz();
       if (n.enter) { const mine = turn; moving = true; await n.enter(); if (closed || mine !== turn) return; moving = false; }
       return ask();
     }
@@ -198,7 +200,7 @@ export function handsOn(o, steps, done) {
     hint.className = 'try-hint none';
     dots[i]?.classList.add('got');
     o.buzz();
-    say(CHECK + st.win[0], st.win[1], '', 'Next', true);
+    say(CHECK + st.win[0], st.win[1], 'Next', true);
     card.classList.add('won');
     pop();
     last = ''; place();
@@ -228,8 +230,6 @@ export function handsOn(o, steps, done) {
   }
   card.addEventListener('click', e => {
     if (e.target.closest('.try-skip')) { o.buzz(); return next(); }
-    const x = e.target.closest('[data-pick]');
-    if (x) { const s = st; line = line.then(() => s.pick?.(x.dataset.pick)); card.querySelectorAll('[data-pick]').forEach(y => y.classList.toggle('on', y === x)); o.buzz(); return; }
     if (!e.target.closest('.try-next')) return;
     if (st.when && !won) { if (moving) want = true; else act(); return; }
     o.buzz(); next();

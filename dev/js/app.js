@@ -3359,10 +3359,11 @@ function tryItOut(name, calm) {
   const home = async () => { if (ui.tab !== 'today') { go('today', -1); await new Promise(r => setTimeout(r, calm ? 0 : 420)); } window.scrollTo(0, 0); };
   // Brings a card into view before it lights up.
   const show = sel => async () => { await home(); const t = $(sel); if (t) { t.style.scrollMarginTop = '90px'; t.scrollIntoView({ block: 'start' }); await new Promise(r => setTimeout(r, 60)); } };
-  let page0 = 0, freshed = false;
+  const czOpen = () => sheets.find(x => x.$('.cz-sheet'));
+  let page0 = 0, freshed = false, look0 = '', kept = false;
   handsOn({ calm, buzz,
     open: () => { const r = (FLIP && !FLIP.closing ? FLIP.card : $('.log-menu.on .lm-panel'))?.getBoundingClientRect(); return r ? { l: r.left, r: r.right, t: r.top, b: r.bottom } : null; },
-    floor: () => innerHeight - $('#nav').getBoundingClientRect().top,
+    floor: () => czOpen() ? 4 : innerHeight - $('#nav').getBoundingClientRect().top,
   }, [
     { on: '.hero', enter: home, allow: '.hero', hint: 'tap', t: 'Tap this card', s: 'Cards flip over now.', when: () => flipped('.hero'), act: () => acts.heroFlip(), leave: unflip, stay: 3200, win: ['Swish', 'Your goals are on the back.'] },
     { on: '.rings', at: '.rings .gr-ring', enter: show('.rings'), allow: '.rings', hint: 'tap', t: 'Now tap a ring', s: 'They flip too.', when: () => flipped('.card.rings') && ((page0 = FLIP.opts.pages.get()), true), act: () => $('.rings .gr')?.click(), leave: unflip,
@@ -3371,12 +3372,13 @@ function tryItOut(name, calm) {
     { float: true, enter: home, allow: '#main', hint: 'left', t: 'Swipe left', s: 'Slide between your tabs.', when: () => ui.tab !== 'today' && !TS.anims.length, act: () => go(navOrder()[navOrder().indexOf('today') + 1] || 'food', 1), win: ['Easy', 'Works on every tab.'] },
     { float: true, enter: () => { window.scrollTo(0, 0); freshed = false; }, allow: '#main', hint: 'down', t: 'Pull down, let go', s: 'That refreshes everything.', when: () => { if ($('.ptr.go')) freshed = true; return freshed && !$('.ptr.go:not(.done)'); }, act: () => ptrRun?.(), win: ['Fresh', 'Scores, schedule, calendars.'] },
     { on: ['.search-btn', '.ask-pill'], enter: home, t: 'Search and Ask Pulse', s: 'Find anything, or just ask. They\'re up here on every tab.', btn: 'Got it' },
-    { float: true, enter: home, t: 'Pick your look', s: 'Tap to try them on.', btn: 'Keep this one',
-      extra: () => `<div class="try-looks">${STYLES.filter(x => x[0] !== 'plain').map(([k, n]) => `<button data-pick="${k}" class="${styleOf(custom()) === k ? 'on' : ''}"><i class="cz-st-sw st-${k}"></i>${n}</button>`).join('')}</div>`,
-      pick: k => setCustom({ style: k }) },
-    { on: '.me-btn[data-act="tab"]', enter: home, allow: '.me-btn[data-act="tab"]', hint: 'tap', t: 'Now tap the gear', s: 'There\'s a lot more to change.', when: () => ui.tab === 'me', act: () => go('me'),
-      then: { on: '.cz-entry', hint: 'none', when: null, allow: null, t: 'This is Customize', s: 'Your colors, dark mode, bigger text and layout.', btn: 'Got it',
-        enter: async () => { const t = $('.cz-entry'); if (t) { t.style.scrollMarginTop = '90px'; t.scrollIntoView({ block: 'center' }); } await new Promise(r => setTimeout(r, calm ? 0 : 380)); } } },
+    // Picking a look happens in the real Customize, so she knows her way back to it.
+    { on: '.me-btn[data-act="tab"]', enter: home, allow: '.me-btn[data-act="tab"]', hint: 'tap', t: 'Now tap the gear', s: 'Let\'s pick your look.', when: () => ui.tab === 'me', act: () => go('me'), leave: () => czOpen()?.close(),
+      then: { on: '.cz-entry', allow: '.cz-entry', hint: 'tap', t: 'Tap Customize', s: 'Looks, colors and layout live here.', when: () => !!czOpen(), act: () => openCustomize(),
+        enter: async () => { const t = $('.cz-entry'); if (t) { t.style.scrollMarginTop = '90px'; t.scrollIntoView({ block: 'center' }); } await new Promise(r => setTimeout(r, calm ? 0 : 380)); },
+        then: { on: '.cz-styles', at: '.cz-style:not(.on)', allow: '.cz-styles', hint: 'tap', t: 'Pick your look', s: 'Tap one to try it on.', btn: 'Keep mine', when: () => kept || !czOpen() || styleOf(custom()) !== look0, act: () => { kept = true; },
+          enter: async () => { kept = false; look0 = styleOf(custom()); await new Promise(r => setTimeout(r, calm ? 60 : 380)); czOpen()?.$('.cz-styles').scrollIntoView({ block: 'center' }); await new Promise(r => setTimeout(r, 60)); },
+          then: { on: '.cz-entry', float: () => !!czOpen(), allow: '.cz-sheet', hint: 'none', t: 'Try them all', s: 'Colors, dark mode and layout are in here too.', btn: 'Done', when: () => !czOpen(), act: () => czOpen()?.close(), stay: 3200, win: ['Looks good', 'Come back here any time to change it.'] } } } },
   ], all => {
     for (const k in scrollMem) delete scrollMem[k];
     if (ui.tab !== 'today') go('today'); else window.scrollTo(0, 0);
