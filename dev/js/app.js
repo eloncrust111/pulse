@@ -3383,7 +3383,7 @@ function tryItOut(name, calm) {
     if (!all) return toast("Settings → What's new shows this again");
     finish({ name, calm, buzz, confetti: () => confetti(true) }, [
       ['ball', 'Game days', "Tap What's next for your timeline"], ['play', 'Your week', 'A new story every Sunday'],
-      ['grip', 'Your layout', 'Reorder buttons, cards and tabs'], ['plus', 'Add your own', 'Every list has an Other option'],
+      ['grip', 'Your layout', 'Move things around in Customize'], ['plus', 'Add your own', 'Every list has an Other option'],
       ['chart', 'Trends', 'Tap a number to see why'], ['todo', 'Reminders', 'Due dates, game-day water, refueling'],
     ].map(([ic, t, s]) => [icon(ic), t, s]));
   });

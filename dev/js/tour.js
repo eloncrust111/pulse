@@ -91,6 +91,7 @@ export function handsOn(o, steps, done) {
   document.documentElement.classList.add('try-lock');
   const q = s => el.querySelector(s), hole = q('.try-hole'), hint = q('.try-hint'), card = q('.try-card'), body = q('.try-body'), dots = [...el.querySelectorAll('.try-dots span')];
   let i = -1, st = null, won = false, closed = false, moving = false, auto = 0;
+  let turn = 0, line = Promise.resolve(), want = false, at0 = null, did = 0;
 
   // Only the thing she's trying (and the card) can be touched, so a stray tap can't open something else.
   const guard = e => {
@@ -114,6 +115,12 @@ export function handsOn(o, steps, done) {
   let last = '';
   function place() {
     if (!st) return;
+    // Between steps the card stays put (just never off the bottom) until the next spot is ready.
+    if (moving && at0 != null) {
+      at0 = Math.min(at0, innerHeight - 12 - (o.floor?.() || 0) - card.offsetHeight);
+      card.style.transform = `translateY(${Math.round(at0)}px)`;
+      return;
+    }
     const s = spot(), open = o.open?.(), H = innerHeight, h = card.offsetHeight, m = 12;
     const lit = s && !open && !st.float;
     el.classList.toggle('lit', !!lit);
@@ -126,7 +133,7 @@ export function handsOn(o, steps, done) {
     }
     const k = [s && [s.l, s.t, s.w, s.h].map(Math.round), Math.round(top), !!lit, !!open, won].join();
     if (k === last) return;
-    last = k;
+    last = k; at0 = top;
     card.style.transform = `translateY(${Math.round(top)}px)`;
     if (lit) {
       const p = 8, rad = Math.min(30, (parseFloat(getComputedStyle(document.querySelector([].concat(st.on)[0])).borderTopLeftRadius) || 16) + p);
@@ -140,34 +147,51 @@ export function handsOn(o, steps, done) {
     if (!o.calm) [...body.children].forEach((x, j) => x.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 260, delay: j * 45, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' }));
   };
   function ask() {
-    won = false; clearTimeout(auto);
-    hint.className = 'try-hint ' + (st.hint || 'none');
+    won = false; did = 0; clearTimeout(auto);
+    hint.className = 'try-hint ' + (moving ? 'none' : st.hint || 'none');
     card.classList.remove('won');
     say(st.t, st.s, st.extra?.() || '', st.when ? 'Show me' : st.btn || 'Next', !st.when);
     last = ''; place();
   }
-  async function next() {
-    if (moving || closed) return;
+  // The card changes the moment she taps, however fast. The page catches up behind it, in order,
+  // and anything she has already skipped past is never opened.
+  function next() {
+    if (closed) return;
     clearTimeout(auto);
-    moving = true;
-    if (st?.leave) await st.leave();
-    if (closed) return;
     dots[i]?.classList.add('got');
-    if (++i >= steps.length) return end(true);
-    st = steps[i];
-    // A spot that isn't on her screen (she hid that card) is skipped.
-    if (st.enter) await st.enter();
-    if (closed) return;
-    if (st.on && !spot()) { moving = false; return next(); }
-    dots[i]?.classList.add('on');
-    ask();
-    moving = false;
+    if (i + 1 >= steps.length) { i++; return end(true); }
+    const from = st, mine = ++turn;
+    st = steps[++i];
+    moving = true; won = false; want = false;
+    dots[i].classList.add('on');
+    const now = !st.on || spot();
+    if (now) ask();
+    line = line.then(async () => {
+      if (from?.leave) await from.leave();
+      if (closed || mine !== turn) return;
+      if (st.enter) await st.enter();
+      if (closed || mine !== turn) return;
+      // A spot that isn't on her screen (she hid that card) is skipped.
+      if (st.on && !spot()) return next();
+      moving = false;
+      if (!now) ask();
+      hint.className = 'try-hint ' + (st.hint || 'none');
+      last = ''; place();
+      if (want) act();
+    });
+  }
+  // "Show me" does it once. Tapping it again while it's happening would undo it or start it over.
+  function act() {
+    want = false;
+    if (did && performance.now() - did < 1500) return;
+    did = performance.now();
+    st.act?.();
   }
   async function win() {
     if (st.then) {
       const n = st.then;
       st = { ...st, then: null, extra: null, enter: null, ...n }; o.buzz();
-      if (n.enter) { moving = true; await n.enter(); moving = false; if (closed) return; }
+      if (n.enter) { const mine = turn; moving = true; await n.enter(); if (closed || mine !== turn) return; moving = false; }
       return ask();
     }
     won = true;
@@ -194,7 +218,8 @@ export function handsOn(o, steps, done) {
     if (closed) return;
     closed = true; clearTimeout(auto); clearInterval(eye);
     removeEventListener('keydown', key, true); removeEventListener('resize', place);
-    if (!all) await st?.leave?.();
+    await line;
+    await st?.leave?.();
     el.classList.add('out');
     await wait(o.calm ? 0 : 220);
     GUARDED.forEach(t => document.removeEventListener(t, guard, true));
@@ -202,11 +227,11 @@ export function handsOn(o, steps, done) {
     done(all);
   }
   card.addEventListener('click', e => {
-    if (e.target.closest('.try-skip')) return end(false);
+    if (e.target.closest('.try-skip')) { o.buzz(); return next(); }
     const x = e.target.closest('[data-pick]');
-    if (x) { st.pick?.(x.dataset.pick); card.querySelectorAll('[data-pick]').forEach(y => y.classList.toggle('on', y === x)); o.buzz(); return; }
-    if (!e.target.closest('.try-next') || moving) return;
-    if (st.when && !won) { if (st.act) st.act(); return; }
+    if (x) { const s = st; line = line.then(() => s.pick?.(x.dataset.pick)); card.querySelectorAll('[data-pick]').forEach(y => y.classList.toggle('on', y === x)); o.buzz(); return; }
+    if (!e.target.closest('.try-next')) return;
+    if (st.when && !won) { if (moving) want = true; else act(); return; }
     o.buzz(); next();
   });
   requestAnimationFrame(() => { el.classList.add('in'); next(); });
