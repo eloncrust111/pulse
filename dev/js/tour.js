@@ -163,8 +163,13 @@ export function handsOn(o, steps, done) {
     ask();
     moving = false;
   }
-  function win() {
-    if (st.then) { const n = st.then; st = { ...st, then: null, extra: null, ...n }; o.buzz(); return ask(); }
+  async function win() {
+    if (st.then) {
+      const n = st.then;
+      st = { ...st, then: null, extra: null, enter: null, ...n }; o.buzz();
+      if (n.enter) { moving = true; await n.enter(); moving = false; if (closed) return; }
+      return ask();
+    }
     won = true;
     hint.className = 'try-hint none';
     dots[i]?.classList.add('got');

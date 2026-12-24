@@ -3374,13 +3374,16 @@ function tryItOut(name, calm) {
     { float: true, enter: home, t: 'Pick your look', s: 'Tap to try them on.', btn: 'Keep this one',
       extra: () => `<div class="try-looks">${STYLES.filter(x => x[0] !== 'plain').map(([k, n]) => `<button data-pick="${k}" class="${styleOf(custom()) === k ? 'on' : ''}"><i class="cz-st-sw st-${k}"></i>${n}</button>`).join('')}</div>`,
       pick: k => setCustom({ style: k }) },
+    { on: '.me-btn[data-act="tab"]', enter: home, allow: '.me-btn[data-act="tab"]', hint: 'tap', t: 'Now tap the gear', s: 'There\'s a lot more to change.', when: () => ui.tab === 'me', act: () => go('me'),
+      then: { on: '.cz-entry', hint: 'none', when: null, allow: null, t: 'This is Customize', s: 'Your colors, dark mode, bigger text and layout.', btn: 'Got it',
+        enter: async () => { const t = $('.cz-entry'); if (t) { t.style.scrollMarginTop = '90px'; t.scrollIntoView({ block: 'center' }); } await new Promise(r => setTimeout(r, calm ? 0 : 380)); } } },
   ], all => {
     for (const k in scrollMem) delete scrollMem[k];
     if (ui.tab !== 'today') go('today'); else window.scrollTo(0, 0);
     if (!all) return toast("Settings → What's new shows this again");
     finish({ name, calm, buzz, confetti: () => confetti(true) }, [
       ['ball', 'Game days', "Tap What's next for your timeline"], ['play', 'Your week', 'A new story every Sunday'],
-      ['palette', 'Make it yours', 'Colors, bigger text and layout in Customize'], ['plus', 'Add your own', 'Every list has an Other option'],
+      ['grip', 'Your layout', 'Reorder buttons, cards and tabs'], ['plus', 'Add your own', 'Every list has an Other option'],
       ['chart', 'Trends', 'Tap a number to see why'], ['todo', 'Reminders', 'Due dates, game-day water, refueling'],
     ].map(([ic, t, s]) => [icon(ic), t, s]));
   });
