@@ -1097,6 +1097,8 @@ body.noscroll .demo-tag { display: none; }
 body { text-wrap: pretty; }
 /* every digit is the same width, so numbers hold still while they count */
 body { font-variant-numeric: tabular-nums; }
+/* but not the big showpiece numbers: her 11 and a final score sit close together */
+.splash, .hi, .winscreen { font-variant-numeric: normal; }
 /* small phones and the biggest text: tiles and buttons shrink their words a touch instead of breaking them */
 .sev, .action-grid, .body-card .btn-row { container-type: inline-size; }
 .sev { grid-template-columns: repeat(5, minmax(0, 1fr)); }
