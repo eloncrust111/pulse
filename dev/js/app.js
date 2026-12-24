@@ -314,21 +314,22 @@ const thumb = (photo, fallback) => photo ? `<img class="thumb" src="${photo}" al
 const MEAL_IC = { breakfast: ['sun', 'break'], lunch: ['bowl', 'lunch'], dinner: ['utensils', 'dinner'], snack: ['food', 'snack'] };
 const IC = {
   camera: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
-  barcode: '<path d="M4 5v14M7 5v14M11 5v14M14 5v14M18 5v14M20 5v14"/>',
+  barcode: '<path d="M3.5 8V5.5a1.5 1.5 0 0 1 1.5-1.5h2.5M16.5 4H19a1.5 1.5 0 0 1 1.5 1.5V8M20.5 16v2.5A1.5 1.5 0 0 1 19 20h-2.5M7.5 20H5a1.5 1.5 0 0 1-1.5-1.5V16M7.5 8.5v7M10.5 8.5v7M13.5 8.5v7M16.5 8.5v7"/>',
+  ban: '<circle cx="12" cy="12" r="9"/><path d="m5.7 5.7 12.6 12.6"/>',
   search: '<circle cx="11" cy="11" r="6"/><path d="m20 20-4.5-4.5"/>',
   bolt: '<path d="M13 3 5 14h6l-1 7 8-11h-6z"/>',
   calendar: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>',
   food: '<path d="M12 6.5c-1.5-2-5-2.2-6.6-.3-2.2 2.6-1 8.2 1.7 11.3 1.3 1.5 2.9 2.2 4.9 1.2 2 1 3.6.3 4.9-1.2 2.7-3.1 3.9-8.7 1.7-11.3C17 4.3 13.5 4.5 12 6.5zM12 6.5c0-1.8.9-3.2 2.6-3.7"/>',
   water: '<path d="M12 2.7s6 6.1 6 11.3a6 6 0 0 1-12 0C6 8.8 12 2.7 12 2.7z"/>',
   sleep: '<path d="M20 14.5A8 8 0 1 1 9.5 4 6.5 6.5 0 0 0 20 14.5z"/>',
-  meds: '<path d="M10.5 20.5 3.5 13.5a5 5 0 0 1 7-7l7 7a5 5 0 0 1-7 7zM8.5 8.5l7 7"/>',
+  meds: '<g transform="translate(1.5 -1.5)"><path d="M10.5 20.5 3.5 13.5a5 5 0 0 1 7-7l7 7a5 5 0 0 1-7 7zM8.5 8.5l7 7"/></g>',
   train: '<path d="M6 7v10M18 7v10M3 10v4M21 10v4M6 12h12"/>',
   hurt: '<path d="M18.5 5.5a3.5 3.5 0 0 0-5 0l-8 8a3.5 3.5 0 0 0 5 5l8-8a3.5 3.5 0 0 0 0-5zM10 10h.01M14 14h.01M12 12h.01"/>',
   gut: '<path d="M4 11h16a8 8 0 0 1-16 0zM9 7c0-1 1-1 1-2.5M14 7c0-1 1-1 1-2.5"/>',
   feel: '<path d="M3 12h4l2-5 4 10 2-5h6"/>',
   journal: '<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h11"/>',
   todo: '<circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.5 2.5 4.5-5"/>',
-  protein: '<path d="M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10M17 21V3c-2.2 0-3.5 2.5-3.5 6v4H17"/>',
+  protein: '<g transform="translate(1 0)"><path d="M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10M17 21V3c-2.2 0-3.5 2.5-3.5 6v4H17"/></g>',
   ball: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3v18M5.6 5.6c3.5 3.5 3.5 9.3 0 12.8M18.4 5.6c-3.5 3.5-3.5 9.3 0 12.8"/>',
   chart: '<path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
@@ -337,7 +338,7 @@ const IC = {
   check: '<path d="m5 12.5 4.5 4.5L19 7"/>',
   x: '<path d="M6 6l12 12M18 6 6 18"/>',
   star: '<path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/>',
-  play: '<path d="M8 5.5v13l10.5-6.5z"/>',
+  play: '<g transform="translate(-0.8 0)"><path d="M8 5.5v13l10.5-6.5z"/></g>',
   up: '<path d="m6 15 6-6 6 6"/>', down: '<path d="m6 9 6 6 6-6"/>', chevup: '<path d="m6 15 6-6 6 6"/>',
   refresh: '<path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v4h-4"/>',
   arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
@@ -350,7 +351,7 @@ const IC = {
   eyeoff: '<path d="M4 4l16 16M9.9 5.7A9.9 9.9 0 0 1 12 5.5c6 0 9.5 6.5 9.5 6.5a17 17 0 0 1-2.6 3.4M6.3 7.6A16 16 0 0 0 2.5 12s3.5 6.5 9.5 6.5c1.4 0 2.7-.3 3.8-.9M10 10a2.8 2.8 0 0 0 4 4"/>',
   leaf: '<path d="M5 19c0-8 5-14 15-15 0 9-5 15-13 15zM5 19l7-7"/>',
   bowl: '<path d="M3 11h18a9 9 0 0 1-18 0zM7.5 7.5c0-1 1-1.5 1-2.5M12 7.5c0-1 1-1.5 1-2.5M16.5 7.5c0-1 1-1.5 1-2.5"/>',
-  utensils: '<path d="M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10M17 21V3c-2.2 0-3.5 2.5-3.5 6v4H17"/>',
+  utensils: '<g transform="translate(1 0)"><path d="M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10M17 21V3c-2.2 0-3.5 2.5-3.5 6v4H17"/></g>',
   egg: '<path d="M12 3c3.5 0 6.5 5.4 6.5 10a6.5 6.5 0 0 1-13 0C5.5 8.4 8.5 3 12 3z"/>',
   fish: '<path d="M3 12c3-4.5 7-6 11-6 3 0 5 2 6.5 6-1.5 4-3.5 6-6.5 6-4 0-8-1.5-11-6zM3 12l-1-3M3 12l-1 3M16 10.5h.01"/>',
   drumstick: '<path d="M15.5 4.5a4.5 4.5 0 0 1 0 9l-2 .2-4.7 4.7a2 2 0 1 1-2.8-2.8l4.7-4.7.2-2a4.5 4.5 0 0 1 4.6-4.4z"/>',
@@ -360,20 +361,20 @@ const IC = {
   nut: '<path d="M12 3c3 0 5 2.5 5 5 0 1.5-.8 2.5-.8 4s.8 2.5.8 4c0 2.5-2 5-5 5s-5-2.5-5-5c0-1.5.8-2.5.8-4S7 9.5 7 8c0-2.5 2-5 5-5zM9.5 8h5M9.5 16h5"/>',
   brick: '<rect x="3.5" y="3.5" width="17" height="17" rx="5"/><path d="M7.5 10V8.5a1 1 0 0 1 1-1H10M14 7.5h1.5a1 1 0 0 1 1 1V10M16.5 14v1.5a1 1 0 0 1-1 1H14M10 16.5H8.5a1 1 0 0 1-1-1V14"/>',
   flower: '<circle cx="12" cy="12" r="2.5"/><path d="M12 9.5a3 3 0 1 1 3-3M14.5 12a3 3 0 1 1 3 3M12 14.5a3 3 0 1 1-3 3M9.5 12a3 3 0 1 1-3-3"/>',
-  bell: '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20a2 2 0 0 0 4 0"/>',
-  heart: '<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>',
+  bell: '<g transform="translate(0 -1)"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20a2 2 0 0 0 4 0"/></g>',
+  heart: '<g transform="translate(0 -0.8)"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></g>',
   box: '<path d="M4 8h16v11a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1zM3 5h18v3H3zM10 12h4"/>',
   watch: '<rect x="6" y="6" width="12" height="12" rx="3"/><path d="M9 6l.5-3h5l.5 3M9 18l.5 3h5l.5-3M12 9.5V12l1.5 1.5"/>',
   bulb: '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/>',
   scale: '<path d="M12 4v16M7 20h10M5 8h14M5 8l-2.5 6a3 3 0 0 0 5 0zM19 8l-2.5 6a3 3 0 0 0 5 0z"/>',
-  tool: '<path d="M14.7 6.3a4 4 0 0 0-5.4 5.2L3.5 17.3a1.4 1.4 0 0 0 2 2l5.8-5.8a4 4 0 0 0 5.2-5.4l-2.3 2.3-2-.4-.4-2z"/>',
+  tool: '<g transform="translate(2 -0.8)"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.2L3.5 17.3a1.4 1.4 0 0 0 2 2l5.8-5.8a4 4 0 0 0 5.2-5.4l-2.3 2.3-2-.4-.4-2z"/></g>',
   wheat: '<path d="M12 21V9M12 13c-2.5 0-4-1.5-4-4 2.5 0 4 1.5 4 4zM12 13c2.5 0 4-1.5 4-4-2.5 0-4 1.5-4 4zM12 17c-2.5 0-4-1.5-4-4 2.5 0 4 1.5 4 4zM12 17c2.5 0 4-1.5 4-4-2.5 0-4 1.5-4 4zM12 9c-1.4-1-1.4-3 0-5 1.4 2 1.4 4 0 5z"/>',
-  flame: '<path d="M12 21a6 6 0 0 0 6-6c0-4-3-5.5-4-9-2 2-3 3.5-3 5.5-1-.5-1.5-1.5-1.5-2.5C8 10.5 6 12.5 6 15a6 6 0 0 0 6 6z"/>',
+  flame: '<g transform="translate(0 -1.5)"><path d="M12 21a6 6 0 0 0 6-6c0-4-3-5.5-4-9-2 2-3 3.5-3 5.5-1-.5-1.5-1.5-1.5-2.5C8 10.5 6 12.5 6 15a6 6 0 0 0 6 6z"/></g>',
   battery: '<rect x="3" y="7" width="16" height="10" rx="2"/><path d="M21 11v2M7 10v4M10.5 10v4"/>',
   bed: '<path d="M3 18V7M3 13h18v5M21 13v-2a3 3 0 0 0-3-3h-7v5M6.5 11a1.5 1.5 0 1 0 0-.01"/>',
   sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/>',
   target: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
-  steps: '<path d="M8 14c-2 0-3-2-3-5s1.5-5 3-5 3 2 3 5-1 5-3 5zM16 20c-2 0-3-2-3-5s1-5 3-5 3 2 3 5-1 5-3 5zM6 17h4M14 23h4"/>',
+  steps: '<g transform="translate(0 -1.5)"><path d="M8 14c-2 0-3-2-3-5s1.5-5 3-5 3 2 3 5-1 5-3 5zM16 20c-2 0-3-2-3-5s1-5 3-5 3 2 3 5-1 5-3 5zM6 17h4M14 23h4"/></g>',
   clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
   alert: '<path d="M12 3 2 20h20zM12 10v4M12 17h.01"/>',
   phone: '<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/>',
@@ -388,7 +389,7 @@ const EMO_IC = { '📚': 'todo', '💜': 'heart', '💚': 'heart', '🫀': 'hear
   '🔋': 'battery', '💧': 'water', '📊': 'chart', '📅': 'calendar', '🗓️': 'calendar', '⏰': 'clock', '⏱️': 'clock', '💡': 'bulb', '⚠️': 'alert',
   '✅': 'todo', '🔔': 'bell', '🌸': 'flower', '📓': 'journal', '💊': 'meds', '🩹': 'hurt', '🔍': 'search', '🔎': 'search', '🥡': 'box', '🥛': 'food', '⌚': 'watch',
   '🌾': 'wheat', '🛠️': 'tool', '📈': 'chart', '📉': 'chart', '🧭': 'target', '⚙️': 'gear', '🔗': 'calendar', '📸': 'camera', '📷': 'camera',
-  '🧪': 'meds', '😵‍💫': 'feel', '🤢': 'gut', '🍽️': 'food', '🏆': 'trophy', '🍳': 'sun', '🥗': 'bowl', '🍝': 'utensils', '🍎': 'food', '📷': 'camera', '🥫': 'cup', '▦': 'barcode', '🔒': 'lock', '🎨': 'palette', '🔔': 'bell', '🔕': 'bell', '🍞': 'wheat', '🥩': 'drumstick', '🍗': 'drumstick', '🥛': 'milk', '🎯': 'target', '✨': 'spark', '💊': 'meds', '📓': 'journal', '🎒': 'box', '🧠': 'spark', '🥦': 'leaf', '🧈': 'nut', '🎙': 'mic', '📄': 'doc', '🕒': 'clock', '📝': 'pencil' };
+  '🧪': 'meds', '😵‍💫': 'feel', '🤢': 'gut', '🍽️': 'food', '🏆': 'trophy', '🍳': 'sun', '🥗': 'bowl', '🍝': 'utensils', '🍎': 'food', '📷': 'camera', '🥫': 'cup', '▦': 'barcode', '🔒': 'lock', '🎨': 'palette', '🔔': 'bell', '🔕': 'bell', '🍞': 'wheat', '🥩': 'drumstick', '🍗': 'drumstick', '🥛': 'milk', '🎯': 'target', '✨': 'spark', '💊': 'meds', '📓': 'journal', '🎒': 'box', '🧠': 'spark', '🥦': 'leaf', '🧈': 'nut', '🎙': 'mic', '📄': 'doc', '🕒': 'clock', '📝': 'pencil', '🚫': 'ban', '📏': 'info' };
 // Symbols Geist doesn't draw (the phone would fall back to its own font): drawn
 // icons or plain characters instead, everywhere, toasts and the story included.
 const GLYPH = { '✓': 'check', '✔': 'check', '✕': 'x', '✖': 'x', '★': 'star', '⭐': 'star', '▶': 'play', '▲': 'up', '▼': 'down', '↺': 'refresh', '↻': 'refresh',
@@ -531,7 +532,7 @@ function gfStatus(kind, obj) {
   if (!st.length) return '';
   return st.includes('no') ? 'no' : st.includes('maybe') ? 'maybe' : st.every(s => s === 'yes') ? 'yes' : '';
 }
-const gfPicker = cur => `<div class="gf-pick">${['yes', 'maybe', 'no', ''].map(k => `<button class="${(cur || '') === k ? 'on ' + GF[k].cls : ''}" data-x="gf" data-v="${k}">${GF[k].b}<span>${k === 'yes' ? 'Gluten-free' : k === 'maybe' ? 'May contain' : k === 'no' ? 'Has gluten' : 'Not sure'}</span></button>`).join('')}</div>`;
+const gfPicker = cur => `<div class="gf-pick">${['yes', 'maybe', 'no', ''].map(k => `<button class="${(cur || '') === k ? 'on ' + GF[k].cls : ''}" data-x="gf" data-v="${k}"><i class="gf-i">${GF[k].b}</i><span>${k === 'yes' ? 'Gluten-free' : k === 'maybe' ? 'May contain' : k === 'no' ? 'Has gluten' : 'Not sure'}</span></button>`).join('')}</div>`;
 const looksGlutenish = obj => guessTags(obj?.name || '').includes('Gluten');
 function gfBadge(kind, obj) {
   if (!gfOn()) return '';
@@ -1688,7 +1689,7 @@ function screenPlan() {
     ${planHero(days)}
     ${days.map(planDay).join('')}
     <div class="btn-row mt"><button class="btn soft grow" data-act="eventEdit">＋ Event</button><button class="btn primary grow" data-act="todoEdit">＋ To-do</button></div>
-    <div class="btn-col mt"><button class="btn soft cal-link-btn" data-act="calLinks">🔗 ${calLinks().length ? `Linked calendars (${calLinks().length})` : 'Link Teamworks or school calendar'}</button><button class="btn soft" data-act="games">🏀 Games</button></div>
+    <div class="btn-col mt"><button class="btn soft cal-link-btn" data-act="calLinks">🔗 ${calLinks().length ? `Linked calendars (${calLinks().length})` : 'Link team or school calendar'}</button><button class="btn soft" data-act="games">🏀 Games</button></div>
   </div>
   <div class="spacer"></div>`;
 }
@@ -2037,7 +2038,9 @@ function gameTime(g, short = false) {
   const at = gameAt(g), gz = gameZone(g), mine = here();
   if (!gz || zoneName(gz, at) === zoneName(mine, at)) return fmtTime(g.time);
   const there = `${clockIn(at, gz)} ${zoneName(gz, at)}`;
-  return short ? there : `${there} · ${fmtTime(g.time)} your time`;
+  // each time stays in one piece when the line wraps
+  const whole = x => x.replace(/\s/g, '\u00a0');
+  return short ? there : `${whole(there + ' ·')} ${whole(fmtTime(g.time) + ' your time')}`;
 }
 // Back from a trip: the phone's zone changed while the app slept, so re-time everything.
 let lastZone = here();
@@ -2322,7 +2325,7 @@ function sleepCard(date, day) {
 function tonightRow(date, p) {
   const short = p.sleep < p.need.min - 15;
   return `<button class="tonight" data-act="sleepPlan" data-d="${date}">
-    <span class="grow">${date === dateStr() ? 'Tonight' : fmtDay(date)}: bed by <b class="nw">${fmtTime(p.bed)}</b> · <span class="nw">up at ${fmtTime(p.wake)}</span>
+    <span class="grow">${date === dateStr() ? 'Tonight' : fmtDay(date)}: bed by <span class="nw"><b>${fmtTime(p.bed)}</b> ·</span> <span class="nw">up at ${fmtTime(p.wake)}</span>
     <div class="muted tiny">${p.why === 'game' && short && p.sleep < 420
       // A late tip-off means a short night no matter what; say so plainly instead of a scary gap.
       ? `🏀 Late game, so a short night: ${fmtSleep(p.sleep)} of the ${fmtSleep(p.need.min)} you need. Sleep in or nap tomorrow if you can.`
@@ -2777,7 +2780,7 @@ function readiness(date) {
     { cls: 'red', t: 'Take it easier', d: rotateDaily('rd-r', ['Skip the extras. Fuel, fluids, early bed.', 'Your body is asking for an easy one. Eat well and get to bed early.', 'Recovery day energy. Extra water and a real dinner help most.', 'Go easy where you can today, and keep the fuel coming.']) },
     { cls: 'yellow', t: 'Steady', d: rotateDaily('rd-y', ['Normal day. No need for extra.', 'A regular day. Keep doing your thing.', 'Middle of the road today. Fuel and sleep keep it there.', 'Solid enough. Nothing extra needed.']) },
     { cls: 'green', t: 'Ready to go', d: rotateDaily('rd-g', ['Good day to push it.', 'You\'re recovered. Make it count.', 'Body\'s ready. Good day for a hard session.', 'Green light today.', 'Fully charged. Go get it.']) }][level];
-  return { ...L, facts, game: game && !game.result ? `🏀 Carbs every meal + a GF snack 2–3 hrs before tip.` : '' };
+  return { ...L, facts, game: game && !game.result ? `🏀 Carbs every meal + a GF snack 2 to 3 hrs before tip.` : '' };
 }
 function readinessCard(date) {
   if (date !== dateStr()) return '';
@@ -3228,7 +3231,7 @@ function openAsk(q = '') {
   const s = openSheet({
     title: NEWLOOK ? `${icon('askp')} Ask Pulse` : '✨ Ask Pulse', full: true,
     body: `<div id="chat" class="chat"></div>`,
-    footer: `<form class="ask-form" id="af"><button type="button" class="btn ghost mic" data-x="mic" aria-label="Talk"><svg class="mic-ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/></svg></button><input id="aq" placeholder="Ask about your sleep, food, stomach…" autocomplete="off" enterkeyhint="send"><button class="btn primary" aria-label="Send">↑</button></form>`,
+    footer: `<form class="ask-form" id="af"><button type="button" class="btn ghost mic" data-x="mic" aria-label="Talk"><svg class="mic-ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/></svg></button><input id="aq" placeholder="Ask anything…" autocomplete="off" enterkeyhint="send"><button class="btn primary" aria-label="Send">↑</button></form>`,
   });
   // Mic: voice typing into the box; she still taps send. Without speech support
   // (some home-screen apps) the keyboard's own dictation does the same.
@@ -3604,7 +3607,7 @@ function openPrep({ recipe = null, prep = null }) {
     const { n, g } = read();
     if (!(g > 0)) return toast('Add the total weight in grams');
     const per = info ? scale(info.total, 1 / g) : scale(p.per, p.totalG / g);
-    Object.assign(p, { containers: n, totalG: g, gramsEach: g / n, per, madeOn: s.$('#pd').value || p.madeOn,
+    Object.assign(p, { containers: n, totalG: g, gramsEach: g / n, per, madeOn: okDay(s.$('#pd').value) || p.madeOn,
       left: prep ? Math.max(0, num(s.$('#pl').value)) : n });
     db.put('preps', p);
     s.close();
@@ -3912,7 +3915,7 @@ function screenTrends() {
     ${feelTrends(dates)}
     ${gutTrends(dates)}
     ${cycleTrends()}
-    <button class="btn soft full" data-act="shareImg">📸 Save a summary to Photos</button>
+    <button class="btn soft full" data-act="shareImg">📸 Save summary to Photos</button>
   </div>`;
 }
 
@@ -3949,7 +3952,7 @@ function openWeight(date = dateStr()) {
     footer: `<button class="btn ghost" data-x="close">Cancel</button><button class="btn primary grow" data-x="save">Save</button>`,
   });
   s.on('click', '[data-x="save"]', () => {
-    const w = optNum(s.$('#wv').value), d = s.$('#wd').value || date;
+    const w = optNum(s.$('#wv').value), d = okDay(s.$('#wd').value) || date;
     if (!(w > 0)) return toast('Type your weight');
     db.put('days', { ...(db.get('days', d) || { id: d, date: d }), weight: w });
     s.close(); toast('Saved');
@@ -3966,13 +3969,13 @@ function gutTrends(dates) {
   inRange.forEach(e => (e.symptoms || []).forEach(s => sym.set(s, (sym.get(s) || 0) + 1)));
   return `<section class="card gut-trends">
     <div class="card-head"><h3>${lab('🔍', 'search')}Digestion patterns</h3></div>
-    <div class="big-stats"><div><b>${inRange.length}</b><span>episodes this range</span></div><div><b>${inRange.length ? (inRange.reduce((s, e) => s + e.severity, 0) / inRange.length).toFixed(1) : '–'}</b><span>avg severity /5</span></div><div><b>${new Set(inRange.map(e => e.date)).size}</b><span>days affected</span></div></div>
+    <div class="big-stats"><div><b>${inRange.length}</b><span>episodes</span></div><div><b>${inRange.length ? (inRange.reduce((s, e) => s + e.severity, 0) / inRange.length).toFixed(1) : '–'}</b><span>avg severity /5</span></div><div><b>${new Set(inRange.map(e => e.date)).size}</b><span>days affected</span></div></div>
     ${sym.size ? `<p class="small">Most common: ${[...sym.entries()].sort((x, y) => y[1] - x[1]).slice(0, 3).map(s => `<b>${esc(s[0])}</b> (${s[1]})`).join(', ')}</p>` : ''}
     ${gutTiming(all)}
     ${periodShare(all, 'stomach logs') ? `<div class="facts">${periodShare(all, 'stomach logs')}</div>` : ''}
     ${a.episodes < 3 ? `<p class="muted small">After 3 stomach logs, this points out possible trigger foods.</p>` : `
-      <div class="win">Look at food eaten within
-        ${[4, 12, 24].map(w => `<button class="chip sm ${ui.gutWindow === w ? 'on' : ''}" data-act="gutWin" data-w="${w}">${w}h</button>`).join('')} before it hurt</div>
+      <div class="win"><span class="grow">How far back to look</span>
+        ${[4, 12, 24].map(w => `<button class="chip sm ${ui.gutWindow === w ? 'on' : ''}" data-act="gutWin" data-w="${w}">${w}h</button>`).join('')}</div>
       <p class="muted small">Normally, ${pct(a.base)} of what you eat is followed by stomach trouble within ${ui.gutWindow}h.</p>
       ${a.foods.length ? `<h4>Possible triggers</h4>${a.foods.map(f => `<div class="suspect"><div><b>${esc(f.name)}</b><div class="muted tiny">Eaten ${f.eaten}× · trouble after ${f.hit} of them</div></div><span class="badge">${pct(f.rate)}</span></div>`).join('')}`
         : `<p class="small">No clear trigger foods yet. Keep logging 👍</p>`}
@@ -3980,7 +3983,7 @@ function gutTrends(dates) {
       ${a.safe.length ? `<h4>Seem safe for you</h4><div class="chips">${a.safe.map(s => `<span class="chip sm safechip">${esc(s.name)}</span>`).join('')}</div>` : ''}
       ${gutDays()}
       <p class="muted tiny">These are patterns, not a diagnosis. Food types are guessed from names unless you tag the food yourself. Talk to a dietitian or doctor about anything persistent.</p>`}
-    <div class="btn-row"><button class="btn soft grow" data-act="gutHistory">All stomach logs</button><button class="btn soft grow" data-act="report">📄 Share report</button></div>
+    <div class="btn-row"><button class="btn soft grow" data-act="gutHistory">All logs</button><button class="btn soft grow" data-act="report">Share report</button></div>
   </section>`;
 }
 
@@ -4066,7 +4069,7 @@ function screenMe() {
       ${OWNER?.glutenFree ? '' : switchRow('glutenFree', '🌾 I eat gluten-free', 'Flags foods and recipes that contain or may contain gluten.')}
       ${switchRow('showWeight', '⚖️ Show body weight', 'Off by default. Adds a weight card to Body.')}
       ${switchRow('showPeriod', '🌸 Period tracking', 'A small row in Body. It never shows up on summary images.', true)}
-      <div class="kv-row"><span>🌙 Sleep goal<div class="muted tiny">Bedtime each night works back from this</div></span><select class="time-in" data-change="sleepGoal" aria-label="Sleep goal">${[420, 450, 480, 510, 540, 570, 600].map(m => `<option value="${m}" ${m === sleepGoal() ? 'selected' : ''}>${fmtSleep(m)}</option>`).join('')}</select></div>
+      <div class="kv-row goal-row"><span>🌙 Sleep goal<div class="muted tiny">Bedtime each night works back from this</div></span><select class="time-in" data-change="sleepGoal" aria-label="Sleep goal">${[420, 450, 480, 510, 540, 570, 600].map(m => `<option value="${m}" ${m === sleepGoal() ? 'selected' : ''}>${fmtSleep(m)}</option>`).join('')}</select></div>
       <button class="btn soft full mt" data-act="wakeTimes">⏰ Usual wake-up times</button>
       <button class="btn soft full mt" data-act="editMeds">💊 Edit meds & vitamins</button>
     </section>
@@ -4078,7 +4081,7 @@ function screenMe() {
       <div class="grid2">${gi('cal', 'Calories', 'cal')}${gi('p', 'Protein', 'g')}${gi('water', 'Water', 'oz')}${OPTIONAL_MACROS.filter(([k]) => tracks(k)).map(([k, l]) => gi(k, l, 'g')).join('')}</div>
       <div class="chip-row">${OPTIONAL_MACROS.map(([k, l]) => `<button class="chip ${tracks(k) ? 'on' : ''}" data-act="trackTog" data-k="${k}">${NEWLOOK ? icon(tracks(k) ? 'check' : 'plus') : tracks(k) ? '✓ ' : '＋ '}${l}</button>`).join('')}</div>
       <p class="muted tiny">${p.goalsGuess ? "These are Pulse's starting point. Swap in your dietitian's numbers when you have them." :'Use targets from your dietitian or coach. Changes save automatically.'}</p>
-      ${tracks('c') || tracks('f') ? `<button class="btn soft full" data-act="calcMacros">Fill fat & carbs from my calories + protein</button>` : ''}
+      ${tracks('c') || tracks('f') ? `<button class="btn soft full" data-act="calcMacros">Work out fat & carbs for me</button>` : ''}
     </section>
 
     <section class="card">
@@ -4095,7 +4098,7 @@ function screenMe() {
       <div class="btn-col">
         <button class="btn soft" data-act="backup">${NEWLOOK ? icon('download') : '⬇︎'} Download backup</button>
         <label class="btn soft">${NEWLOOK ? icon('upload') : '⬆︎'} Restore from backup<input type="file" accept=".json,application/json" hidden data-change="restore"></label>
-        <button class="btn soft" data-act="shareImg">📸 Save a summary to Photos</button>
+        <button class="btn soft" data-act="shareImg">📸 Save summary to Photos</button>
       </div>
       <p class="muted tiny">${plural(db.list('foods').length, 'food')} · ${plural(db.list('recipes').length, 'recipe')} · ${plural(new Set(db.list('entries').map(e => e.date)).size, 'day')} logged</p>
     </section>
@@ -5037,8 +5040,8 @@ function scanFlow({ onFood }) {
   let stop = null;
   const s = openSheet({
     title: 'Scan barcode',
-    body: `<div id="reader" class="reader"></div><p class="muted small center" id="scanMsg">Starting camera…</p>
-      <div class="field"><label>Or type the barcode number</label><div class="inline"><input id="bc" inputmode="numeric" placeholder="e.g. 0894700010045"><button class="btn primary" data-x="go">Look up</button></div></div>`,
+    body: `<div class="reader" id="readBox"><span class="reader-wait">${icon('barcode')}</span><div id="reader"></div><div class="reader-frame"><i></i><i></i><i></i><i></i></div></div><p class="muted small center" id="scanMsg">Starting camera…</p>
+      <div class="field"><label for="bc" id="bcl">Or type the barcode number</label><div class="inline"><input id="bc" inputmode="numeric" placeholder="e.g. 0894700010045"><button class="btn primary" data-x="go">Look up</button></div></div>`,
   });
   s.onClose = () => stop?.();
   async function handle(code) {
@@ -5058,14 +5061,14 @@ function scanFlow({ onFood }) {
   }
   s.on('click', '[data-x="go"]', () => handle(s.$('#bc').value));
   startScanner('reader', handle)
-    .then(fn => { stop = fn; s.$('#scanMsg').textContent = 'Point the camera at the barcode'; if (!sheets.includes(s)) fn(); })
-    .catch(() => { s.$('#reader').hidden = true; s.$('#scanMsg').textContent = "Camera isn't available — type the number below."; });
+    .then(fn => { stop = fn; s.$('#readBox').classList.add('on'); s.$('#scanMsg').textContent = 'Point the camera at the barcode'; if (!sheets.includes(s)) fn(); })
+    .catch(() => { s.$('#readBox').hidden = true; s.$('#scanMsg').textContent = "The camera isn't available right now, but you can type the number under the bars."; s.$('#bcl').textContent = 'Barcode number'; });
 }
 
 function openOnline({ q = '', onSaved }) {
   const s = openSheet({
     title: 'Search online', full: true,
-    body: `<form class="inline" id="osf"><input id="oq" type="search" placeholder="Brand + product, e.g. Chobani vanilla" value="${esc(q)}" autocomplete="off"><button class="btn primary">Search</button></form>
+    body: `<form class="inline" id="osf"><input id="oq" type="search" placeholder="Chobani vanilla" value="${esc(q)}" autocomplete="off"><button class="btn primary">Search</button></form>
       <p class="muted tiny">From Open Food Facts (free food database). Always check against your package — then it's saved to My Foods.</p>
       <div class="list" id="ores"></div>`,
   });
@@ -5076,7 +5079,7 @@ function openOnline({ q = '', onSaved }) {
     s.$('#ores').innerHTML = `<p class="muted center">Searching…</p>`;
     try {
       results = await offSearch(term);
-      s.$('#ores').innerHTML = results.length ? results.map((r, i) => `<button class="row" data-x="r" data-i="${i}"><span class="thumb ph">🌐</span>
+      s.$('#ores').innerHTML = results.length ? results.map((r, i) => `<button class="row" data-x="r" data-i="${i}">${thumb('', foodEmoji(r.name, '🥣'))}
         <div class="row-main"><div class="row-name"><span class="rn">${esc(r.name)}</span>${gfBadge(r.ingredients ? 'recipe' : 'food', r)}</div><div class="row-sub">${esc(r.brand)}${r.brand ? ' · ' : ''}${fmt(num(r.cal))} cal / ${fmt(num(r.servingG))} g</div></div><span class="row-plus">＋</span></button>`).join('')
         : `<p class="muted center">No results. Try fewer words, or snap the label instead.</p>`;
     } catch (e) {
@@ -5212,7 +5215,7 @@ function openBody(date) {
       <h4 class="sec">${lab('⌚', 'watch')}Whoop / Apple Watch</h4>
       <div class="grid2">${fld('recovery', 'Recovery', '%')}${fld('strain', 'Strain', '/21')}${fld('rhr', 'Resting HR', 'bpm')}${fld('hrv', 'HRV', 'ms')}${fld('steps', 'Steps', '')}</div>
       <h4 class="sec">${lab('🔋', 'battery')}How do you feel?</h4>
-      <div class="chips energy">${[1, 2, 3, 4, 5].map(v => `<button class="chip ${energy === v ? 'on' : ''}" data-x="en" data-v="${v}">${['😴', '😕', '🙂', '😃', '🔥'][v - 1]} ${v}</button>`).join('')}</div>`,
+      <div class="chips energy keep-emo">${[1, 2, 3, 4, 5].map(v => `<button class="chip ${energy === v ? 'on' : ''}" data-x="en" data-v="${v}">${['😴', '😕', '🙂', '😃', '🔥'][v - 1]} ${v}</button>`).join('')}</div>`,
     footer: `<button class="btn ghost" data-x="close">Cancel</button><button class="btn primary grow" data-x="save">Save</button>`,
   });
   s.on('click', '[data-x="en"]', el => { const v = +el.dataset.v; energy = energy === v ? 0 : v; s.$$('[data-x="en"]').forEach(b => b.classList.toggle('on', +b.dataset.v === energy)); });
@@ -5275,13 +5278,13 @@ function openGut({ ep = null, date = ui.date } = {}) {
     footer: `<button class="btn ghost" data-x="close">Cancel</button><button class="btn primary grow" data-x="save">Save</button>`,
   });
   function recent() {
-    const t = toTs(s.$('#gd').value || e.date, s.$('#gt').value || e.time);
+    const t = toTs(okDay(s.$('#gd').value) || e.date, s.$('#gt').value || e.time);
     const list = db.list('entries').map(x => ({ x, ts: toTs(x.date, x.time) })).filter(o => o.ts <= t && t - o.ts <= 12 * 3600e3).sort((a, b) => b.ts - a.ts);
     const sus = gutSuspects();
     const flagged = list.filter(o => sus.has(o.x.kind + ':' + o.x.refId));
     s.$('#recent').innerHTML = list.length ? `<h4 class="sec">You ate in the 12 hours before</h4>
       ${flagged.length ? `<p class="tip">⚠️ ${flagged.map(o => `<b>${esc(o.x.name)}</b>`).join(', ')} ${flagged.length === 1 ? 'has' : 'have'} come before stomach trouble before.</p>` : ''}
-      ${list.map(o => `<div class="kv-row"><span>${sus.has(o.x.kind + ':' + o.x.refId) ? '⚠️ ' : ''}${esc(o.x.name)}${o.x.grams ? ` <span class="muted tiny">${fmt(o.x.grams)} g</span>` : ''}</span><span class="muted">${fmtTime(o.x.time)}${o.x.date !== (s.$('#gd').value || e.date) ? ' (prev day)' : ''}</span></div>`).join('')}`
+      ${list.map(o => `<div class="kv-row"><span>${sus.has(o.x.kind + ':' + o.x.refId) ? '⚠️ ' : ''}${esc(o.x.name)}${o.x.grams ? ` <span class="muted tiny">${fmt(o.x.grams)} g</span>` : ''}</span><span class="muted nw">${fmtTime(o.x.time)}${o.x.date !== (okDay(s.$('#gd').value) || e.date) ? ' (prev day)' : ''}</span></div>`).join('')}`
       : `<p class="muted small mt">No food logged in the 12 hours before this. Logging meals is what lets Pulse find triggers.</p>`;
   }
   const pickOne = (id, k) => s.on('click', `[data-x="${id}"]`, el => {
@@ -5296,7 +5299,7 @@ function openGut({ ep = null, date = ui.date } = {}) {
   s.on('change', '#gd, #gt', recent);
   s.on('click', '[data-x="del"]', async () => { if (await confirmSheet('Delete this stomach log?')) { db.remove('stomach', e.id); closeAllSheets(); } });
   s.on('click', '[data-x="save"]', () => {
-    Object.assign(e, { date: s.$('#gd').value || e.date, time: s.$('#gt').value || e.time, symptoms: [...sym], context: [...ctx], notes: s.$('#gn').value.trim() });
+    Object.assign(e, { date: okDay(s.$('#gd').value) || e.date, time: s.$('#gt').value || e.time, symptoms: [...sym], context: [...ctx], notes: s.$('#gn').value.trim() });
     db.put('stomach', e);
     s.close();
     toast(ep ? 'Saved' : 'Logged');
@@ -5385,7 +5388,7 @@ function openFeel({ log = null, date = ui.date } = {}) {
     footer: `<button class="btn ghost" data-x="close">Cancel</button><button class="btn primary grow" data-x="save">Save</button>`,
   });
   function why() {
-    const sig = offSignals(s.$('#fd').value || e.date, s.$('#ft').value || e.time);
+    const sig = offSignals(okDay(s.$('#fd').value) || e.date, s.$('#ft').value || e.time);
     s.$('#why').innerHTML = `<div class="why-box"><h4>${lab('🔎', 'search')}What might be behind it</h4>
       ${sig.length ? sig.map(x => `<div class="why"><span class="why-ico">${x.e}</span><div><div>${x.t}</div><div class="muted tiny">${x.d}</div></div></div>`).join('')
         : `<p class="small muted">Nothing stands out in what's logged. Logging food, sleep and recovery gives this more to go on, and after a few check-ins Trends compares your off days with normal ones.</p>`}
@@ -5397,7 +5400,7 @@ function openFeel({ log = null, date = ui.date } = {}) {
   s.on('change', '#fd, #ft', why);
   s.on('click', '[data-x="del"]', async () => { if (await confirmSheet('Delete this check-in?')) { db.remove('feel', e.id); closeAllSheets(); } });
   s.on('click', '[data-x="save"]', () => {
-    Object.assign(e, { date: s.$('#fd').value || e.date, time: s.$('#ft').value || e.time, feelings: [...fl], context: [...ctx], notes: s.$('#fn').value.trim() });
+    Object.assign(e, { date: okDay(s.$('#fd').value) || e.date, time: s.$('#ft').value || e.time, feelings: [...fl], context: [...ctx], notes: s.$('#fn').value.trim() });
     db.put('feel', e);
     s.close();
     toast(log ? 'Saved' : 'Logged');
@@ -5456,7 +5459,7 @@ function openCalendar() {
     const nEp = Object.values(eps).reduce((a, b) => a + b, 0);
     s.$('#calSum').innerHTML = `<div class="card"><div class="big-stats">
       <div><b>${logged.length}</b><span>days logged</span></div><div><b>${logged.length ? fmt(avg('cal')) : '–'}</b><span>avg cal</span></div>
-      <div><b>${logged.length ? fmt(avg('p')) + 'g' : '–'}</b><span>avg protein</span></div><div><b>${nEp}</b><span>symptom logs</span></div></div></div>`;
+      <div><b>${logged.length ? fmt(avg('p')) + 'g' : '–'}</b><span>avg protein</span></div><div><b>${nEp}</b><span>symptoms</span></div></div></div>`;
     const gms = GAMES.filter(g => g.date.startsWith(month));
     s.$('#calGames').innerHTML = gms.length ? `<h4 class="sec">${lab('🏀', 'ball')}Games this month</h4>${gms.map(g => `<button class="row" data-x="day" data-d="${g.date}">
       <img class="team-logo sm" src="${teamLogo(g)}" alt=""><div class="row-main"><div class="row-name">${vsAt(g)} ${esc(g.opp)}</div>
@@ -5862,11 +5865,13 @@ function openGameEdit(key, done) {
   });
   const put = e => { const all = { ...(profile()?.gameEdits || {}) }; if (e) all[key] = e; else delete all[key]; saveProfile({ gameEdits: all }); applySchedule(); scheduleNotify(); s.close(); done?.(); };
   s.on('click', '[data-x="reset"]', () => put(null));
-  s.on('click', '[data-x="save"]', () => put({ date: s.$('#gd').value || g.date, time: s.$('#gt').value || null, venue: s.$('#gv').value.trim(), postponed: s.$('#gp').checked }));
+  s.on('click', '[data-x="save"]', () => put({ date: okDay(s.$('#gd').value) || g.date, time: s.$('#gt').value || null, venue: s.$('#gv').value.trim(), postponed: s.$('#gp').checked }));
 }
 
 // ---------- schedule: linked calendars + her own events + to-dos ----------
 const p2 = n => String(n).padStart(2, '0');
+// A typed date only counts when the year is real (a keyboard can type 12345).
+const okDay = v => /^20\d\d-/.test(v) ? v : '';
 // Wall-clock time in a named zone -> a real Date (same trick as ptToLocal).
 function zonedDate(y, mo, d, h, mi, tz) {
   const guess = Date.UTC(y, mo - 1, d, h, mi);
@@ -5997,7 +6002,7 @@ function openEvent(id, date = dateStr()) {
     const title = s.$('#et').value.trim();
     if (!title) return toast('Give it a name');
     if (!s.$('#es').value && !askedTime) { askedTime = true; s.$('#esHint').hidden = false; return s.$('#es').focus(); }
-    const rec = { id: linked || !e ? uid() : e.id, title, date: s.$('#ed').value || date, start: s.$('#es').value || null, end: s.$('#ee').value || null, where: s.$('#ew').value.trim(), color: color || null };
+    const rec = { id: linked || !e ? uid() : e.id, title, date: okDay(s.$('#ed').value) || date, start: s.$('#es').value || null, end: s.$('#ee').value || null, where: s.$('#ew').value.trim(), color: color || null };
     if (linked) rec.replaces = e.id;
     db.put('events', rec);
     s.close(); toast('Saved');
@@ -6024,7 +6029,7 @@ function openTodo(id, date) {
   s.on('click', '[data-x="save"]', () => {
     const title = s.$('#tt').value.trim();
     if (!title) return toast("Type what's due");
-    db.put('todos', { ...(t || { id: uid(), done: false }), title, due: s.$('#tdd').value || null, time: s.$('#ttm').value || null, cls: s.$('#tc').value.trim(), color: color || null });
+    db.put('todos', { ...(t || { id: uid(), done: false }), title, due: okDay(s.$('#tdd').value) || null, time: s.$('#ttm').value || null, cls: s.$('#tc').value.trim(), color: color || null });
     s.close(); toast('Saved');
   });
   if (!t) s.focus('#tt');
@@ -6220,7 +6225,7 @@ function openInjury(id) {
       <div class="field"><label>Side</label><div class="seg">${['Left', 'Right', 'Both', ''].map(v => `<button data-x="side" data-v="${v}" class="${v === side ? 'on' : ''}">${v || 'n/a'}</button>`).join('')}</div></div>
       <div class="field"><label>What kind</label><div class="chips">${optsFor('hurt', HURT, kind).map(h => `<button class="chip sm ${h === kind ? 'on' : ''}" data-x="kind" data-v="${esc(h)}">${esc(h)}</button>`).join('')}${otherChip('hurt')}</div></div>
       <div class="field"><label>How bad: <b id="pv">${pain}</b>/10</label><input type="range" min="1" max="10" id="pr" value="${pain}" class="pain-range"></div>
-      <div class="field"><label>Notes</label><input id="pn" value="${esc(x?.notes || '')}" placeholder="Sharp after practice, swollen in the morning…"></div>
+      <div class="field"><label>Notes</label><input id="pn" value="${esc(x?.notes || '')}" placeholder="Sharp after practice…"></div>
       <div class="field"><label>When</label><div class="grid2"><input type="date" id="pd" value="${x?.date || ui.date}"><input type="time" id="pt" value="${x?.time || timeStr()}"></div></div>`,
     footer: `${x ? `<button class="btn ghost danger-t" data-x="del">Delete</button>` : ''}<button class="btn primary grow" data-x="save">Save</button>`,
   });
@@ -6236,7 +6241,7 @@ function openInjury(id) {
   s.on('click', '[data-x="save"]', () => {
     if (!spot) return toast('Pick where');
     if (!SPOTS.some(p => p.toLowerCase() === spot.toLowerCase())) saveOpt('spot', spot[0].toUpperCase() + spot.slice(1));
-    db.put('injuries', { ...(x || { id: uid() }), spot: spot[0].toUpperCase() + spot.slice(1), side, kind, pain, notes: s.$('#pn').value.trim(), date: s.$('#pd').value || ui.date, time: s.$('#pt').value || timeStr() });
+    db.put('injuries', { ...(x || { id: uid() }), spot: spot[0].toUpperCase() + spot.slice(1), side, kind, pain, notes: s.$('#pn').value.trim(), date: okDay(s.$('#pd').value) || ui.date, time: s.$('#pt').value || timeStr() });
     s.close(); toast('Logged');
   });
 }

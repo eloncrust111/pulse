@@ -974,7 +974,7 @@ html.try-lock, html.try-lock body { overflow: hidden; }
 .cz-theme.custom { cursor: pointer; }
 /* Calorie card: a small pencil says it opens, and the back holds the goals */
 .hero[data-act] { cursor: pointer; -webkit-tap-highlight-color: transparent; }
-.hero-edit { position: absolute; top: 12px; right: 12px; color: var(--text-2); opacity: .7; line-height: 0; }
+.hero-edit { position: absolute; top: 8px; right: 8px; color: var(--text-2); opacity: .7; line-height: 0; }
 .hero-edit .ic { width: 16px; height: 16px; }
 .hero-back .card-head { margin-bottom: 8px; }
 .hero-back .chip-row { margin-top: 10px; }
@@ -1013,3 +1013,89 @@ body.noscroll .look-swap, body.noscroll .demo-tag { display: none; }
 /* small phones: buttons keep their words on one line */
 .sheet-foot .btn, .med-edit .chip { white-space: nowrap; }
 @media (max-width: 374px) { .sheet-foot { gap: 8px; padding-left: 12px; padding-right: 12px; } .sheet-foot .btn { padding-left: 12px; padding-right: 12px; } }
+
+/* ===== close-up pass: centered, level, even ===== */
+/* icon-over-word tiles: icon and word share one middle, words stay on one line */
+.tool .ic.ei, .action .ic.ei, .gf-pick .ic { margin: 0; }
+.tool-row { container-type: inline-size; }
+.tool { padding: 11px 2px 10px; gap: 5px; white-space: nowrap; text-align: center; font-size: 12px; font-size: min(12px, 3.3cqw); }
+.tool span, .action span { display: grid; place-items: center; line-height: 1; }
+.tool .ic, .action .ic { width: 24px; height: 24px; }
+.action { gap: 7px; text-align: center; }
+.gf-pick button { justify-content: center; gap: 4px; }
+.gf-i { height: 22px; display: grid; place-items: center; font-style: normal; font-size: 18px; line-height: 1; }
+.gf-i .ic { width: 20px; height: 20px; vertical-align: 0; }
+.ic[data-i="ban"] { color: var(--bad); }
+.ic[data-i="info"] { color: var(--text-2); }
+.snap-tick { display: grid; place-items: center; padding: 0; }
+.snap-tick .ic { width: 14px; height: 14px; stroke-width: 3; margin: 0; vertical-align: 0; color: #fff; }
+.snap-warn b { display: flex; align-items: center; }
+/* titles with an icon: same gap and level everywhere */
+.card > h3:has(> .ic), .why-box h4 { display: flex; align-items: center; gap: 8px; }
+.card > h3 > .ic, .why-box h4 .ic { width: 18px; height: 18px; flex: none; }
+/* scan: the box keeps its size from start to finish, with a soft frame */
+.reader { position: relative; height: 230px; min-height: 0; display: flex; align-items: center; background: var(--lav-3); margin-bottom: 10px; }
+.reader[hidden] { display: none; }
+#reader { width: 100%; flex: none; }
+.reader.on { background: #000; }
+.reader-wait { position: absolute; inset: 0; display: grid; place-items: center; }
+.reader-wait .ic { width: 52px; height: 52px; stroke-width: 1.3; color: var(--accent-ink); opacity: .55; }
+.reader.on .reader-wait, .reader:not(.on) .reader-frame { display: none; }
+#qr-shaded-region { border-color: transparent !important; }
+#qr-shaded-region > div { display: none; }
+.reader-frame { position: absolute; left: 50%; top: 50%; width: min(85%, 320px); height: 150px; transform: translate(-50%, -50%); border-radius: 18px; box-shadow: 0 0 0 400px rgb(0 0 0 / .42); pointer-events: none; }
+.reader-frame i { position: absolute; width: 30px; height: 30px; border: 3px solid #fff; border-radius: 18px 0 0; border-right: 0; border-bottom: 0; top: 0; left: 0; }
+.reader-frame i:nth-child(2) { left: auto; right: 0; transform: scaleX(-1); }
+.reader-frame i:nth-child(3) { top: auto; bottom: 0; transform: scaleY(-1); }
+.reader-frame i:nth-child(4) { inset: auto 0 0 auto; transform: scale(-1); }
+.inline > .btn { white-space: nowrap; flex: none; }
+.inline > input { min-width: 0; }
+/* lists and cards in pop-ups */
+.sheet .row + .row { margin-top: 8px; }
+.sheet .list > .row + .row { margin-top: 0; }
+.sheet .card { margin-left: 0; margin-right: 0; }
+.tot-row:last-child { border-bottom: 0; }
+.row:has(> .team-logo) .row-sub { white-space: normal; }
+.sheet .kv-row:has(> .med-edit) { align-items: center; }
+.kv-row > .nw { white-space: nowrap; }
+.btn.ghost { padding-top: 11.5px; padding-bottom: 11.5px; }
+.sheet-foot > .btn { align-self: stretch; }
+.empty.small .btn { width: 100%; max-width: 300px; }
+.cal-day { aspect-ratio: auto; min-height: 54px; width: 100%; }
+#calSum .card { padding: 16px 12px; }
+#calSum .big-stats { margin: 0; }
+.gut-trends .win { margin: 14px 0 8px; }
+.train-e { display: grid; place-items: center; line-height: 1; flex: none; }
+.sw.auto { width: 100%; height: auto; box-sizing: border-box; border: 0; }
+.pain-range { margin: 0; }
+.talk-big:not(.on) .talk-dot { display: none; }
+.flip-head .link { padding-right: 0; }
+/* cards end the same distance below their last line as they start above the first */
+.card > p:last-child, .card > .btn-row:last-child, .card > .facts:last-child { margin-bottom: 0; }
+.card > .prep:last-child, .card > .kv-row:last-child, .card > .inj-sum:last-child, .card > .switch-row:last-child { padding-bottom: 0; border-bottom: 0; }
+.inj-sum .fact { margin-top: 8px; }
+.remind-row { align-items: center; }
+.train.rest { grid-column: auto; }
+.stat-grid > .stat:last-child:nth-child(odd) { grid-column: 1 / -1; }
+.food-seg, .pad > .food-seg { max-width: none; }
+.food-seg { margin-left: -4px; margin-right: -4px; }
+.goal-row { align-items: center; }
+.goal-row > .time-in { width: 118px; flex: none; }
+.btn-row > .btn.grow { padding-left: 10px; padding-right: 10px; }
+/* final score: both teams start on the same line */
+.ws-board { align-items: flex-start; }
+.ws-dash { margin-top: 97px; line-height: 56px; }
+.ws-score.win { margin: 0; }
+.hi-p { text-wrap: balance; }
+.period-row { padding-left: 20px; padding-right: 20px; }
+/* no single word left alone on the last line */
+body { text-wrap: pretty; }
+/* small phones and the biggest text: tiles and buttons shrink their words a touch instead of breaking them */
+.sev, .action-grid, .body-card .btn-row { container-type: inline-size; }
+.sev { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.sev button { white-space: nowrap; padding-left: 0; padding-right: 0; font-size: min(12px, 3.1cqw); }
+html.narrow .card-head h3, html.narrow .btn.soft.full, html.narrow .btn-col .btn { white-space: nowrap; }
+html.narrow .btn-col .btn, html.narrow .btn.soft.full { font-size: 14px; padding-left: 8px; padding-right: 8px; }
+.action { white-space: nowrap; font-size: min(13px, 3.6cqw); }
+.body-card .btn-row .btn { white-space: nowrap; font-size: min(15px, 4.7cqw); padding-left: 6px; padding-right: 6px; }
+html.narrow .seg button { font-size: 13px; padding-left: 1px; padding-right: 1px; white-space: nowrap; }
