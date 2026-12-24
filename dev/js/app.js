@@ -98,6 +98,16 @@ const isStandalone = () => window.navigator.standalone || matchMedia('(display-m
 const main = $('#main');
 const appEl = $('#app');
 
+// Notes sit just above whatever is at the bottom: the tab bar, a pop-up's buttons or the keyboard.
+function toastPlace(t = $('#toast')) {
+  const vis = el => el && el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden';
+  const sheets = [...document.querySelectorAll('.sheet-wrap.open > .sheet')].filter(vis), sh = sheets[sheets.length - 1];
+  // A pop-up's buttons count only while they're at its bottom (with the iOS bar they move up under the title).
+  const ft = sh?.querySelector('.sheet-foot'), low = ft && ft.getBoundingClientRect().bottom >= sh.getBoundingClientRect().bottom - KB.h - 2 ? ft : null;
+  const below = sh ? (low || sh) : [$('#nav'), $('#fab'), $('.ob-foot')].filter(el => vis(el) && !el.hidden).sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top)[0];
+  const end = innerHeight - (kbField() ? KB.h : 0), top = Math.min(end, below ? below.getBoundingClientRect().top : end);
+  t.style.bottom = Math.max(12, innerHeight - (sh && !low ? end : top) + 10) + 'px';
+}
 function toast(msg, ms = 2200, keep = false) {
   const t = $('#toast');
   t.textContent = msg;
@@ -105,19 +115,82 @@ function toast(msg, ms = 2200, keep = false) {
   // Plain notes get line icons; anything left that has no icon is dropped.
   if (NEWLOOK && !keep) { iconize(t); const n = t.lastChild; if (n?.nodeType === 3) n.nodeValue = n.nodeValue.replace(/^\s*\p{Extended_Pictographic}\uFE0F?\s*/u, ''); }
   glyphize(t);
-  if (NEWLOOK) {
-    const vis = el => el && el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden';
-    const sheets = [...document.querySelectorAll('.sheet-wrap.open > .sheet')].filter(vis), sh = sheets[sheets.length - 1];
-    // A pop-up's buttons count only while they're at its bottom (with the iOS bar they move up under the title).
-    const ft = sh?.querySelector('.sheet-foot'), low = ft && ft.getBoundingClientRect().bottom >= sh.getBoundingClientRect().bottom - 2 ? ft : null;
-    const below = sh ? (low || sh) : [$('#nav'), $('#fab'), $('.ob-foot')].filter(el => vis(el) && !el.hidden).sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top)[0];
-    const top = below ? below.getBoundingClientRect().top : innerHeight;
-    t.style.bottom = Math.max(12, innerHeight - (sh && !low ? innerHeight : top) + 10) + 'px';
-  }
+  if (NEWLOOK) toastPlace(t);
   t.classList.add('show');
   clearTimeout(toast._t);
   toast._t = setTimeout(() => t.classList.remove('show'), ms);
 }
+
+// ---------- keyboard ----------
+// The phone's keyboard slides over the page without resizing it, so whatever she's typing in makes
+// room: a pop-up keeps its field, its buttons and its title in the part of the screen that's left.
+const KB = { up: false, h: 0, top: 0, est: 0, until: 0, poll: 0 };
+const KB_TYPE = 'textarea, input:not([type]), input[type="text"], input[type="search"], input[type="email"], input[type="password"], input[type="number"], input[type="url"], input[type="tel"]';
+const kbField = () => { const a = document.activeElement; return a?.matches?.(KB_TYPE) && !a.readOnly ? a : null; };
+const kbKind = el => (/numeric|decimal/.test(el.inputMode) ? 'n' : 't') + Math.round(innerWidth);
+const kbSeen = () => { try { return JSON.parse(localStorage.getItem('pulseKb') || '{}'); } catch { return {}; } };
+// The phone only says how tall the keyboard is once it's on its way up, so a pop-up that opens
+// ready to type starts from the last height it saw (or the usual iPhone one the first time).
+function kbGuess(el) {
+  const saw = kbSeen()[kbKind(el)];
+  if (saw) return saw;
+  if (!/iPhone/.test(navigator.userAgent) || innerWidth > innerHeight) return 0;
+  return (screen.height > 800 ? 335 : 260) + (kbKind(el)[0] === 't' ? 45 : 0);
+}
+function kbFit() {
+  const el = kbField(), vv = window.visualViewport;
+  if (!vv) return;
+  const full = gapH(), hid = full - vv.height;
+  if (!el) KB.full = full;
+  let h = 0, top = 0;
+  if (el && hid > 120 && vv.scale < 1.05) {
+    top = Math.max(0, vv.offsetTop); h = Math.max(0, hid - top); KB.est = 0;
+    const k = kbKind(el), seen = kbSeen();
+    if (Math.abs((seen[k] || 0) - hid) > 2) try { localStorage.setItem('pulseKb', JSON.stringify({ ...seen, [k]: Math.round(hid) })); } catch {}
+  } else if (el && KB.est && performance.now() < KB.until && !(KB.full - full > 120)) h = KB.est;
+  else if (!el) KB.est = 0;
+  kbSet(Math.round(h), Math.round(top));
+}
+function kbSet(h, top) {
+  const vv = window.visualViewport, root = document.documentElement;
+  if (h === KB.h && top === KB.top) return;
+  KB.h = h; KB.top = top; KB.up = h > 0 || top > 0;
+  root.style.setProperty('--kb', h + 'px'); root.style.setProperty('--kb-top', top + 'px');
+  root.classList.toggle('kb-up', KB.up);
+  kbArea(); flipFit();
+  clearTimeout(KB.show); KB.show = setTimeout(() => { kbShow(); if (NEWLOOK && KB.up && $('#toast').classList.contains('show')) toastPlace(); }, 280);
+  // iOS can leave the page nudged after the keyboard goes; put it back.
+  if (!KB.up) setTimeout(() => { if (!kbField() && vv.offsetTop > 1 && vv.scale < 1.05) scrollTo(0, sheets.length ? lockedY : scrollY); }, 400);
+}
+// A tall writing box (the journal) shrinks to the room that's left, so the line she's on stays in view.
+function kbArea() {
+  const el = kbField(), foot = el?.closest('.sheet')?.querySelector('.sheet-foot'), head = el?.closest('.sheet')?.querySelector('.sheet-head');
+  document.querySelectorAll('textarea[data-kbm]').forEach(t => { if (!KB.up || t !== el) { t.style.maxHeight = ''; delete t.dataset.kbm; } });
+  if (!KB.up || !head || !el.matches('textarea')) return;
+  const room = gapH() - KB.top - Math.max(8, gapH() > 700 ? gapH() * .08 - KB.top : 24) - KB.h - 14 - head.offsetHeight - (foot ? foot.offsetHeight : 0) - 22;
+  el.style.maxHeight = Math.max(52, Math.round(room)) + 'px'; el.dataset.kbm = 1;
+}
+// Brings the field she's in fully into view inside its pop-up.
+function kbShow(now) {
+  kbArea();
+  const el = kbField(), box = el?.closest('.sheet-body, .flip-scroll');
+  if (!el || !box || !KB.up) return;
+  const b = box.getBoundingClientRect(), f = (el.closest('.field, .fg') || el).getBoundingClientRect(), e = el.getBoundingClientRect();
+  const top = Math.max(b.top, KB.top) + 8, bot = Math.min(b.bottom, gapH() - KB.h) - 10, r = f.height <= bot - top ? f : e;
+  const by = r.height > bot - top ? r.top - top : r.bottom > bot ? r.bottom - bot : r.top < top ? r.top - top : 0;
+  if (Math.abs(by) > 1) box.scrollBy({ top: by, behavior: now === true ? 'auto' : smoothScroll() });
+}
+// Some phones report the keyboard late or in steps, so look every frame for a second.
+function kbWatch() {
+  const end = performance.now() + 1100;
+  cancelAnimationFrame(KB.poll);
+  const step = () => { kbFit(); if (performance.now() < end) KB.poll = requestAnimationFrame(step); };
+  step();
+}
+document.addEventListener('focusin', () => { if (!kbField()) return; kbWatch(); clearTimeout(KB.show); KB.show = setTimeout(kbShow, 320); });
+document.addEventListener('focusout', () => setTimeout(kbFit, 80));
+window.visualViewport?.addEventListener('resize', kbFit);
+window.visualViewport?.addEventListener('scroll', kbFit);
 
 const sheets = [];
 function labelFields(root) {
@@ -151,6 +224,20 @@ function openSheet({ title = '', body = '', footer = '', full = false, lock = fa
     $$: s => [...wrap.querySelectorAll(s)],
     // Once it's closing, extra taps don't count, so a double tap on Save adds one thing.
     on(evt, sel, fn) { wrap.addEventListener(evt, e => { if (evt === 'click' && !sheets.includes(api)) return; const t = e.target.closest(sel); if (t && wrap.contains(t)) fn(t, e); }); },
+    // Ready to type as it opens. The field takes focus where it will end up, with room for the
+    // keyboard already made, so the phone doesn't cover it and then jump to it.
+    focus(sel) {
+      const el = wrap.querySelector(sel), sh = wrap.querySelector('.sheet');
+      if (!el) return;
+      const g = kbGuess(el);
+      const guess = () => { if (g && !KB.up && window.visualViewport) { KB.full = gapH(); KB.est = g; KB.until = performance.now() + 900; kbSet(g, 0); } };
+      if (wrap.classList.contains('open')) { guess(); return el.focus({ preventScroll: true }); }
+      sh.style.transition = 'none'; sh.style.transform = 'none';
+      guess(); void sh.offsetHeight;
+      el.focus({ preventScroll: true });
+      kbFit(); kbShow(true);
+      sh.style.transform = ''; void sh.offsetHeight; sh.style.transition = '';
+    },
     close() { closeSheet(api); },
     onClose: null,
   };
@@ -170,6 +257,13 @@ function closeSheet(api) {
   if (i < 0) return;
   sheets.splice(i, 1);
   api.onClose?.();
+  // The keyboard leaves with the pop-up. Nothing half-typed gets saved by it closing.
+  const a = document.activeElement;
+  if (a && api.el.contains(a)) {
+    const hush = e => e.stopImmediatePropagation();
+    ['blur', 'change', 'focusout'].forEach(t => api.el.addEventListener(t, hush, true));
+    a.blur(); setTimeout(kbFit, 80);
+  }
   api.el.classList.remove('open');
   setTimeout(() => api.el.remove(), 280);
   if (!sheets.length) lockScroll(false);
@@ -879,7 +973,6 @@ function flipOpen(sel, back, opts = {}) {
   FLIP = { sel, back, opts, wrap, card, inner, front, backFace, backEl, hide, minH: Math.max(fh, r.height) };
   wrap.addEventListener('click', flipClick);
   wrap.querySelector('.flip-dim').addEventListener('touchmove', e => e.preventDefault(), { passive: false });
-  wrap.addEventListener('focusin', flipKb); wrap.addEventListener('focusout', () => setTimeout(flipKb, 60));
   addEventListener('keydown', flipKey);
   if (opts.pages) {
     let sx = 0, sy = 0, t0 = 0, axis = '', dx = 0;
@@ -956,10 +1049,14 @@ function flipFit() {
   backFace.style.cssText = 'position:relative;height:auto'; backEl.style.height = 'auto';
   const bh = backFace.offsetHeight;
   backFace.style.cssText = ''; backEl.style.height = '';
-  const H = Math.min(Math.max(F.minH, bh), innerHeight - 96), T = Math.max(52, (innerHeight - H) / 2);
-  if (Math.abs(H - parseFloat(card.style.height)) < 2) return;
+  let H = Math.min(Math.max(F.minH, bh), innerHeight - 96), up = 0;
+  const T = Math.max(52, (innerHeight - H) / 2);
+  // With the keyboard up it moves (and shrinks, on a small phone) to sit above it.
+  if (KB.up) { const min = KB.top + 52, max = gapH() - KB.h - 10; H = Math.min(H, max - min); up = Math.max(min, Math.min(T, max - H)) - T; }
+  const tf = up ? `translateY(${Math.round(up)}px)` : '';
+  if (Math.abs(H - parseFloat(card.style.height)) < 2 && Math.abs(T - parseFloat(card.style.top)) < 2 && card.style.transform === tf) return;
   card.style.transition = calmMotion() ? 'none' : 'height .32s cubic-bezier(.2,.8,.2,1), top .32s cubic-bezier(.2,.8,.2,1), transform .28s cubic-bezier(.2,.8,.2,1)';
-  Object.assign(card.style, { height: H + 'px', top: T + 'px' });
+  Object.assign(card.style, { height: H + 'px', top: T + 'px', transform: tf });
 }
 // Swiping the back of the rings card moves to the next or previous ring.
 // The pager under the rings back: side labels name the ring each way, and the highlight
@@ -1046,14 +1143,6 @@ async function flipPage(dir, to, fromX = 0) {
   peek.remove(); F.peek = null; F.sliding = false;
   if (ind) ind.style.transition = '';
   flipFit();
-}
-// The keyboard covers the bottom half, so a focused field moves the card up near the top.
-function flipKb() {
-  const F = FLIP;
-  if (!F || F.closing) return;
-  const on = F.backEl.contains(document.activeElement) && document.activeElement.matches('input, select');
-  const top = parseFloat(F.card.style.top);
-  F.card.style.transform = on && top > 64 ? `translateY(${64 - top}px)` : '';
 }
 function flipRefresh(force) {
   const F = FLIP;
@@ -1428,7 +1517,7 @@ function openSearch(q0 = '') {
   // Scrolling the results puts the keyboard away.
   s.$('.sheet-body').addEventListener('touchmove', e => { if (e.target !== inp && document.activeElement === inp) inp.blur(); }, { passive: true });
   draw();
-  inp.focus();
+  s.focus('#sq');
 }
 
 // iOS 26-27 Home Screen apps can open shorter than the screen, with a bar iOS paints
@@ -2124,7 +2213,7 @@ function addTraining() {
   s.on('click', '[data-x="pick"]', el => go(el.dataset.v));
   s.on('click', '[data-x="save"]', () => go(s.$('#ot').value));
   s.on('keydown', '#ot', (el, e) => { if (e.key === 'Enter') { e.preventDefault(); go(el.value); } });
-  setTimeout(() => s.$('#ot')?.focus(), 300);
+  s.focus('#ot');
 }
 function activityRow(date, day) {
   const on = new Set(actsOf(day)), today = date === dateStr();
@@ -3440,7 +3529,7 @@ function openJournal(date = ui.date, talk = false) {
   s.on('change', '#jpi', async el => { const f = el.files?.[0]; if (!f) return; toast('Adding photo…'); try { const p = addJournalPhoto(date, f); setTimeout(drawPh, 300); await p; drawPh(); } catch (e) { toast(e.message); } el.value = ''; });
   s.on('click', '[data-x="rmph"]', el => { const cur = { ...(db.get('days', date) || d) }; cur.photos = (cur.photos || []).filter(p => p.id !== el.dataset.id); db.put('days', cur); drawPh(); });
   drawPh();
-  if (talk) start(); else ta.focus();
+  if (talk) start(); else s.focus('#jt');
 }
 
 // ---------- meal prep ----------
@@ -3587,7 +3676,7 @@ function openWater() {
   s.on('click', '[data-x="add"]', () => go('add'));
   s.on('click', '[data-x="sub"]', () => go('sub'));
   s.on('click', '[data-x="set"]', () => go('set'));
-  s.$('#wa').focus();
+  s.focus('#wa');
 }
 
 function bodyCard(d) {
@@ -3865,7 +3954,7 @@ function openWeight(date = dateStr()) {
     db.put('days', { ...(db.get('days', d) || { id: d, date: d }), weight: w });
     s.close(); toast('Saved');
   });
-  s.$('#wv').focus();
+  s.focus('#wv');
 }
 
 function gutTrends(dates) {
@@ -4441,6 +4530,7 @@ function palVars(st, p, dark) {
 const styleSw = k => ownColors(k) ? ` style="--sm:${mainOf(k, palOf(k).main, true)}${palOf(k).second === 'white' && k === 'jersey' ? '' : `;--s2:${secondOf(k, palOf(k).second, true)}`}"` : '';
 const VARS = ['--text', '--line', '--score', '--jersey', '--jersey-deep', '--trim', '--muted', '--purple-3', '--purple-2', '--accent-ink', '--lav', '--bg', '--card', '--lav-3', '--lav-2', '--r-card', '--zoom', ...CATS.map(c => c[2]), ...EV_KINDS.map(([k]) => '--e-' + k)];
 function fitShort(z = parseFloat(document.documentElement.style.getPropertyValue('--zoom')) || 1) {
+  if (kbField()) return; // the keyboard isn't a shorter phone
   const h = Math.min(innerHeight, window.visualViewport?.height || innerHeight, document.documentElement.clientHeight || innerHeight);
   document.documentElement.classList.toggle('short', h / z < 800);
 }
@@ -4703,7 +4793,7 @@ function openAmount({ item, entry = null, prep = null, meal, date, onAdded }) {
     onAdded?.(e);
   });
   update();
-  inp.focus();
+  s.focus('#amt');
   inp.select();
 }
 
@@ -4995,7 +5085,7 @@ function openOnline({ q = '', onSaved }) {
   }
   s.on('submit', '#osf', (el, e) => { e.preventDefault(); s.$('#oq').blur(); run(); });
   s.on('click', '[data-x="r"]', el => { const r = results[+el.dataset.i]; s.close(); openFoodForm({ prefill: r, onSaved }); });
-  if (q) run(); else s.$('#oq').focus();
+  if (q) run(); else s.focus('#oq');
 }
 
 // ---------- recipes ----------
@@ -5912,7 +6002,7 @@ function openEvent(id, date = dateStr()) {
     db.put('events', rec);
     s.close(); toast('Saved');
   });
-  if (!e) s.$('#et').focus();
+  if (!e) s.focus('#et');
 }
 function openTodo(id, date) {
   const t = id ? db.get('todos', id) : null;
@@ -5937,7 +6027,7 @@ function openTodo(id, date) {
     db.put('todos', { ...(t || { id: uid(), done: false }), title, due: s.$('#tdd').value || null, time: s.$('#ttm').value || null, cls: s.$('#tc').value.trim(), color: color || null });
     s.close(); toast('Saved');
   });
-  if (!t) s.$('#tt').focus();
+  if (!t) s.focus('#tt');
 }
 function toggleTodo(id, el) {
   const t = db.get('todos', id);

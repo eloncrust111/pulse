@@ -988,6 +988,7 @@ html.try-lock, html.try-lock body { overflow: hidden; }
 .msg .ans-h .ic { width: 16px; height: 16px; margin-right: 6px; vertical-align: -3px; color: var(--accent-ink); }
 /* Sheet footers sit closer to the bottom edge: the home bar area is already a gap of its own. */
 .sheet-foot { padding-bottom: max(12px, calc(var(--sab) - 12px)); }
+.kb-up .sheet-foot { padding-bottom: 12px; }
 /* Settings links: every icon in the theme accent */
 .set-row .ic { color: var(--accent-ink); }
 /* One weight across the app: buttons, chips, labels and small figures match the text around them */
